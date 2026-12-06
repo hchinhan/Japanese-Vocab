@@ -621,6 +621,7 @@ const selectedCounterGroups = new Set();
 const COUNTER_GROUPS_CONFIG = [
     {
         id: 'dem_vat',
+        category: 'number',
         generatorKey: 'demvat',
         label: 'Đếm đồ vật',
         shortName: 'Đếm Vật',
@@ -638,6 +639,7 @@ const COUNTER_GROUPS_CONFIG = [
     },
     {
         id: 'dem_tuoi',
+        category: 'number',
         generatorKey: 'tuoi',
         label: 'Đếm tuổi',
         shortName: 'Đếm Tuổi',
@@ -655,6 +657,7 @@ const COUNTER_GROUPS_CONFIG = [
     },
     {
         id: 'dem_tang',
+        category: 'number',
         generatorKey: 'tang',
         label: 'Đếm tầng',
         shortName: 'Đếm Tầng',
@@ -672,6 +675,7 @@ const COUNTER_GROUPS_CONFIG = [
     },
     {
         id: 'dem_tien',
+        category: 'number',
         generatorKey: 'tien',
         label: 'Đếm tiền',
         shortName: 'Đếm Tiền',
@@ -689,6 +693,7 @@ const COUNTER_GROUPS_CONFIG = [
     },
     {
         id: 'dem_thu',
+        category: 'time',
         generatorKey: 'thu',
         label: 'Thứ ngày',
         shortName: 'Đếm Thứ',
@@ -706,6 +711,7 @@ const COUNTER_GROUPS_CONFIG = [
     },
     {
         id: 'dem_ngay',
+        category: 'time',
         generatorKey: 'ngaythang',
         label: 'Ngày tháng',
         shortName: 'Ngày Tháng',
@@ -723,6 +729,7 @@ const COUNTER_GROUPS_CONFIG = [
     },
     {
         id: 'dem_gio',
+        category: 'time',
         generatorKey: 'gio',
         label: 'Giờ phút',
         shortName: 'Giờ Phút',
@@ -751,33 +758,39 @@ function getSelectedCountersVocabData(amount = 5) {
 }
 
 // ==========================================================================
-// 2. CẤU HÌNH 3 CHẶNG TỪ VỰNG MINNA N5 (BÀI 01 -> BÀI 26)
+// 2. CẤU HÌNH 3 CHẶNG TỪ VỰNG N5 & N4 (BÀI 01 -> BÀI 26)
 // ==========================================================================
 
 const VOCAB_STAGES_CONFIG = [
     {
         id: 'stage_1',
-        badge: 'CHẶNG 1 • BÀI 01–10',
-        title: 'Giao Tiếp & Từ Vựng Nền Tảng',
-        desc: '10 bài đầu: Chào hỏi, Đồ vật, Nơi chốn, Thời gian, Tính từ, Động từ & Gia đình',
+        level: 'N5',
+        badge: 'BÀI 01 – 12',
+        shortLabel: 'Bài 1–12',
+        title: 'Từ Vựng Bài 01 – 12',
+        desc: 'Chào hỏi, Đồ vật, Nơi chốn, Thời gian, Tính từ, Động từ & Vị trí',
         icon: '🌱',
-        chapterIds: ['chuong1', 'chuong2', 'chuong3', 'chuong4', 'chuong5', 'chuong6', 'chuong7', 'chuong8', 'chuong9', 'chuong10']
+        chapterIds: ['chuong1', 'chuong2', 'chuong3', 'chuong4', 'chuong5', 'chuong6', 'chuong7', 'chuong8', 'chuong9', 'chuong10', 'chuong11', 'chuong12']
     },
     {
         id: 'stage_2',
-        badge: 'CHẶNG 2 • BÀI 11–19',
-        title: 'Mở Rộng Ngữ Cảnh & Đời Sống',
-        desc: '9 bài giữa: Chuyển động, Vị trí, Cơ thể, Đô thị, Thiên nhiên, Trải nghiệm & Sức khỏe',
+        level: 'N5',
+        badge: 'BÀI 13 – 24',
+        shortLabel: 'Bài 13–24',
+        title: 'Từ Vựng Bài 13 – 24',
+        desc: 'Cơ thể, Đô thị, Thiên nhiên, Trải nghiệm, Công sở & Giao tiếp',
         icon: '🌿',
-        chapterIds: ['chuong11', 'chuong12', 'chuong13a', 'chuong13b', 'chuong15', 'chuong16', 'chuong17', 'chuong18', 'chuong19']
+        chapterIds: ['chuong13a', 'chuong13b', 'chuong15', 'chuong16', 'chuong17', 'chuong18', 'chuong19', 'chuong21', 'chuong22', 'chuong23', 'chuong24']
     },
     {
         id: 'stage_3',
-        badge: 'CHẶNG 3 • BÀI 21–26',
-        title: 'Tổng Hợp & Giao Tiếp Nâng Cao N5',
-        desc: '6 bài cuối: Quy cách, Công sở, Quà tặng, Mời mọc, Thử thách & Hoạt động',
+        level: 'N4',
+        badge: 'BÀI 25 – 26',
+        shortLabel: 'Bài 25–26',
+        title: 'Từ Vựng Bài 25 – 26',
+        desc: 'Thử thách, Sức khỏe, Di chuyển, Thắng thua & Hoạt động',
         icon: '🌳',
-        chapterIds: ['chuong21', 'chuong22', 'chuong23', 'chuong24', 'chuong25', 'chuong26']
+        chapterIds: ['chuong25', 'chuong26']
     }
 ];
 
@@ -908,7 +921,7 @@ const CHAPTERS_CONFIG = [
     },
     {
         id: 'chuong11',
-        stageId: 'stage_2',
+        stageId: 'stage_1',
         label: 'Bài 11',
         shortName: 'Ch.11',
         title: 'Động từ chuyển động',
@@ -920,7 +933,7 @@ const CHAPTERS_CONFIG = [
     },
     {
         id: 'chuong12',
-        stageId: 'stage_2',
+        stageId: 'stage_1',
         label: 'Bài 12',
         shortName: 'Ch.12',
         title: 'Tồn tại, Vị trí & Động thực vật',
@@ -1016,7 +1029,7 @@ const CHAPTERS_CONFIG = [
     },
     {
         id: 'chuong21',
-        stageId: 'stage_3',
+        stageId: 'stage_2',
         label: 'Bài 21',
         shortName: 'Ch.21',
         title: 'Đời sống, Trải nghiệm & Quy cách',
@@ -1028,7 +1041,7 @@ const CHAPTERS_CONFIG = [
     },
     {
         id: 'chuong22',
-        stageId: 'stage_3',
+        stageId: 'stage_2',
         label: 'Bài 22',
         shortName: 'Ch.22',
         title: 'Hành động, Công sở & Đời sống hàng ngày',
@@ -1040,7 +1053,7 @@ const CHAPTERS_CONFIG = [
     },
     {
         id: 'chuong23',
-        stageId: 'stage_3',
+        stageId: 'stage_2',
         label: 'Bài 23',
         shortName: 'Ch.23',
         title: 'Quà tặng, Đồ vật & Hành động cho nhận',
@@ -1052,7 +1065,7 @@ const CHAPTERS_CONFIG = [
     },
     {
         id: 'chuong24',
-        stageId: 'stage_3',
+        stageId: 'stage_2',
         label: 'Bài 24',
         shortName: 'Ch.24',
         title: 'Mời mọc, Trang phục & Giao tiếp xã hội',
@@ -1106,13 +1119,13 @@ const CHAPTERS_CONFIG = [
     },
     {
         id: 'kanji_lessons',
-        partBadge: 'TỪ VỰNG • BÀI 1–25',
+        partBadge: 'TỪ VỰNG • BÀI 1–26',
         label: 'Kanji Bài',
         shortName: 'Kanji Bài',
         title: 'Từ Vựng Kanji Theo Bài',
-        desc: '574 từ vựng Hán tự từ Bài 1 ➔ Bài 25 (17 bài chuyên đề)',
+        desc: '612 từ vựng Hán tự từ Bài 1 ➔ Bài 26 (18 bài chuyên đề)',
         icon: '📗',
-        tag: '17 Bài (574 từ)',
+        tag: '18 Bài (612 từ)',
         tagClass: 'tag-emerald',
         isSpecial: true,
         isKanjiLessonGroup: true,

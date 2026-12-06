@@ -1,6 +1,6 @@
 // File: js/data/kanji_lessons.js
-// Dữ liệu Từ Vựng Kanji Theo Bài (Đông Du - 初級①②・単語＆漢字 Bài 1 -> Bài 25)
-// Cập nhật đầy đủ theo tài liệu mới nhất, bao gồm 17 nhóm bài học (574 từ vựng Hán tự)
+// Dữ liệu Từ Vựng Kanji Theo Bài (Đông Du - 初級①②・単語＆漢字 Bài 1 -> Bài 26)
+// Cập nhật đầy đủ theo tài liệu mới nhất, bao gồm 18 nhóm bài học (612 từ vựng Hán tự)
 
 // ==========================================================================
 // 1. DỮ LIỆU TỪ VỰNG KANJI TỪNG BÀI (Chữ Hán -> Hiragana)
@@ -631,6 +631,47 @@ const vocabKanjiLesson25 = {
     "辺": "へん"
 };
 
+const vocabKanjiLesson26 = {
+    "間に合う": "まにあう",
+    "減らす": "へらす",
+    "曲がる": "まがる",
+    "通る": "とおる",
+    "渡る": "わたる",
+    "着く": "つく",
+    "当たる": "あたる",
+    "困る": "こまる",
+    "回す": "まわす",
+    "勝つ": "かつ",
+    "負ける": "まける",
+    "解ける": "とける",
+    "足りる": "たりる",
+    "痩せる": "やせる",
+    "参加する": "さんかする",
+    "嬉しい": "うれしい",
+    "眠い": "ねむい",
+    "都合が悪い": "つごうがわるい",
+    "都合が良い": "つごうがいい",
+    "嫌": "いや",
+    "中止": "ちゅうし",
+    "質問": "しつもん",
+    "最近": "さいきん",
+    "交流": "こうりゅう",
+    "成績": "せいせき",
+    "奨学金": "しょうがくきん",
+    "楽器": "がっき",
+    "交差点": "こうさてん",
+    "～量": "～りょう",
+    "相手": "あいて",
+    "氷": "こおり",
+    "角": "かど",
+    "左側": "ひだりがわ",
+    "右側": "みぎがわ",
+    "丸": "マル",
+    "Vる気がない": "Vるきがない",
+    "内側": "うちがわ",
+    "外側": "そとがわ"
+};
+
 // ==========================================================================
 // 2. METADATA ÂM HÁN VIỆT & NGHĨA TIẾNG VIỆT (Dùng cho tra cứu, tìm kiếm & hiển thị)
 // ==========================================================================
@@ -1209,11 +1250,49 @@ const KANJI_LESSON_META = {
     "調子": { hanViet: "ĐIỀU TỬ", nghia: "Tình trạng", lessonId: "kanji_bai25" },
     "理由": { hanViet: "LÝ DO", nghia: "Lý do", lessonId: "kanji_bai25" },
     "健康": { hanViet: "KIỆN KHANG", nghia: "Sức khỏe", lessonId: "kanji_bai25" },
-    "辺": { hanViet: "BIÊN", nghia: "Vùng, khu", lessonId: "kanji_bai25" }
+    "辺": { hanViet: "BIÊN", nghia: "Vùng, khu", lessonId: "kanji_bai25" },
+    "間に合う": { hanViet: "GIAN HỢP", nghia: "Kịp giờ", lessonId: "kanji_bai26" },
+    "減らす": { hanViet: "GIẢM", nghia: "Làm giảm", lessonId: "kanji_bai26" },
+    "曲がる": { hanViet: "KHÚC", nghia: "Quẹo, rẽ", lessonId: "kanji_bai26" },
+    // "通る" dùng chung metadata THÔNG / Đi (qua đường) đã khai báo ở Bài 11
+    "渡る": { hanViet: "ĐỘ", nghia: "Băng qua (cầu)", lessonId: "kanji_bai26" },
+    // "着く" dùng chung metadata TRƯỚC / Đến, tới nơi đã khai báo ở Bài 11
+    "当たる": { hanViet: "ĐƯƠNG", nghia: "Trúng (vé số)", lessonId: "kanji_bai26" },
+    "困る": { hanViet: "KHỐN", nghia: "Khó khăn", lessonId: "kanji_bai26" },
+    "回す": { hanViet: "HỒI", nghia: "Quay, xoay", lessonId: "kanji_bai26" },
+    "勝つ": { hanViet: "THẮNG", nghia: "Thắng", lessonId: "kanji_bai26" },
+    "負ける": { hanViet: "PHỤ", nghia: "Thua", lessonId: "kanji_bai26" },
+    "解ける": { hanViet: "GIẢI", nghia: "Tan, tan ra", lessonId: "kanji_bai26" },
+    "足りる": { hanViet: "TÚC", nghia: "Đủ", lessonId: "kanji_bai26" },
+    "痩せる": { hanViet: "SẤU", nghia: "Gầy, ốm", lessonId: "kanji_bai26" },
+    "参加する": { hanViet: "THAM GIA", nghia: "Tham gia", lessonId: "kanji_bai26" },
+    "嬉しい": { hanViet: "HỈ", nghia: "Vui, vui mừng", lessonId: "kanji_bai26" },
+    "眠い": { hanViet: "MIÊN", nghia: "Buồn ngủ", lessonId: "kanji_bai26" },
+    "都合が悪い": { hanViet: "ĐÔ HỢP ÁC", nghia: "Không tiện, kẹt", lessonId: "kanji_bai26" },
+    "都合が良い": { hanViet: "ĐÔ HỢP LƯƠNG", nghia: "Thuận tiện", lessonId: "kanji_bai26" },
+    "嫌": { hanViet: "HIỀM", nghia: "Ghét, khó chịu", lessonId: "kanji_bai26" },
+    "中止": { hanViet: "TRUNG CHỈ", nghia: "Sự dừng lại, hoãn lại", lessonId: "kanji_bai26" },
+    "質問": { hanViet: "CHẤT VẤN", nghia: "Câu hỏi", lessonId: "kanji_bai26" },
+    "最近": { hanViet: "TỐI CẬN", nghia: "Dạo gần đây", lessonId: "kanji_bai26" },
+    "交流": { hanViet: "GIAO LƯU", nghia: "Sự giao lưu", lessonId: "kanji_bai26" },
+    "成績": { hanViet: "THÀNH TÍCH", nghia: "Thành tích", lessonId: "kanji_bai26" },
+    "奨学金": { hanViet: "TƯỞNG HỌC KIM", nghia: "Học bổng", lessonId: "kanji_bai26" },
+    "楽器": { hanViet: "NHẠC KHÍ", nghia: "Nhạc cụ", lessonId: "kanji_bai26" },
+    "交差点": { hanViet: "GIAO SAI ĐIỂM", nghia: "Giao lộ", lessonId: "kanji_bai26" },
+    "～量": { hanViet: "LƯỢNG", nghia: "Lượng ~", lessonId: "kanji_bai26" },
+    "相手": { hanViet: "TƯƠNG THỦ", nghia: "Đối phương", lessonId: "kanji_bai26" },
+    "氷": { hanViet: "BĂNG", nghia: "Nước đá", lessonId: "kanji_bai26" },
+    "角": { hanViet: "GIÁC", nghia: "Góc đường", lessonId: "kanji_bai26" },
+    "左側": { hanViet: "TẢ TRẮC", nghia: "Phía bên trái", lessonId: "kanji_bai26" },
+    "右側": { hanViet: "HỮU TRẮC", nghia: "Phía bên phải", lessonId: "kanji_bai26" },
+    "丸": { hanViet: "HOÀN", nghia: "Dấu tròn", lessonId: "kanji_bai26" },
+    "Vる気がない": { hanViet: "KHÍ", nghia: "Không muốn V", lessonId: "kanji_bai26" },
+    "内側": { hanViet: "NỘI TRẮC", nghia: "Bên trong", lessonId: "kanji_bai26" },
+    "外側": { hanViet: "NGOẠI TRẮC", nghia: "Bên ngoài", lessonId: "kanji_bai26" }
 };
 
 // ==========================================================================
-// 3. CẤU HÌNH DANH MỤC 17 NHÓM BÀI HỌC KANJI
+// 3. CẤU HÌNH DANH MỤC 18 NHÓM BÀI HỌC KANJI
 // ==========================================================================
 
 const KANJI_LESSONS_CONFIG = [
@@ -1420,6 +1499,18 @@ const KANJI_LESSONS_CONFIG = [
         samples: ["探す", "痛い", "無理", "健康"],
         count: 27,
         getData: () => (typeof vocabKanjiLesson25 !== 'undefined' ? vocabKanjiLesson25 : null)
+    },
+    {
+        id: 'kanji_bai26',
+        lesson: '26',
+        label: 'Bài 26',
+        shortName: 'Kanji B.26',
+        title: 'Di chuyển, Thắng thua, Cảm xúc & Phương hướng',
+        desc: '38 từ Hán tự về di chuyển, thắng thua, tính từ cảm xúc, sự vật & vị trí',
+        range: '間に合う (Gian hợp) ➔ 外側 (Ngoại trắc)',
+        samples: ["勝つ", "質問", "楽器", "左側"],
+        count: 38,
+        getData: () => (typeof vocabKanjiLesson26 !== 'undefined' ? vocabKanjiLesson26 : null)
     }
 ];
 

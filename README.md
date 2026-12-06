@@ -4,7 +4,7 @@
 - **📚 Session 1 — Từ Vựng Minna N5:** Chia thành 3 chặng nhỏ (`Chặng 1: Bài 01–10`, `Chặng 2: Bài 11–19`, `Chặng 3: Bài 21–26`).
 - **🈁 Session 2 — Kanji 漢字 (N5 & N4 Đông Du):** Tách thành 3 thành phần con:
   1. **🧩 Theo Bộ Kanji:** 178 Bộ thủ Đông Du (Bộ chính & Bộ cấu thành).
-  2. **📗 Từ Vựng Kanji Theo Bài:** 17 Bài chuyên đề Đông Du (574 từ vựng Hán tự).
+  2. **📗 Từ Vựng Kanji Theo Bài:** 18 Bài chuyên đề Đông Du (612 từ vựng Hán tự).
   3. **📘 Kanji Theo Trang:** Part 1 • N5 HT400 (10 trang: Trang 0 ➔ 9) & Part 2 • N4 HT800 (10 trang: Trang 1 ➔ 10).
 - **🅰️ Session 3 — Katakana カタカナ:** Tách thành 7 chủ đề từ ngoại lai.
 - **🔄 Session 4 — Tha Động Từ 他動詞:** Tách thành 3 phần cụm tha động từ thông dụng.

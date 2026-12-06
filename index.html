@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Klee+One:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=20261120">
+    <link rel="stylesheet" href="css/style.css?v=20261206g">
 
     <!-- Vocabulary & Kanji Data Files -->
     <script src="js/data/chuong1.js?v=20260903"></script>
@@ -50,7 +50,7 @@
     <script src="js/data/kanji7.js?v=20260903"></script>
     <script src="js/data/kanji8.js?v=20260903"></script>
     <script src="js/data/kanji9.js?v=20260923"></script>
-    <script src="js/data/kanji_lessons.js?v=20261116"></script>
+    <script src="js/data/kanji_lessons.js?v=20261121"></script>
     <script src="js/data/kanji800_1.js?v=20261113b"></script>
     <script src="js/data/kanji800_2.js?v=20261113b"></script>
     <script src="js/data/kanji800_3.js?v=20261118"></script>
@@ -63,8 +63,9 @@
     <script src="js/data/kanji800_10.js?v=20261118"></script>
     <script src="js/data/kata.js?v=20261113"></script>
     <script src="js/data/tha_dong_tu.js?v=20261116"></script>
-    <script src="js/data/chapters.js?v=20261119b"></script>
-    <script src="js/data/kanji_radicals.js?v=20261118"></script>
+    <script src="js/data/chapters.js?v=20261206d"></script>
+    <script src="js/data/kanji_network.js?v=20261206f"></script>
+    <script src="js/data/kanji_radicals.js?v=20261206f"></script>
     <script src="js/kanji-hub.js?v=20261119b"></script>
     <script src="js/kanji-lesson-hub.js?v=20261119b"></script>
 </head>
@@ -73,175 +74,188 @@
 <!-- Header Navigation -->
 <header class="app-header">
     <div class="header-container">
-        <div class="brand">
+        <div class="brand brand-home-link" onclick="navigateToPage('home')" title="Về Trang chủ Japanese-Vocab">
             <span class="brand-logo">🇯🇵</span>
             <h1 class="brand-name">Japanese-Vocab</h1>
         </div>
         <div class="header-right">
-            <a href="kanji.html" class="nav-kanji-btn">
-                🈁 Kanji Studio
-            </a>
-            <button type="button" class="nav-vocab-btn" onmousedown="if (typeof captureVocabSearchSelection === 'function') captureVocabSearchSelection()" onclick="openVocabSummaryModal(event)" title="Tra cứu từ vựng nhanh mọi lúc (Ctrl + K hoặc /)">
-                <span>🔍 Tra từ điển</span>
-                <kbd class="nav-kbd-hint">Ctrl K</kbd>
-            </button>
-            <div class="header-status" id="selected-count-badge">
+            <button type="button" class="header-status" id="selected-count-badge" style="display: none;" onclick="handleHeaderSelectedClick()" title="Bấm để bắt đầu ôn các mục đã chọn">
                 <span class="status-dot"></span> Đã chọn: <strong id="count-num">0</strong> mục
-            </div>
+            </button>
         </div>
     </div>
 </header>
 
 <div class="container">
-    <!-- Menu View -->
+    <!-- Menu & Multi-Page View Container -->
     <div class="menu-container" id="menu">
+        <!-- Hidden Study Mode Radio State (compatible with study.js / kanji-hub.js) -->
+        <div id="study-mode-radios" style="display: none;">
+            <input type="radio" name="studyMode" id="mode-radio-jp_to_vn" value="jp_to_vn" checked>
+            <input type="radio" name="studyMode" id="mode-radio-flashcard" value="flashcard">
+            <input type="radio" name="studyMode" id="mode-radio-listening" value="listening">
+            <input type="radio" name="studyMode" id="mode-radio-kanji_dict" value="kanji_dict">
+            <input type="radio" name="studyMode" id="mode-radio-kanji_to_all" value="kanji_to_all">
+            <input type="radio" name="studyMode" id="mode-radio-hira_to_kanji" value="hira_to_kanji">
+            <input type="radio" name="studyMode" id="mode-radio-vn_to_kanji" value="vn_to_kanji">
+        </div>
 
-        <!-- Section 01: Mode Selection (Compact 4-Column Row) -->
-        <div class="section-block compact-section">
-            <div class="section-title-wrap compact-title-wrap">
-                <div class="flex-align gap-8">
-                    <span class="section-badge">01</span>
-                    <h3 class="section-heading">Chế độ học</h3>
+        <!-- Home View (Trang chủ: 3 mục chính Từ Vựng • Kanji • Katakana + Trang trí) -->
+        <div class="home-view" id="home-view"></div>
+
+        <!-- Dedicated Session Pages (Nhảy sang trang riêng khi click vào từng mục) -->
+        <div class="session-pages-mount" id="session-pages-mount" style="display: none;"></div>
+
+        <!-- Sticky Bottom Review Dock (Hiển thị trong các trang học phần) -->
+        <div class="session-review-dock" id="session-review-dock" style="display: none;">
+            <div class="srd-left">
+                <span class="srd-count-pill" id="dock-selected-summary">Chọn bài để bắt đầu</span>
+                <button type="button" class="srd-clear-btn" id="dock-clear-btn" onclick="toggleSelectAll(false)" style="display: none;" title="Bỏ chọn tất cả">✕ Bỏ chọn</button>
+            </div>
+
+            <!-- Phương án 1: Cụm chuyển Từ điển / Flashcard Kanji gọn ngay trên Thanh Dock -->
+            <div class="dock-kanji-mode-wrap" id="dock-kanji-mode-wrap" style="display: none;">
+                <div class="dock-kanji-popover" id="dock-kanji-dir-popover" style="display: none;" onclick="event.stopPropagation()">
+                    <div class="dkp-title">Chiều thẻ Flashcard Kanji</div>
+                    <button type="button" class="dkp-item kanji-dir-pill" data-dir="kanji_to_all" onclick="pickKanjiDockDirection('kanji_to_all', event)">
+                        <span class="dkp-ic">漢</span>
+                        <span class="dkp-text">Kanji ➔ Hán-Việt • Hira • Nghĩa</span>
+                    </button>
+                    <button type="button" class="dkp-item kanji-dir-pill" data-dir="hira_to_kanji" onclick="pickKanjiDockDirection('hira_to_kanji', event)">
+                        <span class="dkp-ic">あ</span>
+                        <span class="dkp-text">Hiragana ➔ Kanji • Hán-Việt</span>
+                    </button>
+                    <button type="button" class="dkp-item kanji-dir-pill" data-dir="vn_to_kanji" onclick="pickKanjiDockDirection('vn_to_kanji', event)">
+                        <span class="dkp-ic">VN</span>
+                        <span class="dkp-text">Nghĩa Việt ➔ Kanji • Hira</span>
+                    </button>
+                </div>
+
+                <div class="dock-kmode-switch" role="tablist" aria-label="Chế độ học Kanji">
+                    <button type="button" class="dock-kmode-btn active" id="dock-kmode-dict" onclick="setKanjiMainExperience('dict', event)">
+                        📖 Từ điển
+                    </button>
+                    <button type="button" class="dock-kmode-btn" id="dock-kmode-flashcard" onclick="toggleKanjiDockPopover(event)">
+                        <span>🃏 Flashcard</span>
+                        <span class="dock-kmode-dir-tag" id="dock-kmode-dir-tag" style="display: none;">Kanji➔Nghĩa</span>
+                        <span class="dock-kmode-caret">▴</span>
+                    </button>
                 </div>
             </div>
-            
-            <div class="mode-grid mode-grid-compact">
-                <!-- Mode 1: VN -> JP -->
-                <label class="mode-card active">
-                    <input type="radio" name="studyMode" value="flashcard" checked onchange="updateSelectedCount()">
-                    <div class="mode-card-inner">
-                        <div class="mode-icon">👁️</div>
-                        <div class="mode-info">
-                            <div class="mode-title">Việt ➔ Nhật</div>
-                            <div class="mode-desc">Nhìn Việt đoán Nhật</div>
-                        </div>
-                        <div class="radio-indicator"></div>
-                    </div>
-                </label>
-                
-                <!-- Mode 2: JP -> VN -->
-                <label class="mode-card">
-                    <input type="radio" name="studyMode" value="jp_to_vn" onchange="updateSelectedCount()">
-                    <div class="mode-card-inner">
-                        <div class="mode-icon">🇯🇵</div>
-                        <div class="mode-info">
-                            <div class="mode-title">Nhật ➔ Việt</div>
-                            <div class="mode-desc">Nhìn Nhật đoán Việt</div>
-                        </div>
-                        <div class="radio-indicator"></div>
-                    </div>
-                </label>
 
-                <!-- Mode 3: Listening -->
-                <label class="mode-card">
-                    <input type="radio" name="studyMode" value="listening" onchange="updateSelectedCount()">
-                    <div class="mode-card-inner">
-                        <div class="mode-icon">🎧</div>
-                        <div class="mode-info">
-                            <div class="mode-title">Luyện Nghe</div>
-                            <div class="mode-desc">Nghe đoán từ &amp; nghĩa</div>
-                        </div>
-                        <div class="radio-indicator"></div>
-                    </div>
-                </label>
-
-                <!-- Mode 4: Grammar (Coming Soon) -->
-                <div class="mode-card disabled-card">
-                    <div class="mode-card-inner">
-                        <div class="mode-icon">📖</div>
-                        <div class="mode-info">
-                            <div class="mode-title flex-align gap-8">
-                                Ngữ pháp
-                                <span class="coming-soon-badge">SOON</span>
-                            </div>
-                            <div class="mode-desc">Mẫu câu &amp; Ngữ pháp</div>
-                        </div>
-                    </div>
-                </div>
+            <div class="srd-right">
+                <button type="button" class="srd-start-btn" id="dock-start-btn" onclick="startReview()">
+                    <span id="dock-start-label">✨ Bắt đầu ôn tập</span>
+                    <span class="srd-start-badge" id="start-count-badge">0 mục</span>
+                </button>
             </div>
         </div>
 
-        <!-- Section 02: Session-based Nested Curriculum & Dictionary -->
-        <div class="section-block compact-section">
-            <div class="section-title-wrap flex-between compact-title-wrap">
-                <div class="flex-align gap-8">
-                    <span class="section-badge">02</span>
-                    <h3 class="section-heading">Học phần &amp; Từ điển</h3>
-                </div>
-                <div class="select-all-bar">
-                    <button type="button" class="mini-btn btn-ghost" onclick="collapseAllSessions()">↕ Thu gọn</button>
-                    <button type="button" class="mini-btn btn-mint" onclick="toggleSelectAll(true)">✓ Chọn tất cả</button>
-                    <button type="button" class="mini-btn btn-ghost" onclick="toggleSelectAll(false)">✕ Bỏ chọn</button>
-                </div>
-            </div>
-
-            <!-- Active Selection Summary Strip -->
-            <div class="active-selection-bar" id="active-selection-bar" style="display: none;">
-                <div class="asb-left">
-                    <span class="asb-label">Đang chọn:</span>
-                    <div class="asb-chips" id="active-selection-chips"></div>
-                </div>
-                <div class="asb-right">
-                    <button type="button" class="asb-start-btn" onclick="startReview()">🚀 Ôn ngay</button>
-                </div>
-            </div>
-
-            <!-- Accordion Sessions Container (Từ vựng • Kanji • Katakana • Tha động từ • Đếm số • Từ điển A-Z) -->
-            <div class="sessions-accordion" id="sessions-accordion">
-                <!-- Được render tự động từ js/app.js -->
-            </div>
-
-            <!-- Hidden legacy checkbox mount -->
-            <div id="legacy-checkbox-mount" style="display: none;"></div>
-        </div>
-
-        <!-- Floating Start Action Bar -->
-        <div class="action-footer">
-            <button type="button" class="start-btn-main" onclick="startReview()">
-                <span class="btn-text">✨ Bắt đầu ôn tập ngay</span>
-                <span class="btn-badge" id="start-count-badge">0 mục được chọn</span>
-            </button>
-        </div>
+        <!-- Hidden legacy checkbox mount -->
+        <div id="legacy-checkbox-mount" style="display: none;"></div>
     </div>
 
-    <!-- Flashcard Interface -->
-    <div class="card" id="flashcard" onmousedown="handleCardMouseDown(event)" ontouchstart="handleCardTouchStart(event)" onclick="handleCardClick(event)">
-        <div class="header-bar" id="flashcard-header">
-            <button type="button" class="back-menu-btn" onclick="returnToMenu(event)">⬅ Menu chọn bài</button>
-            <div class="progress" id="progress">Câu 0/0</div>
-            <div class="flashcard-header-actions">
-                <button type="button" class="card-search-btn" onmousedown="event.stopPropagation(); if (typeof captureVocabSearchSelection === 'function') captureVocabSearchSelection()" ontouchstart="event.stopPropagation()" onclick="openVocabSummaryModal(event)" title="Tra nhanh từ vựng (Ctrl + K hoặc /)">🔍</button>
-                <button type="button" id="star-btn" class="star-btn" onclick="toggleMark(event)" title="Đánh dấu (Phím M)">☆</button>
+    <!-- Kanji Dictionary-Flashcard Learning Stage (Chế độ học Kanji kiểu từ điển & liên kết bộ/thành phần) -->
+    <div class="kanji-dict-stage" id="kanji-dict-view" style="display: none;"></div>
+
+    <!-- 3D Flip Flashcard Stage (Study Companion UI adapted to Emerald & White, without SRS) -->
+    <div class="sc-fc-stage" id="flashcard" style="display: none;">
+        <!-- Top Header & Progress -->
+        <div class="sc-fc-header" id="flashcard-header">
+            <div class="sc-fc-header-left">
+                <span class="sc-fc-step-pill" id="progress">Thẻ 0 / 0</span>
+                <span class="sc-fc-chapter-label" id="fc-chapter-label"></span>
+            </div>
+            <div class="sc-fc-header-right">
+                <button type="button" id="star-btn" class="sc-fc-icon-btn" onclick="toggleMark(event)" title="Đánh dấu (M)">☆</button>
+                <button type="button" class="sc-fc-exit-btn" id="flashcard-back-btn" onclick="returnToMenu(event)" title="Thoát (Esc)">✕ Thoát</button>
             </div>
         </div>
-        
-        <div id="flashcard-content">
-            <div class="word-vn" id="word-vn">Đang tải...</div>
 
-            <div class="listen-prompt" id="listen-prompt" style="display: none;" onclick="playAudio(event)">
-                <div class="big-icon">🔊</div>
-                <div class="small-text">Bấm để nghe lại phát âm</div>
+        <div class="sc-fc-progress-track" id="fc-progress-track" aria-hidden="true">
+            <div class="sc-fc-progress-fill" id="fc-progress-fill" style="width: 0%;"></div>
+        </div>
+
+        <!-- Active 3D Card Content -->
+        <div id="flashcard-content">
+            <div class="sc-fc-scene">
+                <div class="sc-fc-3d-card" id="sc-fc-3d-card" onmousedown="handleCardMouseDown(event)" ontouchstart="handleCardTouchStart(event)" onclick="handleCardClick(event)">
+                    <!-- FRONT FACE (Mặt trước: Từ gốc / Câu hỏi) -->
+                    <div class="sc-fc-face sc-fc-face-front">
+                        <div class="sc-fc-face-top">
+                            <span class="sc-fc-badge" id="fc-front-badge">Từ vựng</span>
+                            <button type="button" class="sc-fc-audio-btn" id="fc-front-speak-btn" onclick="playAudio(event)" title="Nghe phát âm">
+                                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                                    <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="sc-fc-front-center">
+                            <div class="sc-fc-word" id="word-vn">Đang tải...</div>
+                            <div class="sc-fc-reading" id="fc-front-reading" style="display: none;"></div>
+
+                            <button type="button" class="sc-fc-listen-trigger" id="listen-prompt" style="display: none;" onclick="playAudio(event)">
+                                <span class="sc-fc-listen-circle">🔊</span>
+                            </button>
+                        </div>
+
+                        <div class="sc-fc-face-foot">
+                            <span class="sc-fc-key-hint">Space</span>
+                        </div>
+                    </div>
+
+                    <!-- BACK FACE (Mặt sau: Nghĩa & Câu ví dụ thật từ data) -->
+                    <div class="sc-fc-face sc-fc-face-back">
+                        <div class="sc-fc-face-top">
+                            <span class="sc-fc-badge" id="fc-back-badge">Đáp án</span>
+                            <button type="button" class="sc-fc-audio-btn" id="speak-btn" onclick="playAudio(event)" title="Nghe phát âm">
+                                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                                    <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="sc-fc-back-body">
+                            <div class="sc-fc-back-term-row">
+                                <span class="sc-fc-back-term" id="word-jp"></span>
+                                <span class="sc-fc-back-reading" id="fc-back-reading" style="display: none;"></span>
+                            </div>
+                            <div class="sc-fc-hanviet" id="fc-back-hanviet" style="display: none;"></div>
+                            <div class="sc-fc-meaning" id="fc-back-meaning"></div>
+                            <div class="kanji-radical-tags-row sc-fc-radicals" id="kanji-radical-tags" style="display: none;"></div>
+
+                            <!-- Khung Câu ví dụ (chỉ hiện khi từ có ví dụ thật trong data) -->
+                            <div class="sc-fc-examples-wrap" id="fc-examples-box" style="display: none;"></div>
+                        </div>
+
+                        <div class="sc-fc-face-foot">
+                            <span class="sc-fc-key-hint">Space</span>
+                        </div>
+                    </div>
+                </div>
             </div>
-            
-            <div class="answer-box">
-                <div class="word-jp" id="word-jp" style="display: none;"></div>
-                <button type="button" class="speak-btn" id="speak-btn" style="display: none;" onclick="playAudio(event)">🔊 Phát âm</button>
-            </div>
-            
-            <div class="button-group">
-                <button type="button" class="btn btn-prev" id="prev-btn" onclick="prevQuestion(event)">Quay lại</button>
-                <button type="button" class="btn btn-main" id="action-btn" onclick="handleActionClick(event)">Xem đáp án</button>
+
+            <!-- Control Dock (Gọn nhẹ: chỉ Trước & Sau; bấm vào thẻ hoặc Space để lật; nút Thoát ở thanh trên) -->
+            <div class="sc-fc-dock" role="group" aria-label="Điều khiển thẻ">
+                <button type="button" class="sc-dock-btn sc-dock-ghost" id="prev-btn" onclick="prevQuestion(event)">← Trước</button>
+                <button type="button" class="sc-dock-btn sc-dock-next" id="next-btn" onclick="nextQuestion(event)">Sau →</button>
             </div>
         </div>
 
         <!-- End Screen -->
-        <div id="end-screen">
-            <h2>🎉 Hoàn thành xuất sắc!</h2>
-            <p>Bạn đã hoàn thành xong bộ từ vựng đã chọn.</p>
+        <div class="sc-fc-end-screen" id="end-screen" style="display: none;">
+            <div class="sc-end-icon">🎉</div>
+            <h2>Hoàn thành!</h2>
+            <p id="sc-end-summary">Bạn đã xem hết bộ thẻ đã chọn.</p>
             <div class="end-actions">
-                <button type="button" class="start-btn-main" onclick="restartAll(event)">🔄 Ôn lại bộ này từ đầu</button>
-                <button type="button" class="start-btn-main btn-star-marked" id="btn-review-marked" onclick="reviewMarked(event)" style="display: none;">⭐ Ôn lại câu đã đánh dấu (0)</button>
-                <button type="button" class="start-btn-main btn-secondary" onclick="returnToMenu(event)">🏠 Trở về Menu chọn bài</button>
+                <button type="button" class="start-btn-main" onclick="restartAll(event)">🔄 Học lại từ đầu</button>
+                <button type="button" class="start-btn-main btn-star-marked" id="btn-review-marked" onclick="reviewMarked(event)" style="display: none;">⭐ Ôn câu đã đánh dấu (0)</button>
+                <button type="button" class="start-btn-main btn-secondary" onclick="returnToMenu(event)">Thoát</button>
             </div>
         </div>
     </div>
@@ -317,7 +331,7 @@
                 <div class="modal-title-icon kanji-header-icon">🈴</div>
                 <div>
                     <h2 class="modal-heading">Từ Vựng Kanji Theo Bài (Đông Du)</h2>
-                    <p class="modal-subheading">17 bài chuyên đề (574 từ vựng Hán tự)</p>
+                    <p class="modal-subheading">18 bài chuyên đề (612 từ vựng Hán tự)</p>
                 </div>
             </div>
             <button type="button" class="modal-close-btn" onclick="closeKanjiLessonModal()">✕</button>
@@ -326,10 +340,10 @@
         <div class="kanji-modal-toolbar">
             <div class="kanji-modal-stats">
                 <span class="km-stat-icon">📌</span>
-                <span>Đã chọn: <b id="kanji-lesson-modal-selected-count">0 / 17 bài (0 từ Hán tự)</b></span>
+                <span>Đã chọn: <b id="kanji-lesson-modal-selected-count">0 / 18 bài (0 từ Hán tự)</b></span>
             </div>
             <div class="kanji-modal-quick-actions">
-                <button type="button" class="km-btn km-btn-select-all" onclick="selectAllKanjiLessonCards(true)">✓ Chọn tất cả 17 bài</button>
+                <button type="button" class="km-btn km-btn-select-all" onclick="selectAllKanjiLessonCards(true)">✓ Chọn tất cả 18 bài</button>
                 <button type="button" class="km-btn km-btn-deselect" onclick="selectAllKanjiLessonCards(false)">✕ Bỏ chọn</button>
             </div>
         </div>
@@ -348,9 +362,10 @@
 
 <!-- Application Core Scripts -->
 <script src="js/audio.js?v=20260908"></script>
-<script src="js/study.js?v=20261120"></script>
-<script src="js/summary.js?v=20261120"></script>
-<script src="js/app.js?v=20261120"></script>
+<script src="js/study.js?v=20261206e"></script>
+<script src="js/summary.js?v=20261206d"></script>
+<script src="js/home-daily.js?v=20261206g"></script>
+<script src="js/app.js?v=20261206g"></script>
 
 </body>
 </html>

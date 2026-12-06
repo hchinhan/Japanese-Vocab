@@ -2890,3 +2890,246 @@ function getRadicalItemsMap(opts = {}) {
     return map;
 }
 
+
+// ==========================================================================
+// MẠNG LIÊN KẾT THÀNH PHẦN & HÁN TỰ TƯƠNG ĐỒNG (CHO CHẾ ĐỘ HỌC TỪ ĐIỂN KANJI)
+// ==========================================================================
+
+const KANJI_RADICAL_VARIANT_FAMILIES = [
+    ['Nhân (人)', 'Nhân đứng (亻)', 'Nhân nón (𠆢)'],
+    ['Thủy (水)', '3 chấm Thủy (氵)'],
+    ['Thủ (手)', 'Thủ gẩy (扌)'],
+    ['Tâm (心)', 'Tâm đứng (忄)'],
+    ['Đao (刀)', 'Đao đứng (刂)'],
+    ['Hỏa (火)', '4 chấm Hỏa (灬)'],
+    ['Nhục (肉/月)', 'Nguyệt (月)'],
+    ['Y áo (衣/衤)'],
+    ['Thị thần (示/礻)'],
+    ['Khuyển (犬/犭)'],
+    ['Trúc (竹/⺮)'],
+    ['Ngưu (牛/牜)'],
+    ['Thực (食/飠)'],
+    ['Ấp (阝 phải)', 'Phụ (阝 trái)']
+];
+
+/**
+ * Tìm tất cả tên Bộ thủ tương ứng với một chữ Hán (bao gồm cả biến thể đứng/nón/3 chấm)
+ */
+function getMatchingRadicalNamesForChar(kanjiChar) {
+    if (!kanjiChar) return [];
+    const directNames = new Set();
+
+    KANJI_RADICALS_CONFIG.forEach(r => {
+        if (r.char === kanjiChar) {
+            directNames.add(r.name);
+        } else {
+            // Kiểm tra trường hợp tên bộ có dạng "Ngọc / Vương (玉/王)" hoặc "Mẫu (毋/母)"
+            const parenMatch = r.name.match(/\(([^)]+)\)/);
+            if (parenMatch) {
+                const variants = parenMatch[1].split('/').map(s => s.trim().replace(/~/g, ''));
+                if (variants.includes(kanjiChar)) {
+                    directNames.add(r.name);
+                }
+            }
+        }
+    });
+
+    // Mở rộng sang các biến thể cùng họ bộ thủ (VD: 水 -> Thủy (水) + 3 chấm Thủy (氵))
+    const expanded = new Set(directNames);
+    directNames.forEach(name => {
+        KANJI_RADICAL_VARIANT_FAMILIES.forEach(family => {
+            if (family.includes(name)) {
+                family.forEach(v => {
+                    if (KANJI_RADICAL_BY_NAME[v]) expanded.add(v);
+                });
+            }
+        });
+    });
+
+    return Array.from(expanded);
+}
+
+/**
+ * Kiểm tra xem một bộ thủ có phải nét đơn 1 nét chung chung (一, 丨, 丶, 丿, 乙, 亅) hay không.
+ * Các nét 1 nét này xuất hiện trong quá nhiều chữ không hề giống nhau (VD: 夫 và 万 đều có 一),
+ * nên không được dùng đơn lẻ để kết luận hai chữ Hán tương đồng.
+ */
+function isGenericOneStrokeRadical(radName) {
+    if (!radName) return false;
+    const rad = typeof KANJI_RADICAL_BY_NAME !== 'undefined' ? KANJI_RADICAL_BY_NAME[radName] : null;
+    return !!(rad && rad.strokes <= 1);
+}
+
+/**
+ * Tìm các chữ Hán liên quan tới một chữ Kanji (dùng cho chế độ học Kanji kiểu Từ điển):
+ * - containedIn: các chữ Hán chứa chữ này như một thành phần cấu tạo (CJKVI-IDS + KRADFILE-U + Bộ thủ Đông Du)
+ * - similar: các chữ Hán có nét tương đồng thị giác (hợp nhất 5 bộ dữ liệu mở: DaKanji CNN, WaniKani Niai Hiragino,
+ *            Göttingen Optimal Transport, Lars Yencken Stroke Edit Distance & Keisei/Manual)
+ */
+function getRelatedKanjiForChar(kanjiChar) {
+    const catalog = getUnifiedKanjiCatalog();
+    const catalogByChar = new Map();
+    catalog.forEach(it => {
+        if (it && it.char) catalogByChar.set(it.char, it);
+    });
+
+    const selfItem = catalogByChar.get(kanjiChar) || null;
+    const selfTags = KANJI_CHARACTER_TAGS[kanjiChar] || (selfItem ? { primaryRadical: selfItem.primaryRadical, radicals: selfItem.radicals } : null);
+    const matchingRadicalNames = getMatchingRadicalNamesForChar(kanjiChar);
+    const netEntry = (typeof KANJI_NETWORK_DATA !== 'undefined' && KANJI_NETWORK_DATA)
+        ? KANJI_NETWORK_DATA[kanjiChar]
+        : null;
+
+    const containedMap = new Map();
+
+    // 1A. Nguồn chính: CJKVI-IDS & EDRDG KRADFILE-U (từ kanji_network.js)
+    if (netEntry && typeof netEntry.in === 'string' && netEntry.in.length > 0) {
+        const chars = Array.from(netEntry.in);
+        chars.forEach((ch, idx) => {
+            if (ch === kanjiChar || containedMap.has(ch)) return;
+            const item = catalogByChar.get(ch);
+            if (!item || item.isRadicalOnly) return;
+            containedMap.set(ch, {
+                item,
+                relationType: 'ids_component',
+                score: 120 - Math.min(30, idx) + (item.level === 'N5' ? 6 : 0)
+            });
+        });
+    }
+
+    // 1B. Bổ sung các chữ cùng bộ thủ trong bộ tag Đông Du (nếu chữ này là bộ thủ hoặc biến thể bộ)
+    if (matchingRadicalNames.length > 0) {
+        const isOneStrokeSelf = matchingRadicalNames.every(isGenericOneStrokeRadical);
+        if (!isOneStrokeSelf) {
+            catalog.forEach(item => {
+                if (item.char === kanjiChar || item.isRadicalOnly || containedMap.has(item.char)) return;
+                const hasPrimary = matchingRadicalNames.includes(item.primaryRadical);
+                const hasComponent = item.radicals.some(r => matchingRadicalNames.includes(r));
+                if (hasPrimary || hasComponent) {
+                    containedMap.set(item.char, {
+                        item,
+                        relationType: hasPrimary ? 'primary_component' : 'component',
+                        score: (hasPrimary ? 95 : 78) + (item.level === 'N5' ? 5 : 0)
+                    });
+                }
+            });
+        }
+    }
+
+    const containedIn = Array.from(containedMap.values())
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 28);
+
+    // 2. Hán tự có nét tương đồng thị giác (ưu tiên dữ liệu đa mô hình từ kanji_network.js)
+    const similarList = [];
+    let isVisualEnsemble = false;
+
+    if (netEntry && Array.isArray(netEntry.sim) && netEntry.sim.length > 0) {
+        isVisualEnsemble = true;
+        netEntry.sim.forEach(pair => {
+            const ch = pair[0];
+            const pct = Number(pair[1]) || 50;
+            if (!ch || ch === kanjiChar) return;
+            const item = catalogByChar.get(ch);
+            if (!item || item.isRadicalOnly) return;
+            // Tránh lặp nhẹ với mục "Chứa thành phần" nếu độ giống thị giác dưới 72%
+            if (containedMap.has(ch) && pct < 72) return;
+            similarList.push({
+                item,
+                similarityPct: pct,
+                score: pct + (item.level === 'N5' ? 1 : 0)
+            });
+        });
+    } else if (selfTags && Array.isArray(selfTags.radicals) && selfTags.radicals.length > 0) {
+        // Fallback nếu chữ chưa nằm trong kanji_network.js
+        const selfPrimary = selfTags.primaryRadical || '';
+        const selfPrimaryIsGeneric = isGenericOneStrokeRadical(selfPrimary);
+        const selfMeaningful = selfTags.radicals.filter(r => !isGenericOneStrokeRadical(r));
+        const selfMeaningfulSet = new Set(selfMeaningful);
+
+        catalog.forEach(item => {
+            if (item.char === kanjiChar || item.isRadicalOnly || containedMap.has(item.char)) return;
+            if (!item.radicals || item.radicals.length === 0) return;
+
+            const itemMeaningful = item.radicals.filter(r => !isGenericOneStrokeRadical(r));
+            const meaningfulShared = itemMeaningful.filter(r => selfMeaningfulSet.has(r));
+            const samePrimary = !!(selfPrimary && item.primaryRadical === selfPrimary);
+
+            if (!selfPrimaryIsGeneric) {
+                if (!samePrimary && meaningfulShared.length < 2) return;
+                if (meaningfulShared.length === 0) return;
+            } else {
+                if (!samePrimary) return;
+                if (selfMeaningful.length > 0 && meaningfulShared.length === 0) return;
+            }
+
+            const unionMeaningful = new Set([...selfMeaningful, ...itemMeaningful]).size || 1;
+            const jaccard = meaningfulShared.length / unionMeaningful;
+            const pct = Math.min(92, Math.max(38, Math.round((samePrimary ? 38 : 0) + jaccard * 52)));
+            similarList.push({
+                item,
+                similarityPct: pct,
+                score: (samePrimary ? 100 : 0) + meaningfulShared.length * 32 + Math.round(jaccard * 30)
+            });
+        });
+    }
+
+    similarList.sort((a, b) => b.score - a.score);
+
+    return {
+        selfItem,
+        selfTags,
+        matchingRadicalNames,
+        isVisualEnsemble,
+        containedIn,
+        similar: similarList.slice(0, 12)
+    };
+}
+
+/**
+ * Tìm danh sách từ vựng mẫu trong giáo trình có chứa chữ Hán chỉ định
+ */
+function getVocabExamplesForKanji(kanjiChar, limit = 6) {
+    if (!kanjiChar) return [];
+    const results = [];
+    const seen = new Set();
+
+    // Ưu tiên kho 612 từ vựng Kanji Đông Du (có đủ chữ Hán, Hiragana, Hán-Việt, nghĩa)
+    if (typeof KANJI_LESSONS_CONFIG !== 'undefined') {
+        for (const lesson of KANJI_LESSONS_CONFIG) {
+            const data = lesson.getData ? lesson.getData() : null;
+            if (!data) continue;
+            for (const [word, hira] of Object.entries(data)) {
+                if (!word.includes(kanjiChar) || seen.has(word)) continue;
+                seen.add(word);
+                const meta = typeof KANJI_LESSON_META !== 'undefined' ? KANJI_LESSON_META[word] : null;
+                results.push({
+                    word,
+                    reading: hira,
+                    hanViet: meta ? meta.hanViet : '',
+                    meaning: meta ? meta.nghia : '',
+                    source: lesson.shortName
+                });
+                if (results.length >= limit) return results;
+            }
+        }
+    }
+
+    // Bổ sung từ Tha động từ nếu chưa đủ
+    if (results.length < limit && typeof vocabThaDongTu !== 'undefined' && vocabThaDongTu) {
+        for (const [vn, jp] of Object.entries(vocabThaDongTu)) {
+            if (!jp.includes(kanjiChar) || seen.has(jp)) continue;
+            seen.add(jp);
+            results.push({
+                word: jp,
+                reading: jp,
+                hanViet: '',
+                meaning: vn,
+                source: 'Tha động từ'
+            });
+            if (results.length >= limit) return results;
+        }
+    }
+
+    return results;
+}

@@ -1,23 +1,25 @@
 /**
  * File: js/summary.js
- * Hệ thống Từ Điển & Tìm Kiếm Chính Xác Cao (Precision Search & Dictionary Ordering):
- * - Chấm điểm độ khớp 5 bậc (Exact ➔ Segment ➔ Prefix ➔ Whole-Word Token ➔ Fuzzy) & cắt nhiễu tự động
- * - Nhận diện thông minh Tiếng Việt có dấu / không dấu, Ranh giới từ (Word Boundary), Kanji, Kana & Romaji
- * - Duyệt & Tra cứu theo Thứ Tự Từ Điển:
- *   1. Từ điển Tiếng Việt (A ➔ Y)
- *   2. Từ điển Tiếng Nhật (Bảng 50 âm あ ➔ わ + chi tiết từng âm)
- *   3. Từ điển Âm Hán-Việt (A ➔ Y)
- *   4. Theo Thứ Tự Bài Học
+ * Hệ thống Từ Điển & Tìm Kiếm Thông Minh (Deduplicated Dictionary, Grammar Classification & Word Flashcard):
+ * - Gộp từ trùng giữa nhiều bài thành 1 mục duy nhất (hiện đủ Kanji, Hiragana, Hán-Việt, Nghĩa & các bài xuất hiện)
+ * - Tách riêng Từ vựng / Ngữ pháp / Kanji; không liệt kê câu & (cụm từ) làm rác bảng tìm kiếm
+ * - Tự động liên kết tất cả cụm từ & câu ví dụ thật trong dữ liệu vào từng từ gốc (không mất từ, không bịa ví dụ)
+ * - Click vào bất kỳ mục nào để mở Flashcard chi tiết (Kanji, Hiragana, Nghĩa, Cụm từ & Ví dụ nếu có)
  */
 
-let allVocabList = [];
+let allVocabList = [];        // Danh sách từ điển đã gộp trùng (vocab + grammar + kanji)
+let allPhrasePool = [];       // Kho cụm từ / câu ví dụ thật (cũng dùng khi lọc riêng Tha động từ)
+let allCounterList = [];      // Kho đếm số (chỉ hiện khi chọn lọc Đếm số)
 let currentFilteredList = [];
+let currentDictFlashcardIndex = -1;
+let isDictFlashcardQuizHidden = false;
 
 // Trạng thái bộ lọc Từ điển & Tìm kiếm
+let currentDictCategory = 'vocab';        // 'vocab' | 'grammar' | 'kanji' | 'all'
 let currentDictOrderMode = 'vn_az';       // 'vn_az' | 'jp_50' | 'hv_az' | 'chapter'
 let currentDictLetter = 'all';            // 'all' | 'A'..'Y' | 'あ'..'わ'
 let currentDictSubKana = 'all';           // 'all' | 'か'..'こ'...
-let searchPrecisionMode = 'exact';        // 'exact' (Chính xác - mặc định) | 'broad' (Mở rộng)
+let searchPrecisionMode = 'exact';        // 'exact' | 'broad'
 let isDictionaryFullscreen = false;
 
 // ==========================================================================
@@ -126,7 +128,6 @@ const ROMAJI_TO_HIRAGANA_DICT = {
 
 const SORTED_ROMAJI_KEYS = Object.keys(ROMAJI_TO_HIRAGANA_DICT).sort((a, b) => b.length - a.length);
 
-// Cấu hình Bảng 50 âm (Gojūon) chuẩn từ điển Nhật
 const GOJUON_ROWS_CONFIG = [
     { row: 'あ', label: 'あ (A)', cols: ['あ', 'い', 'う', 'え', 'お'] },
     { row: 'か', label: 'か (Ka)', cols: ['か', 'き', 'く', 'け', 'こ'] },
@@ -253,6 +254,11 @@ function hasJapaneseCharacters(str) {
     return /[\u3040-\u30ff\u3400-\u9faf]/.test(str);
 }
 
+function containsKanjiChar(str) {
+    if (!str) return false;
+    return /[\u4e00-\u9faf\u3400-\u4dbf]/.test(str);
+}
+
 function normalizeFuzzyRomaji(str) {
     if (!str) return '';
     return str.toLowerCase()
@@ -269,28 +275,24 @@ function normalizeFuzzyRomaji(str) {
         .replace(/[^a-z0-9]/g, '');
 }
 
-/**
- * Tách một chuỗi tiếng Việt thành mảng các từ đơn độc lập (tokens) và các vế nghĩa (segments)
- */
 function tokenizeVietnameseText(text) {
     if (!text) return { clean: '', segments: [], tokens: [] };
-    // Bỏ phần ghi chú phụ trong ngoặc đơn để lấy nghĩa cốt lõi chính xác
     const withoutParen = text.replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' ');
     const clean = withoutParen
         .toLowerCase()
-        .replace(/^[~～\-\s\d\.]+/, '')
+        .replace(/^[~～〜\-\s\d\.]+/, '')
         .replace(/\s+/g, ' ')
         .trim();
 
     const rawSegments = withoutParen
         .toLowerCase()
         .split(/[,;/・\n]+/)
-        .map(s => s.replace(/^[~～\-\s]+|[~～\-\s\?\.!]+$/g, '').trim())
+        .map(s => s.replace(/^[~～〜\-\s]+|[~～〜\-\s\?\.!]+$/g, '').trim())
         .filter(Boolean);
 
     const tokenSet = new Set();
     text.toLowerCase()
-        .split(/[\s,;/\(\)\[\]\.\-\?\!~～・"':]+/)
+        .split(/[\s,;/\(\)\[\]\.\-\?\!~～〜・"':]+/)
         .filter(Boolean)
         .forEach(t => tokenSet.add(t));
 
@@ -301,9 +303,6 @@ function tokenizeVietnameseText(text) {
     };
 }
 
-/**
- * Xác định chữ cái đầu chuẩn Tiếng Việt (A..Y, tách riêng D và Đ)
- */
 function extractVietnameseInitial(str) {
     if (!str) return '#';
     const cleaned = str.replace(/^[^a-zA-ZÀ-ỹđĐ]+/, '').trim();
@@ -315,9 +314,6 @@ function extractVietnameseInitial(str) {
     return '#';
 }
 
-/**
- * Trích xuất âm đọc Hiragana chuẩn và phân loại vào Hàng / Cột trong Bảng 50 âm (Gojūon)
- */
 function extractGojuonInfo(jpVal, isKanjiLesson, isKanji) {
     if (isKanji) {
         return { hiraReading: '', row: '', col: '', romaji: '' };
@@ -330,12 +326,10 @@ function extractGojuonInfo(jpVal, isKanjiLesson, isKanji) {
         rawKana = parenMatch ? parenMatch[1] : jpVal;
     }
 
-    // Làm sạch các ký tự không phải chữ Kana ở đầu chuỗi (VD: ～, ~, お, ご...)
     const hiraFull = katakanaToHiragana(rawKana)
-        .replace(/^[~～\s・\(\)N]+/, '')
+        .replace(/^[~～〜\s・\(\)NVる]+/, '')
         .trim();
 
-    // Tìm ký tự Hiragana đầu tiên
     const firstHiraMatch = hiraFull.match(/[\u3041-\u3096]/);
     if (!firstHiraMatch) {
         return { hiraReading: hiraFull, row: '', col: '', romaji: kanaToRomaji(hiraFull).trim() };
@@ -354,7 +348,7 @@ function extractGojuonInfo(jpVal, isKanjiLesson, isKanji) {
 }
 
 // ==========================================================================
-// 2. TỔNG HỢP & INDEX DỮ LIỆU TỪ VỰNG
+// 2. PHÂN LOẠI TỪ VỰNG / NGỮ PHÁP / CỤM TỪ, GỘP TRÙNG & LIÊN KẾT VÍ DỤ
 // ==========================================================================
 
 let renderedVocabCount = 0;
@@ -371,156 +365,650 @@ function escapeHtml(str) {
         .replace(/"/g, '&quot;');
 }
 
-function createVocabItem(chapterId, chapterLabel, chapterTitle, vnKey, jpVal, options = {}) {
-    const isKanjiLesson = !!options.isKanjiLesson;
-    const isKanji = !!options.isKanji;
-    const meta = (isKanjiLesson && typeof KANJI_LESSON_META !== 'undefined') ? KANJI_LESSON_META[vnKey] : null;
-    const radicalInfo = (isKanji && typeof getKanjiRadicalTagInfo === 'function') ? getKanjiRadicalTagInfo(jpVal) : null;
+const KNOWN_MULTIWORD_PHRASES = new Set([
+    '大学の先生',
+    'FPTの社員',
+    '私の先生',
+    '先生と学生',
+    'はい、そうです',
+    'いいえ、違います',
+    'お元気ですか',
+    'はい、元気です',
+    'もう一度 お願いします',
+    '会社の人',
+    'スポーツをする'
+]);
 
-    // 1. Phân tách rõ Nghĩa Tiếng Việt & Âm Hán-Việt (Không gộp tên bộ thủ phụ để tránh nhiễu tìm kiếm)
-    let meaningText = vnKey;
-    let hanVietText = '';
-    let jpSurface = jpVal;
+/**
+ * Tách ví dụ nội tuyến (- ví dụ: ...) & tag [Nhóm 1 / Tính từ...] khỏi chuỗi nghĩa tiếng Việt
+ */
+function parseMeaningAndInlineExamples(rawVn, sourceLabel) {
+    let text = String(rawVn || '').trim();
+    const inlineExamples = [];
+    let wordTag = '';
 
-    if (isKanjiLesson) {
-        jpSurface = vnKey; // Mặt chữ Hán của từ vựng Kanji
-        meaningText = meta ? meta.nghia : jpVal;
-        hanVietText = meta ? meta.hanViet : '';
-    } else if (isKanji) {
-        jpSurface = jpVal;
-        if (typeof parseKanjiLabel === 'function') {
-            const parsed = parseKanjiLabel(vnKey);
-            hanVietText = parsed.hanViet || '';
-            meaningText = parsed.meaning || parsed.hanViet || vnKey;
-        }
-    } else {
-        jpSurface = jpVal.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    // 1. Tách [Nhóm 1], [Tính từ đuôi い]...
+    const tagMatch = text.match(/\s*\[([^\]]+)\]\s*/);
+    if (tagMatch) {
+        wordTag = tagMatch[1].trim();
+        text = text.replace(tagMatch[0], ' ').replace(/\s+/g, ' ').trim();
     }
 
-    const vnParsed = tokenizeVietnameseText(meaningText);
-    const vnNoToneParsed = tokenizeVietnameseText(removeVietnameseTones(meaningText));
+    // 2. Tách (- ví dụ: ...) hoặc (ví dụ: ...) bên trong ngoặc đơn
+    const exMatch = text.match(/\(([^)]*?(?:ví dụ|vd)\s*:\s*([^)]+))\)/i);
+    if (exMatch) {
+        const rawEx = exMatch[2].trim();
+        rawEx.split(/\s*\/\s*/).forEach(part => {
+            const cleaned = part.trim();
+            if (!cleaned) return;
+            const colonIdx = cleaned.indexOf(':');
+            if (colonIdx > 0 && hasJapaneseCharacters(cleaned.slice(0, colonIdx))) {
+                inlineExamples.push({
+                    jp: cleaned.slice(0, colonIdx).trim(),
+                    vi: cleaned.slice(colonIdx + 1).trim(),
+                    sourceLabel,
+                    isInline: true
+                });
+            } else {
+                inlineExamples.push({
+                    jp: cleaned,
+                    vi: '',
+                    sourceLabel,
+                    isInline: true
+                });
+            }
+        });
 
-    const hanVietLower = hanVietText.toLowerCase().trim();
+        const beforeVd = exMatch[1].replace(/[\s\-–—,;]*(?:ví dụ|vd)\s*:.*$/i, '').trim();
+        if (beforeVd) {
+            text = `${text.slice(0, exMatch.index)}(${beforeVd})${text.slice(exMatch.index + exMatch[0].length)}`;
+        } else {
+            text = `${text.slice(0, exMatch.index)} ${text.slice(exMatch.index + exMatch[0].length)}`;
+        }
+        text = text.replace(/\s+/g, ' ').trim();
+    }
+
+    // 3. Làm sạch đuôi (cụm từ) / (câu) nếu còn
+    text = text.replace(/\s*\((?:cụm từ|câu|cụm)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim();
+
+    return { cleanMeaning: text || rawVn, wordTag, inlineExamples };
+}
+
+/**
+ * Phân loại 1 mục dữ liệu thô thành: 'vocab' | 'grammar' | 'kanji' | 'phrase' | 'counter'
+ */
+function classifyRawDictEntry(chapterId, vnKey, jpVal, options = {}) {
+    if (options.isKanji) return 'kanji';
+    if (chapterId === 'dem') return 'counter';
+    if (chapterId === 'tha_dong_tu') return 'phrase';
+    if (options.isKanjiLesson) return 'vocab';
+
+    const vnStr = String(vnKey || '').trim();
+    const jpStr = String(jpVal || '').trim();
+    const jpSurface = jpStr.replace(/\s*\([^)]*\)\s*$/, '').trim();
+
+    // 1. Các mục ghi rõ (cụm từ) / (câu) -> luôn chuyển thành cụm từ liên kết (không hiện rác bảng từ vựng)
+    if (/\((?:cụm từ|câu|cụm)\)/i.test(vnStr)) {
+        return 'phrase';
+    }
+
+    // 2. Các mẫu ngữ pháp / đuôi chia / hậu tố / cấu trúc câu (VD: ～かった, ～かったです, ～だった, ～始める, ～について, Vる気がない...)
+    if (
+        /[～~〜]/.test(jpSurface) ||
+        /^V[るたてないます]/.test(jpSurface) ||
+        /^đuôi\s+/i.test(vnStr) ||
+        /\(đứng trước danh từ/i.test(vnStr) ||
+        ((jpSurface.endsWith('？') || jpSurface.endsWith('?') || jpSurface === 'どうですか') &&
+            /(?:ですか|は)[？?]?$/.test(jpSurface) &&
+            jpSurface !== 'お元気ですか')
+    ) {
+        return 'grammar';
+    }
+
+    // 3. Câu / cụm mệnh lệnh / câu trạng thái tiếp diễn / cụm danh từ mở rộng
+    if (
+        /\(trạng thái tiếp diễn\)/i.test(vnStr) ||
+        /(?:てください|ましょう|ています)$/.test(jpSurface) ||
+        KNOWN_MULTIWORD_PHRASES.has(jpSurface)
+    ) {
+        return 'phrase';
+    }
+
+    return 'vocab';
+}
+
+function buildSearchMetricsOnItem(item) {
+    const vnParsed = tokenizeVietnameseText(item.meaningText);
+    const vnNoToneParsed = tokenizeVietnameseText(removeVietnameseTones(item.meaningText));
+
+    const hanVietLower = (item.hanVietText || '').toLowerCase().trim();
     const hanVietNoTone = removeVietnameseTones(hanVietLower);
     const hanVietTokens = hanVietNoTone.split(/[\s,;/・\-]+/).filter(Boolean);
 
-    const gojuon = extractGojuonInfo(jpVal, isKanjiLesson, isKanji);
-    const romajiLower = gojuon.romaji.toLowerCase();
+    const readingForGojuon = item.hiraReading || '';
+    const firstHiraMatch = readingForGojuon.replace(/^[~～〜\s・\(\)NVる]+/, '').match(/[\u3041-\u3096]/);
+    let jpGojuonRow = '';
+    let jpGojuonCol = '';
+    if (firstHiraMatch) {
+        const fc = firstHiraMatch[0];
+        jpGojuonCol = HIRA_BASE_CHAR_MAP[fc] || fc;
+        jpGojuonRow = HIRA_CHAR_TO_ROW[jpGojuonCol] || '';
+    }
+
+    const romaji = readingForGojuon ? kanaToRomaji(readingForGojuon).trim() : '';
+    const romajiLower = romaji.toLowerCase();
     const romajiClean = romajiLower.replace(/[^a-z0-9]/g, '');
-    const romajiTokens = romajiLower.split(/[\s,;/・\-\(\)\?\.!~～]+/).filter(Boolean);
+    const romajiTokens = romajiLower.split(/[\s,;/・\-\(\)\?\.!~～〜]+/).filter(Boolean);
 
-    const vnInitial = extractVietnameseInitial(vnParsed.clean || meaningText);
-    const hanVietInitial = hanVietText ? extractVietnameseInitial(hanVietText) : '';
-
-    return {
-        chapterId,
-        chapterLabel,
-        chapterTitle,
-        isKanji,
-        kanjiGroupId: options.kanjiGroupId || null,
-        isKanjiLesson,
-        meta,
-        radicalInfo,
-        vn: vnKey,
-        jp: jpVal,
-        jpSurface,
-        jpSurfaceLower: jpSurface.toLowerCase(),
-        meaningText,
-        hanVietText,
-        hanVietLower,
-        hanVietNoTone,
-        hanVietTokens,
-        hanVietInitial,
-        vnMainLower: vnParsed.clean,
-        vnMainNoTone: vnNoToneParsed.clean,
-        vnSegmentsLower: vnParsed.segments,
-        vnSegmentsNoTone: vnNoToneParsed.segments,
-        vnTokensLower: vnParsed.tokens,
-        vnTokensNoTone: vnNoToneParsed.tokens,
-        vnFullLower: meaningText.toLowerCase(),
-        vnFullNoTone: removeVietnameseTones(meaningText),
-        vnInitial,
-        vnSortKey: (vnParsed.clean || meaningText).toLowerCase(),
-        hiraReading: gojuon.hiraReading,
-        jpGojuonRow: gojuon.row,
-        jpGojuonCol: gojuon.col,
-        romaji: gojuon.romaji,
-        romajiLower,
-        romajiClean,
-        romajiTokens,
-        romajiNorm: normalizeFuzzyRomaji(gojuon.romaji)
-    };
+    item.jpSurfaceLower = (item.jpSurface || '').toLowerCase();
+    item.hanVietLower = hanVietLower;
+    item.hanVietNoTone = hanVietNoTone;
+    item.hanVietTokens = hanVietTokens;
+    item.hanVietInitial = item.hanVietText ? extractVietnameseInitial(item.hanVietText) : '';
+    item.vnMainLower = vnParsed.clean;
+    item.vnMainNoTone = vnNoToneParsed.clean;
+    item.vnSegmentsLower = vnParsed.segments;
+    item.vnSegmentsNoTone = vnNoToneParsed.segments;
+    item.vnTokensLower = vnParsed.tokens;
+    item.vnTokensNoTone = vnNoToneParsed.tokens;
+    item.vnFullLower = (item.meaningText || '').toLowerCase();
+    item.vnFullNoTone = removeVietnameseTones(item.meaningText || '');
+    item.vnInitial = extractVietnameseInitial(vnParsed.clean || item.meaningText);
+    item.vnSortKey = (vnParsed.clean || item.meaningText || '').toLowerCase();
+    item.jpGojuonRow = jpGojuonRow;
+    item.jpGojuonCol = jpGojuonCol;
+    item.romaji = romaji;
+    item.romajiLower = romajiLower;
+    item.romajiClean = romajiClean;
+    item.romajiTokens = romajiTokens;
+    item.romajiNorm = normalizeFuzzyRomaji(romaji);
 }
 
-function getAggregateVocabData() {
-    const list = [];
+function mergeVietnameseMeanings(existingList, candidate) {
+    const clean = String(candidate || '').trim();
+    if (!clean) return existingList;
+    const normCand = removeVietnameseTones(clean).replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+    if (!normCand) return existingList;
 
-    CHAPTERS_CONFIG.forEach(chapter => {
-        if (chapter.skipInSummary) return;
-        if (chapter.id === 'dem') {
-            if (typeof generateMixedCounters === 'function') {
-                const counters = generateMixedCounters(10);
-                for (let vnKey in counters) {
-                    list.push(createVocabItem('dem', 'Đếm số', 'Luyện đếm số', vnKey, counters[vnKey]));
+    for (let i = 0; i < existingList.length; i++) {
+        const cur = existingList[i];
+        const normCur = removeVietnameseTones(cur).replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+        if (normCur === normCand) {
+            // Giữ bản đầy đủ dấu / rõ nghĩa hơn
+            if (clean.length > cur.length && cur.length < 28) {
+                existingList[i] = clean;
+            }
+            return existingList;
+        }
+        // Nếu 1 nghĩa đã chứa trọn nghĩa kia (VD: "Xin lỗi (khi làm phiền)" và "Xin lỗi")
+        if (normCur.includes(normCand)) {
+            return existingList;
+        }
+        if (normCand.includes(normCur)) {
+            existingList[i] = clean;
+            return existingList;
+        }
+    }
+    existingList.push(clean);
+    return existingList;
+}
+
+function addSourceToItem(item, src) {
+    const exists = item.sources.some(s => s.chapterId === src.chapterId);
+    if (!exists) {
+        item.sources.push(src);
+    }
+    if (src.kanjiGroupId && !item.kanjiGroupIds.includes(src.kanjiGroupId)) {
+        item.kanjiGroupIds.push(src.kanjiGroupId);
+    }
+    if (src.isKanjiLesson) {
+        item.hasKanjiLessonSource = true;
+    }
+    if (src.isKanji) {
+        item.hasKanjiPageSource = true;
+    }
+    item.chapterLabel = item.sources.map(s => s.label).join(', ');
+    item.chapterTitle = item.sources.map(s => s.label).join(' • ');
+}
+
+function addExampleUnique(item, ex) {
+    if (!ex || !ex.jp) return;
+    const normJp = ex.jp.replace(/\s*\([^)]*\)\s*/g, '').replace(/\s+/g, '').trim();
+    if (!normJp) return;
+    const already = item.examples.some(e => {
+        const eNorm = e.jp.replace(/\s*\([^)]*\)\s*/g, '').replace(/\s+/g, '').trim();
+        return eNorm === normJp;
+    });
+    if (!already) {
+        item.examples.push(ex);
+    }
+}
+
+/**
+ * Kiểm tra xem 1 chữ Hán đơn (VD: 水, 木, 手, 雨, 歯) có đứng độc lập trong cụm từ không
+ * (không liền kề Kanji khác để tránh khớp sai 水 trong 水曜日 hay 手 trong 手紙)
+ */
+function isStandaloneSingleKanjiInPhrase(phraseSurface, singleKanji) {
+    const isK = ch => !!ch && /[\u4e00-\u9faf\u3400-\u4dbf]/.test(ch);
+    let idx = phraseSurface.indexOf(singleKanji);
+    while (idx !== -1) {
+        const prev = idx > 0 ? phraseSurface[idx - 1] : '';
+        const next = idx + 1 < phraseSurface.length ? phraseSurface[idx + 1] : '';
+        if (!isK(prev) && !isK(next)) {
+            return true;
+        }
+        idx = phraseSurface.indexOf(singleKanji, idx + 1);
+    }
+    return false;
+}
+
+/**
+ * Kiểm tra cụm từ có chứa 1 từ vựng (kể cả dạng chia động từ như 立つ -> 立ってください, 降る -> 雨が降っています)
+ */
+function phraseMatchesWordItem(phraseSurface, item) {
+    const surf = (item.jpSurface || '').replace(/\s+/g, '').trim();
+    if (!surf || surf === phraseSurface) return false;
+
+    const cleanPhrase = phraseSurface.replace(/\s+/g, '').trim();
+    if (!cleanPhrase) return false;
+
+    // 1. Từ có 2 ký tự trở lên (Kanji ghép, từ Katakana, từ Hiragana dài >= 3)
+    if (surf.length >= 2) {
+        if (containsKanjiChar(surf) || /[\u30a1-\u30f6]/.test(surf)) {
+            if (cleanPhrase.includes(surf)) return true;
+        } else if (surf.length >= 3) {
+            if (cleanPhrase.includes(surf)) return true;
+        }
+
+        // 2. Động từ có Kanji (chia thể て/た/ます/ない/ましょう...): VD 立つ -> 立って, 読む -> 読んで, 始める -> 始めましょう
+        if (containsKanjiChar(surf) && /[うくぐすつぬぶむる]$/.test(surf)) {
+            const stem = surf.slice(0, -1);
+            if (stem.length >= 1 && containsKanjiChar(stem)) {
+                const isSingleKanjiStem = stem.length === 1;
+                let idx = cleanPhrase.indexOf(stem);
+                while (idx !== -1) {
+                    const prev = idx > 0 ? cleanPhrase[idx - 1] : '';
+                    const after = cleanPhrase.slice(idx + stem.length);
+                    const prevIsKanji = /[\u4e00-\u9faf\u3400-\u4dbf]/.test(prev);
+                    if (!isSingleKanjiStem || !prevIsKanji) {
+                        if (/^(?:って|んで|いて|いで|して|て|た|だ|ます|まし|ません|ない|なかっ|ましょう|よう|れる|られ|き|ぎ|し|ち|に|び|み|り|い)/.test(after)) {
+                            return true;
+                        }
+                    }
+                    idx = cleanPhrase.indexOf(stem, idx + 1);
                 }
             }
-        } else if (chapter.isKanjiPageGroup && Array.isArray(chapter.pagesConfig)) {
-            chapter.pagesConfig.forEach(p => {
-                const pData = p.getData ? p.getData() : null;
-                if (pData) {
-                    for (let vnKey in pData) {
-                        list.push(createVocabItem(p.id, p.shortName, `${p.shortName} - ${p.title}`, vnKey, pData[vnKey], {
-                            isKanji: true,
-                            kanjiGroupId: chapter.id
-                        }));
-                    }
-                }
-            });
-        } else if (chapter.isKanjiLessonGroup && typeof KANJI_LESSONS_CONFIG !== 'undefined') {
-            KANJI_LESSONS_CONFIG.forEach(l => {
-                const lData = l.getData ? l.getData() : null;
-                if (lData) {
-                    for (let vnKey in lData) {
-                        list.push(createVocabItem(l.id, l.shortName, `${l.shortName} - ${l.title}`, vnKey, lData[vnKey], { isKanjiLesson: true }));
-                    }
-                }
-            });
+        }
+    }
+
+    // 3. Danh từ 1 chữ Kanji (VD: 水 -> 水を出す, 木 -> 木を倒す, 雨 -> 雨が降っています)
+    if (surf.length === 1 && containsKanjiChar(surf)) {
+        return isStandaloneSingleKanjiInPhrase(cleanPhrase, surf);
+    }
+
+    return false;
+}
+
+/**
+ * Tạo kho Từ điển tổng hợp đã gộp trùng, phân loại Từ vựng / Ngữ pháp / Kanji và liên kết cụm từ & ví dụ thật
+ */
+function buildUnifiedDictionaryIndex() {
+    const vocabMap = new Map();
+    const grammarMap = new Map();
+    const kanjiMap = new Map();
+    const phrases = [];
+    const counters = [];
+
+    const ingestEntry = (chapterId, chapterLabel, chapterTitle, vnKey, jpVal, options = {}) => {
+        const entryType = classifyRawDictEntry(chapterId, vnKey, jpVal, options);
+        const isKanji = !!options.isKanji;
+        const isKanjiLesson = !!options.isKanjiLesson;
+        const meta = (isKanjiLesson && typeof KANJI_LESSON_META !== 'undefined') ? KANJI_LESSON_META[vnKey] : null;
+        const radicalInfo = (isKanji && typeof getKanjiRadicalTagInfo === 'function') ? getKanjiRadicalTagInfo(jpVal) : null;
+
+        let jpSurface = '';
+        let hiraReading = '';
+        let hanVietText = '';
+        let rawMeaning = vnKey;
+        let displayJp = jpVal;
+
+        if (isKanjiLesson) {
+            jpSurface = String(vnKey || '').trim();
+            hiraReading = katakanaToHiragana(String(jpVal || '').trim());
+            hanVietText = meta ? (meta.hanViet || '') : '';
+            rawMeaning = meta ? (meta.nghia || jpVal) : jpVal;
+            displayJp = jpSurface !== hiraReading ? `${jpSurface} (${jpVal})` : jpSurface;
+        } else if (isKanji) {
+            jpSurface = String(jpVal || '').trim();
+            hiraReading = '';
+            if (typeof parseKanjiLabel === 'function') {
+                const parsed = parseKanjiLabel(vnKey);
+                hanVietText = parsed.hanViet || '';
+                rawMeaning = parsed.meaning || parsed.hanViet || vnKey;
+            }
+            displayJp = jpSurface;
         } else {
-            const data = chapter.getAllData
-                ? chapter.getAllData()
-                : (chapter.getData ? chapter.getData() : null);
-            if (data) {
-                const chapterTitle = chapter.title.toLowerCase().startsWith(chapter.label.toLowerCase())
-                    ? chapter.title
-                    : `${chapter.label} - ${chapter.title}`;
-                for (let vnKey in data) {
-                    list.push(createVocabItem(chapter.id, chapter.label, chapterTitle, vnKey, data[vnKey]));
+            const rawJp = String(jpVal || '').trim();
+            const parenMatch = rawJp.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+            if (parenMatch) {
+                jpSurface = parenMatch[1].trim();
+                hiraReading = parenMatch[2].trim();
+            } else {
+                jpSurface = rawJp;
+                hiraReading = containsKanjiChar(rawJp) ? '' : rawJp;
+            }
+            displayJp = rawJp;
+        }
+
+        const parsedMeaning = parseMeaningAndInlineExamples(rawMeaning, chapterLabel);
+        const cleanMeaning = parsedMeaning.cleanMeaning;
+
+        // Cụm từ / câu ví dụ -> đưa vào kho phrases để liên kết vào các từ vựng gốc
+        if (entryType === 'phrase') {
+            phrases.push({
+                chapterId,
+                chapterLabel,
+                chapterTitle,
+                jp: displayJp,
+                jpSurface,
+                hiraReading: katakanaToHiragana(hiraReading || jpSurface).replace(/\s+/g, ''),
+                meaning: cleanMeaning,
+                vn: vnKey,
+                speakText: hiraReading || jpSurface,
+                isThaDongTu: chapterId === 'tha_dong_tu'
+            });
+            return;
+        }
+
+        // Đếm số ngẫu nhiên -> giữ riêng cho lọc chapter === 'dem'
+        if (entryType === 'counter') {
+            const cItem = {
+                entryType: 'counter',
+                chapterId,
+                chapterLabel,
+                chapterTitle,
+                sources: [{ chapterId, label: chapterLabel, isKanji: false, isKanjiLesson: false }],
+                kanjiGroupIds: [],
+                hasKanji: containsKanjiChar(jpSurface),
+                isKanji: false,
+                isKanjiLesson: false,
+                jp: displayJp,
+                jpSurface,
+                readingDisplay: hiraReading && hiraReading !== jpSurface ? hiraReading : '',
+                hiraReading: katakanaToHiragana(hiraReading || jpSurface),
+                hanVietText: '',
+                meaningList: [cleanMeaning],
+                meaningText: cleanMeaning,
+                wordTag: parsedMeaning.wordTag,
+                radicalInfo: null,
+                examples: parsedMeaning.inlineExamples.slice(),
+                vn: cleanMeaning,
+                speakText: hiraReading || jpSurface
+            };
+            buildSearchMetricsOnItem(cItem);
+            counters.push(cItem);
+            return;
+        }
+
+        // Khóa gộp trùng chuẩn hóa
+        const surfKey = jpSurface.replace(/\s+/g, '').replace(/[~～〜]/g, '～').trim();
+        const hiraNorm = katakanaToHiragana(hiraReading || jpSurface).replace(/\s+/g, '').replace(/[~～〜]/g, '～').trim();
+        const targetMap = entryType === 'kanji' ? kanjiMap : (entryType === 'grammar' ? grammarMap : vocabMap);
+
+        let dedupeKey = '';
+        if (entryType === 'kanji') {
+            dedupeKey = `kanji::${surfKey}`;
+        } else if (entryType === 'grammar') {
+            dedupeKey = `grammar::${surfKey}`;
+        } else {
+            // Từ vựng: gộp trùng chính xác theo bề mặt + cách đọc (学校|がっこう), giữ riêng từ đồng âm khác Kanji (熱い vs 暑い)
+            dedupeKey = `vocab::${surfKey}|${hiraNorm}`;
+        }
+
+        const srcObj = {
+            chapterId,
+            label: chapterLabel,
+            kanjiGroupId: options.kanjiGroupId || null,
+            isKanji,
+            isKanjiLesson
+        };
+
+        if (targetMap.has(dedupeKey)) {
+            const existing = targetMap.get(dedupeKey);
+            addSourceToItem(existing, srcObj);
+            mergeVietnameseMeanings(existing.meaningList, cleanMeaning);
+            existing.meaningText = existing.meaningList.join(' • ');
+            existing.vn = existing.meaningText;
+            if (!existing.hanVietText && hanVietText) {
+                existing.hanVietText = hanVietText;
+            }
+            if (!existing.wordTag && parsedMeaning.wordTag) {
+                existing.wordTag = parsedMeaning.wordTag;
+            }
+            if (!existing.radicalInfo && radicalInfo) {
+                existing.radicalInfo = radicalInfo;
+            }
+            if (!existing.readingDisplay && hiraReading && hiraReading !== jpSurface) {
+                existing.readingDisplay = hiraReading;
+                existing.hiraReading = katakanaToHiragana(hiraReading);
+                existing.speakText = hiraReading;
+            }
+            parsedMeaning.inlineExamples.forEach(ex => addExampleUnique(existing, ex));
+        } else {
+            const readingDisplay = (hiraReading && hiraReading !== jpSurface && containsKanjiChar(jpSurface))
+                ? hiraReading
+                : '';
+            const item = {
+                entryType,
+                chapterId,
+                chapterLabel,
+                chapterTitle,
+                sources: [srcObj],
+                kanjiGroupIds: options.kanjiGroupId ? [options.kanjiGroupId] : [],
+                hasKanjiLessonSource: isKanjiLesson,
+                hasKanjiPageSource: isKanji,
+                hasKanji: containsKanjiChar(jpSurface),
+                isKanji,
+                isKanjiLesson,
+                jp: readingDisplay ? `${jpSurface} (${readingDisplay})` : jpSurface,
+                jpSurface,
+                readingDisplay,
+                hiraReading: isKanji ? '' : katakanaToHiragana(hiraReading || jpSurface),
+                hanVietText: hanVietText || '',
+                meaningList: [cleanMeaning],
+                meaningText: cleanMeaning,
+                wordTag: parsedMeaning.wordTag,
+                radicalInfo: radicalInfo || null,
+                examples: parsedMeaning.inlineExamples.slice(),
+                vn: cleanMeaning,
+                speakText: readingDisplay || jpSurface
+            };
+            targetMap.set(dedupeKey, item);
+        }
+    };
+
+    if (typeof CHAPTERS_CONFIG !== 'undefined') {
+        CHAPTERS_CONFIG.forEach(chapter => {
+            if (chapter.skipInSummary) return;
+            if (chapter.id === 'dem') {
+                if (typeof generateMixedCounters === 'function') {
+                    const cData = generateMixedCounters(10);
+                    for (const vnKey in cData) {
+                        ingestEntry('dem', 'Đếm số', 'Luyện đếm số', vnKey, cData[vnKey]);
+                    }
                 }
+            } else if (chapter.isKanjiPageGroup && Array.isArray(chapter.pagesConfig)) {
+                chapter.pagesConfig.forEach(p => {
+                    const pData = p.getData ? p.getData() : null;
+                    if (pData) {
+                        for (const vnKey in pData) {
+                            ingestEntry(p.id, p.shortName, `${p.shortName} - ${p.title}`, vnKey, pData[vnKey], {
+                                isKanji: true,
+                                kanjiGroupId: chapter.id
+                            });
+                        }
+                    }
+                });
+            } else if (chapter.isKanjiLessonGroup && typeof KANJI_LESSONS_CONFIG !== 'undefined') {
+                KANJI_LESSONS_CONFIG.forEach(l => {
+                    const lData = l.getData ? l.getData() : null;
+                    if (lData) {
+                        for (const vnKey in lData) {
+                            ingestEntry(l.id, l.shortName, `${l.shortName} - ${l.title}`, vnKey, lData[vnKey], {
+                                isKanjiLesson: true
+                            });
+                        }
+                    }
+                });
+            } else {
+                const data = chapter.getAllData
+                    ? chapter.getAllData()
+                    : (chapter.getData ? chapter.getData() : null);
+                if (data) {
+                    const chapterTitle = chapter.title.toLowerCase().startsWith(chapter.label.toLowerCase())
+                        ? chapter.title
+                        : `${chapter.label} - ${chapter.title}`;
+                    for (const vnKey in data) {
+                        ingestEntry(chapter.id, chapter.label, chapterTitle, vnKey, data[vnKey]);
+                    }
+                }
+            }
+        });
+    }
+
+    // Đồng bộ siêu dữ liệu Hán-Việt & bộ thủ cho các từ vựng đơn 1 chữ Kanji (VD: 水, 木, 力...)
+    // Đồng thời đánh dấu để ở chế độ "Tất cả" chữ đó không bị lặp 2 lần!
+    const singleKanjiVocabSet = new Set();
+    vocabMap.forEach(item => {
+        if (item.jpSurface.length === 1 && containsKanjiChar(item.jpSurface)) {
+            const kItem = kanjiMap.get(`kanji::${item.jpSurface}`);
+            if (kItem) {
+                if (!item.hanVietText && kItem.hanVietText) item.hanVietText = kItem.hanVietText;
+                if (!item.radicalInfo && kItem.radicalInfo) item.radicalInfo = kItem.radicalInfo;
+                kItem.sources.forEach(src => addSourceToItem(item, src));
+                item.alsoMatchesSingleKanji = true;
+                singleKanjiVocabSet.add(item.jpSurface);
+            }
+        }
+    });
+    kanjiMap.forEach(kItem => {
+        if (singleKanjiVocabSet.has(kItem.jpSurface)) {
+            kItem.mergedIntoSingleVocab = true;
+        }
+    });
+
+    // Liên kết tất cả cụm từ & câu ví dụ thật vào các mục Từ vựng & Ngữ pháp khớp
+    const vocabAndGrammar = [...vocabMap.values(), ...grammarMap.values()];
+    phrases.forEach(ph => {
+        vocabAndGrammar.forEach(item => {
+            if (phraseMatchesWordItem(ph.jpSurface, item)) {
+                addExampleUnique(item, {
+                    jp: ph.jp,
+                    vi: ph.meaning,
+                    sourceLabel: ph.chapterLabel,
+                    isInline: false
+                });
+            }
+        });
+    });
+
+    // Liên kết từ vựng ghép chứa chữ Kanji đơn (cho các chữ trên tab Kanji khi click xem flashcard)
+    const vocabArray = Array.from(vocabMap.values());
+    kanjiMap.forEach(kItem => {
+        const ch = kItem.jpSurface;
+        if (!ch || ch.length !== 1) return;
+        let attached = 0;
+        for (let i = 0; i < vocabArray.length && attached < 6; i++) {
+            const v = vocabArray[i];
+            if (v.jpSurface.length >= 2 && v.jpSurface.includes(ch)) {
+                addExampleUnique(kItem, {
+                    jp: v.jp,
+                    vi: v.meaningText,
+                    sourceLabel: v.sources[0]?.label || '',
+                    isInline: false
+                });
+                attached++;
             }
         }
     });
 
-    return list;
+    const unified = [...vocabMap.values(), ...grammarMap.values(), ...kanjiMap.values()];
+    unified.forEach(buildSearchMetricsOnItem);
+
+    // Chuyển phrases thành định dạng tương thích bảng nếu user chọn lọc riêng "Tha động từ"
+    const phraseTableItems = phrases.map(ph => {
+        const pItem = {
+            entryType: 'phrase',
+            chapterId: ph.chapterId,
+            chapterLabel: ph.chapterLabel,
+            chapterTitle: ph.chapterTitle,
+            sources: [{ chapterId: ph.chapterId, label: ph.chapterLabel, isKanji: false, isKanjiLesson: false }],
+            kanjiGroupIds: [],
+            hasKanji: containsKanjiChar(ph.jpSurface),
+            isKanji: false,
+            isKanjiLesson: false,
+            jp: ph.jp,
+            jpSurface: ph.jpSurface,
+            readingDisplay: ph.jp.match(/\(([^)]+)\)/)?.[1] || '',
+            hiraReading: ph.hiraReading,
+            hanVietText: '',
+            meaningList: [ph.meaning],
+            meaningText: ph.meaning,
+            wordTag: ph.isThaDongTu ? 'Tha động từ' : 'Cụm từ',
+            radicalInfo: null,
+            examples: [],
+            vn: ph.meaning,
+            speakText: ph.speakText
+        };
+        buildSearchMetricsOnItem(pItem);
+        return pItem;
+    });
+
+    return { unified, phraseTableItems, counters };
+}
+
+function getAggregateVocabData() {
+    const built = buildUnifiedDictionaryIndex();
+    allPhrasePool = built.phraseTableItems;
+    allCounterList = built.counters;
+    return built.unified;
+}
+
+function ensureDictionaryIndexed() {
+    if (allVocabList.length === 0) {
+        allVocabList = getAggregateVocabData();
+    }
+    updateDictCategoryCountsUI();
+}
+
+function updateDictCategoryCountsUI() {
+    const vocabCount = allVocabList.filter(i => i.entryType === 'vocab').length;
+    const grammarCount = allVocabList.filter(i => i.entryType === 'grammar').length;
+    const kanjiCount = allVocabList.filter(i => i.entryType === 'kanji').length;
+    const allCount = allVocabList.filter(i => !i.mergedIntoSingleVocab).length;
+
+    const setC = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    };
+    setC('dict-cat-count-vocab', vocabCount);
+    setC('dict-cat-count-grammar', grammarCount);
+    setC('dict-cat-count-kanji', kanjiCount);
+    setC('dict-cat-count-all', allCount);
 }
 
 // ==========================================================================
 // 3. THUẬT TOÁN CHẤM ĐIỂM ĐỘ KHỚP 5 BẬC & CẮT NHIỄU TỰ ĐỘNG
 // ==========================================================================
 
-/**
- * Kiểm tra xem cụm từ queryPhrase có xuất hiện theo đúng ranh giới từ độc lập trong targetText không
- */
 function hasWholePhraseMatch(targetText, queryPhrase) {
     if (!targetText || !queryPhrase) return false;
     if (targetText === queryPhrase) return true;
     const escaped = queryPhrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(?:^|[\\s,;/\\(\\)\\[\\]\\.\\-\\?\\!~～・"':])${escaped}(?:$|[\\s,;/\\(\\)\\[\\]\\.\\-\\?\\!~～・"':])`, 'i');
+    const regex = new RegExp(`(?:^|[\\s,;/\\(\\)\\[\\]\\.\\-\\?\\!~～〜・"':])${escaped}(?:$|[\\s,;/\\(\\)\\[\\]\\.\\-\\?\\!~～〜・"':])`, 'i');
     return regex.test(targetText);
 }
 
-/**
- * Chấm điểm mức độ khớp của 1 mục từ vựng với truy vấn tìm kiếm (0 = Không khớp / Loại bỏ)
- */
 function scoreVocabSearchMatch(item, qCtx) {
     const {
         qRaw, qLower, qNoSpaces, qNoTone, qNoToneWords, qWords,
@@ -529,31 +1017,29 @@ function scoreVocabSearchMatch(item, qCtx) {
 
     const lenPenalty = Math.min(40, Math.floor((item.vnMainLower.length || 0) * 0.8));
 
-    // TRƯỜNG HỢP 1: Người dùng gõ trực tiếp chữ Nhật (Kanji / Hiragana / Katakana)
+    // TRƯỜNG HỢP 1: Gõ trực tiếp chữ Nhật (Kanji / Hiragana / Katakana)
     if (isJapanese) {
-        if (item.jpSurface === qRaw || item.hiraReading === qRaw || item.jp === qRaw) {
+        const qNormKana = katakanaToHiragana(qRaw).replace(/\s+/g, '');
+        if (item.jpSurface === qRaw || item.hiraReading === qRaw || item.hiraReading === qNormKana || item.jp === qRaw) {
             return 1000;
         }
-        if (item.jpSurface.startsWith(qRaw) || item.hiraReading.startsWith(qRaw)) {
+        if (item.jpSurface.startsWith(qRaw) || item.hiraReading.startsWith(qNormKana)) {
             return 880 - Math.min(30, item.jpSurface.length * 2);
         }
-        if (item.jp.includes(qRaw) || (qHira && item.hiraReading.includes(qHira))) {
+        if (item.jp.includes(qRaw) || (qNormKana && item.hiraReading.includes(qNormKana))) {
             return 680 - Math.min(30, item.jp.length);
         }
         return 0;
     }
 
-    // TRƯỜNG HỢP 2: Người dùng gõ Tiếng Việt CÓ DẤU -> Khớp nghiêm ngặt có dấu & ranh giới từ
+    // TRƯỜNG HỢP 2: Tiếng Việt CÓ DẤU
     if (hasDiacritics) {
-        // Bậc 1: Trùng khớp hoàn toàn
         if (item.vnMainLower === qLower || item.hanVietLower === qLower || item.vnFullLower === qLower) {
             return 1000;
         }
-        // Bậc 2: Trùng khít 1 vế nghĩa chính (VD: gõ "vở" khớp "vở, quyển vở")
         if (item.vnSegmentsLower.includes(qLower)) {
             return 930 - lenPenalty;
         }
-        // Bậc 3: Bắt đầu ngay đầu vế nghĩa theo đúng ranh giới từ
         for (const seg of item.vnSegmentsLower) {
             if (seg.startsWith(qLower + ' ')) {
                 return 820 - lenPenalty;
@@ -562,7 +1048,6 @@ function scoreVocabSearchMatch(item, qCtx) {
         if (item.hanVietLower && (item.hanVietLower === qLower || item.hanVietLower.startsWith(qLower + ' '))) {
             return 810 - lenPenalty;
         }
-        // Bậc 4: Chứa trọn vẹn cụm từ khóa theo đúng ranh giới từ độc lập
         const allTokensMatched = qWords.every(w => item.vnTokensLower.includes(w));
         if (allTokensMatched && hasWholePhraseMatch(item.vnFullLower, qLower)) {
             return 660 - lenPenalty;
@@ -573,17 +1058,15 @@ function scoreVocabSearchMatch(item, qCtx) {
         if (allTokensMatched && qWords.length > 1) {
             return 560 - lenPenalty;
         }
-        // Bậc 5: Chỉ khi người dùng bật chế độ "Mở rộng" mới cho khớp chuỗi con
         if (isBroad && (item.vnFullLower.includes(qLower) || item.hanVietLower.includes(qLower))) {
             return 300 - lenPenalty;
         }
         return 0;
     }
 
-    // TRƯỜNG HỢP 3: Người dùng gõ chữ cái Latin KHÔNG DẤU (Romaji hoặc Tiếng Việt không dấu)
+    // TRƯỜNG HỢP 3: Chữ cái Latin KHÔNG DẤU (Romaji hoặc Tiếng Việt không dấu)
     let bestScore = 0;
 
-    // 3A. Kiểm tra khớp với Romaji / Kana chuyển đổi
     if (qNoSpaces.length >= 2) {
         if (item.romajiClean === qNoSpaces || item.romajiLower === qLower) {
             bestScore = Math.max(bestScore, 1000);
@@ -598,7 +1081,6 @@ function scoreVocabSearchMatch(item, qCtx) {
         }
     }
 
-    // 3B. Kiểm tra khớp với Tiếng Việt không dấu & Âm Hán-Việt không dấu (theo ranh giới từ!)
     if (item.vnMainNoTone === qNoTone || (item.hanVietNoTone && item.hanVietNoTone === qNoTone)) {
         bestScore = Math.max(bestScore, 990);
     } else if (item.vnSegmentsNoTone.includes(qNoTone) || item.hanVietTokens.includes(qNoTone)) {
@@ -628,8 +1110,25 @@ function scoreVocabSearchMatch(item, qCtx) {
 }
 
 // ==========================================================================
-// 4. SẮP XẾP & LỌC THEO THỨ TỰ TỪ ĐIỂN (A-Z / 50 ÂM あ-わ / HÁN-VIỆT)
+// 4. BỘ LỌC PHÂN LOẠI (TỪ VỰNG / NGỮ PHÁP / KANJI) & THỨ TỰ TỪ ĐIỂN
 // ==========================================================================
+
+function setDictionaryCategory(cat) {
+    currentDictCategory = cat;
+    ['vocab', 'grammar', 'kanji', 'all'].forEach(c => {
+        document.getElementById(`dict-cat-btn-${c}`)?.classList.toggle('active', c === cat);
+    });
+    if (cat === 'kanji' && currentDictOrderMode === 'jp_50') {
+        currentDictOrderMode = 'hv_az';
+        ['vn_az', 'jp_50', 'hv_az', 'chapter'].forEach(m => {
+            document.getElementById(`dict-mode-btn-${m}`)?.classList.toggle('active', m === 'hv_az');
+        });
+        currentDictLetter = 'all';
+        currentDictSubKana = 'all';
+        renderDictionaryIndexBar();
+    }
+    filterVocabTable(true);
+}
 
 function setDictionaryOrderMode(mode) {
     currentDictOrderMode = mode;
@@ -664,9 +1163,6 @@ function setSearchPrecisionMode(mode) {
     filterVocabTable(true);
 }
 
-/**
- * Render thanh chữ cái A-Y hoặc bảng 50 âm あ-わ tương ứng với chế độ từ điển đang chọn
- */
 function renderDictionaryIndexBar() {
     const bar = document.getElementById('dict-alphabet-bar');
     const subBar = document.getElementById('dict-subkana-bar');
@@ -699,13 +1195,12 @@ function renderDictionaryIndexBar() {
         });
         bar.innerHTML = html;
 
-        // Nếu đang chọn 1 hàng cụ thể (VD: か), hiển thị tiếp 5 âm chi tiết (か, き, く, け, こ)
         if (subBar) {
             const activeRowObj = GOJUON_ROWS_CONFIG.find(r => r.row === currentDictLetter);
             if (activeRowObj) {
                 subBar.style.display = 'flex';
-                let subHtml = `<span class="dict-subkana-label">Chi tiết hàng ${activeRowObj.row}:</span>`;
-                subHtml += `<button type="button" class="dict-idx-pill ${currentDictSubKana === 'all' ? 'active' : ''}" onclick="setDictionarySubKanaFilter('all')">Tất cả hàng ${activeRowObj.row}</button>`;
+                let subHtml = `<span class="dict-subkana-label">Hàng ${activeRowObj.row}:</span>`;
+                subHtml += `<button type="button" class="dict-idx-pill ${currentDictSubKana === 'all' ? 'active' : ''}" onclick="setDictionarySubKanaFilter('all')">Tất cả</button>`;
                 activeRowObj.cols.forEach(c => {
                     const roma = KANA_TO_ROMAJI_MAP[c] || '';
                     const isAct = currentDictSubKana === c;
@@ -719,9 +1214,6 @@ function renderDictionaryIndexBar() {
     }
 }
 
-/**
- * So sánh 2 mục từ vựng theo chế độ Thứ tự Từ điển đang chọn
- */
 function compareItemsByDictionaryOrder(a, b) {
     if (currentDictOrderMode === 'vn_az') {
         return a.vnSortKey.localeCompare(b.vnSortKey, 'vi');
@@ -741,11 +1233,11 @@ function compareItemsByDictionaryOrder(a, b) {
         if (cmp !== 0) return cmp;
         return a.vnSortKey.localeCompare(b.vnSortKey, 'vi');
     }
-    return 0; // 'chapter' giữ nguyên thứ tự bài học
+    return 0;
 }
 
 // ==========================================================================
-// 5. POPUP TỪ ĐIỂN TOÀN CỤC (HOẠT ĐỘNG MỌI TRANG & MỌI TÌNH HUỐNG)
+// 5. POPUP TỪ ĐIỂN TOÀN CỤC & FLASHCARD CHI TIẾT TỪ VỰNG
 // ==========================================================================
 
 let vocabPopupPreviousOverflow = '';
@@ -777,20 +1269,22 @@ function isVocabSearchModalOpen() {
     return !!(modal && modal.style.display !== 'none');
 }
 
+function isDictWordFlashcardOpen() {
+    const modal = document.getElementById('dict-word-flashcard-modal');
+    return !!(modal && modal.style.display !== 'none');
+}
+
 function isOtherModalOpen() {
     const overlays = document.querySelectorAll('.modal-overlay');
     for (let i = 0; i < overlays.length; i++) {
         const el = overlays[i];
-        if (el.id !== 'vocab-summary-modal' && el.style.display !== 'none') {
+        if (el.id !== 'vocab-summary-modal' && el.id !== 'dict-word-flashcard-modal' && el.style.display !== 'none') {
             return true;
         }
     }
     return false;
 }
 
-/**
- * Ghi nhận đoạn chữ người dùng đang bôi đen (trước khi click nút làm mất vùng chọn)
- */
 function captureVocabSearchSelection() {
     if (isVocabSearchModalOpen()) {
         pendingSelectionQuery = '';
@@ -832,15 +1326,12 @@ function consumePendingSelectionQuery() {
     return '';
 }
 
-/**
- * Đổ danh sách chương/học phần vào dropdown #vocab-chapter-filter (dùng chung mọi trang)
- */
 function populateVocabChapterFilterOptions() {
     const select = document.getElementById('vocab-chapter-filter');
     if (!select || typeof CHAPTERS_CONFIG === 'undefined') return;
 
     const prevVal = select.value || 'all';
-    let optionsHtml = '<option value="all">📚 Tất cả học phần (Toàn bộ)</option>';
+    let optionsHtml = '<option value="all">📚 Tất cả bài học</option>';
 
     CHAPTERS_CONFIG.forEach(chapter => {
         if (chapter.skipInSummary) return;
@@ -856,10 +1347,10 @@ function populateVocabChapterFilterOptions() {
         } else if (chapter.isKanjiLessonGroup) {
             const totalLessonWords = typeof KANJI_LESSONS_CONFIG !== 'undefined'
                 ? KANJI_LESSONS_CONFIG.reduce((acc, l) => acc + l.count, 0)
-                : 574;
+                : 612;
             const totalLessonCount = typeof KANJI_LESSONS_CONFIG !== 'undefined'
                 ? KANJI_LESSONS_CONFIG.length
-                : 17;
+                : 18;
             optionsHtml += `<optgroup label="📗 Từ Vựng Kanji Theo Bài (${totalLessonWords} từ)">`;
             optionsHtml += `<option value="${escapeHtml(chapter.id)}">📗 Tất cả ${totalLessonCount} bài Kanji (${totalLessonWords} từ)</option>`;
             if (typeof KANJI_LESSONS_CONFIG !== 'undefined') {
@@ -884,9 +1375,228 @@ function populateVocabChapterFilterOptions() {
     }
 }
 
-/**
- * Tự động gắn Popup Từ điển (#vocab-summary-modal) trực tiếp vào <body> để mở được từ mọi trang & khi đang học
- */
+function ensureDictWordFlashcardMounted() {
+    let modal = document.getElementById('dict-word-flashcard-modal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'dict-word-flashcard-modal';
+    modal.className = 'modal-overlay dict-fc-overlay';
+    modal.style.display = 'none';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+
+    modal.innerHTML = `
+        <div class="dict-fc-shell" id="dict-fc-shell" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+            <div class="dict-fc-topbar">
+                <div class="dict-fc-badges" id="dict-fc-badges"></div>
+                <div class="dict-fc-top-actions">
+                    <button type="button" class="dict-fc-quiz-btn" id="dict-fc-quiz-btn" onclick="toggleDictFlashcardQuizMode()" title="Ẩn/hiện nghĩa để tự ôn">👁️ Ẩn nghĩa</button>
+                    <button type="button" class="modal-close-btn" onclick="closeDictWordFlashcard()" title="Đóng (Esc)">✕</button>
+                </div>
+            </div>
+
+            <div class="dict-fc-card" id="dict-fc-card" onclick="onDictFlashcardBodyClick()">
+                <div class="dict-fc-word-block" id="dict-fc-word-block"></div>
+                <div class="dict-fc-meaning-block" id="dict-fc-meaning-block"></div>
+                <div class="dict-fc-examples-section" id="dict-fc-examples-section" style="display: none;"></div>
+            </div>
+
+            <div class="dict-fc-nav">
+                <button type="button" class="sc-dock-btn sc-dock-ghost" id="dict-fc-prev" onclick="stepDictWordFlashcard(-1)">← Trước</button>
+                <span class="dict-fc-counter" id="dict-fc-counter">1 / 1</span>
+                <button type="button" class="sc-dock-btn sc-dock-next" id="dict-fc-next" onclick="stepDictWordFlashcard(1)">Sau →</button>
+            </div>
+        </div>
+    `;
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeDictWordFlashcard();
+    });
+
+    document.body.appendChild(modal);
+    return modal;
+}
+
+function openDictWordFlashcard(index) {
+    if (!currentFilteredList || index < 0 || index >= currentFilteredList.length) return;
+    ensureDictWordFlashcardMounted();
+    currentDictFlashcardIndex = index;
+    isDictFlashcardQuizHidden = false;
+    renderDictWordFlashcard();
+    const modal = document.getElementById('dict-word-flashcard-modal');
+    if (modal) modal.style.display = 'flex';
+}
+
+function closeDictWordFlashcard() {
+    const modal = document.getElementById('dict-word-flashcard-modal');
+    if (modal) modal.style.display = 'none';
+    currentDictFlashcardIndex = -1;
+    isDictFlashcardQuizHidden = false;
+}
+
+function stepDictWordFlashcard(delta) {
+    if (!currentFilteredList || currentFilteredList.length === 0) return;
+    const nextIdx = currentDictFlashcardIndex + delta;
+    if (nextIdx < 0 || nextIdx >= currentFilteredList.length) return;
+    currentDictFlashcardIndex = nextIdx;
+    isDictFlashcardQuizHidden = false;
+    renderDictWordFlashcard();
+}
+
+function toggleDictFlashcardQuizMode() {
+    isDictFlashcardQuizHidden = !isDictFlashcardQuizHidden;
+    renderDictWordFlashcard();
+}
+
+function onDictFlashcardBodyClick() {
+    if (isDictFlashcardQuizHidden) {
+        isDictFlashcardQuizHidden = false;
+        renderDictWordFlashcard();
+    }
+}
+
+function speakDictFlashcardText(text, event) {
+    if (event) event.stopPropagation();
+    if (text && typeof speakJapanese === 'function') {
+        speakJapanese(text);
+    }
+}
+
+function renderDictWordFlashcard() {
+    const item = currentFilteredList[currentDictFlashcardIndex];
+    if (!item) return;
+
+    const badgesEl = document.getElementById('dict-fc-badges');
+    const wordEl = document.getElementById('dict-fc-word-block');
+    const meaningEl = document.getElementById('dict-fc-meaning-block');
+    const examplesEl = document.getElementById('dict-fc-examples-section');
+    const counterEl = document.getElementById('dict-fc-counter');
+    const prevBtn = document.getElementById('dict-fc-prev');
+    const nextBtn = document.getElementById('dict-fc-next');
+    const quizBtn = document.getElementById('dict-fc-quiz-btn');
+
+    // 1. Badges: Loại mục + các bài xuất hiện
+    const typeLabelMap = {
+        vocab: { text: 'Từ vựng', cls: 'dfc-type-vocab' },
+        grammar: { text: 'Ngữ pháp', cls: 'dfc-type-grammar' },
+        kanji: { text: 'Kanji', cls: 'dfc-type-kanji' },
+        phrase: { text: 'Cụm từ', cls: 'dfc-type-vocab' },
+        counter: { text: 'Đếm số', cls: 'dfc-type-vocab' }
+    };
+    const typeInfo = typeLabelMap[item.entryType] || typeLabelMap.vocab;
+
+    const lessonPillsHtml = (item.sources || []).map(src =>
+        `<span class="dfc-lesson-pill">${escapeHtml(src.label)}</span>`
+    ).join('');
+
+    if (badgesEl) {
+        badgesEl.innerHTML = `<span class="dfc-type-pill ${typeInfo.cls}">${typeInfo.text}</span>${lessonPillsHtml}`;
+    }
+
+    // 2. Mặt chữ (Kanji + Hiragana nếu có Kanji; chỉ Kana gọn gàng nếu không có Kanji)
+    const safeSpeak = escapeHtml(item.speakText || item.jpSurface).replace(/'/g, '&#39;');
+    const speakBtnHtml = `
+        <button type="button" class="sc-fc-audio-btn dfc-audio-btn" onclick="speakDictFlashcardText('${safeSpeak}', event)" title="Nghe phát âm">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+            </svg>
+        </button>
+    `;
+
+    let wordInnerHtml = '';
+    if (item.hasKanji) {
+        const hvHtml = item.hanVietText ? `<span class="dfc-hanviet">${escapeHtml(item.hanVietText)}</span>` : '';
+        const hiraHtml = item.readingDisplay ? `<div class="dfc-hira">${escapeHtml(item.readingDisplay)}</div>` : '';
+        const tagHtml = item.wordTag ? `<span class="dfc-tag-pill">${escapeHtml(item.wordTag)}</span>` : '';
+        let radicalHtml = '';
+        if (item.radicalInfo && item.radicalInfo.primaryRadical) {
+            const comps = (item.radicalInfo.radicals || []).filter(r => r !== item.radicalInfo.primaryRadical);
+            radicalHtml = `
+                <div class="dfc-radicals">
+                    <span class="td-rad-badge td-rad-primary">📌 ${escapeHtml(item.radicalInfo.primaryRadical)}</span>
+                    ${comps.map(r => `<span class="td-rad-badge td-rad-comp">${escapeHtml(r)}</span>`).join('')}
+                </div>
+            `;
+        }
+        wordInnerHtml = `
+            <div class="dfc-word-head">
+                <div class="dfc-word-main-col">
+                    <div class="dfc-kanji">${escapeHtml(item.jpSurface)}</div>
+                    ${hiraHtml}
+                    <div class="dfc-meta-pills">${hvHtml}${tagHtml}</div>
+                    ${radicalHtml}
+                </div>
+                ${speakBtnHtml}
+            </div>
+        `;
+    } else {
+        // Từ không có Kanji (thuần Hiragana / Katakana / Ngữ pháp): không hiển thị ô Kanji trống
+        const tagHtml = item.wordTag ? `<span class="dfc-tag-pill">${escapeHtml(item.wordTag)}</span>` : '';
+        wordInnerHtml = `
+            <div class="dfc-word-head">
+                <div class="dfc-word-main-col">
+                    <div class="dfc-kana-only">${escapeHtml(item.jpSurface)}</div>
+                    ${tagHtml ? `<div class="dfc-meta-pills">${tagHtml}</div>` : ''}
+                </div>
+                ${speakBtnHtml}
+            </div>
+        `;
+    }
+    if (wordEl) wordEl.innerHTML = wordInnerHtml;
+
+    // 3. Nghĩa (có thể ẩn để tự ôn nếu bật quiz toggle)
+    if (meaningEl) {
+        if (isDictFlashcardQuizHidden) {
+            meaningEl.innerHTML = `<div class="dfc-meaning-hidden">Bấm vào thẻ để hiện nghĩa</div>`;
+        } else {
+            meaningEl.innerHTML = `<div class="dfc-meaning-text">${escapeHtml(item.meaningText)}</div>`;
+        }
+    }
+
+    // 4. Cụm từ & Câu ví dụ thật (chỉ hiển thị nếu có trong dữ liệu!)
+    if (examplesEl) {
+        if (!isDictFlashcardQuizHidden && item.examples && item.examples.length > 0) {
+            const labelTitle = item.entryType === 'kanji' ? 'Từ vựng chứa chữ này' : 'Cụm từ & Câu ví dụ';
+            const listHtml = item.examples.map(ex => {
+                const exSpeak = escapeHtml(ex.jp).replace(/'/g, '&#39;');
+                return `
+                    <div class="dfc-example-row">
+                        <div class="dfc-ex-content">
+                            <div class="dfc-ex-jp">${escapeHtml(ex.jp)}</div>
+                            ${ex.vi ? `<div class="dfc-ex-vi">${escapeHtml(ex.vi)}</div>` : ''}
+                        </div>
+                        <div class="dfc-ex-right">
+                            ${ex.sourceLabel ? `<span class="dfc-ex-src">${escapeHtml(ex.sourceLabel)}</span>` : ''}
+                            <button type="button" class="sc-fc-ex-audio-btn" onclick="speakDictFlashcardText('${exSpeak}', event)" title="Nghe phát âm">
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            examplesEl.innerHTML = `
+                <div class="dfc-ex-heading">${labelTitle} <span>${item.examples.length}</span></div>
+                <div class="dfc-ex-list">${listHtml}</div>
+            `;
+            examplesEl.style.display = 'block';
+        } else {
+            examplesEl.innerHTML = '';
+            examplesEl.style.display = 'none';
+        }
+    }
+
+    if (counterEl) counterEl.textContent = `${currentDictFlashcardIndex + 1} / ${currentFilteredList.length}`;
+    if (prevBtn) prevBtn.disabled = currentDictFlashcardIndex <= 0;
+    if (nextBtn) nextBtn.disabled = currentDictFlashcardIndex >= currentFilteredList.length - 1;
+    if (quizBtn) quizBtn.textContent = isDictFlashcardQuizHidden ? '👁️ Hiện nghĩa' : '🙈 Ẩn nghĩa';
+}
+
 function ensureVocabSearchModalMounted() {
     let modal = document.getElementById('vocab-summary-modal');
     if (modal) return modal;
@@ -906,8 +1616,8 @@ function ensureVocabSearchModalMounted() {
                 <div class="modal-title-group">
                     <div class="modal-title-icon vocab-popup-icon">📖</div>
                     <div>
-                        <h2 class="modal-heading" id="vocab-popup-heading">Tra cứu Từ vựng &amp; Từ điển</h2>
-                        <p class="modal-subheading" id="vocab-popup-subtitle">Tra nhanh Việt • Nhật • Kanji • Romaji • Hán-Việt</p>
+                        <h2 class="modal-heading" id="vocab-popup-heading">Từ điển &amp; Tra cứu</h2>
+                        <p class="modal-subheading" id="vocab-popup-subtitle">Nhấn vào từ để xem Flashcard chi tiết</p>
                     </div>
                 </div>
                 <div class="vocab-popup-header-actions">
@@ -918,35 +1628,42 @@ function ensureVocabSearchModalMounted() {
 
             <!-- Khu vực tìm kiếm & bộ lọc -->
             <div class="vocab-popup-controls">
-                <!-- Hàng 1: Ô nhập tìm kiếm + Chế độ Chính xác / Mở rộng -->
+                <!-- Hàng 1: Ô nhập tìm kiếm + Chính xác / Mở rộng -->
                 <div class="dict-top-bar">
                     <div class="search-input-box dict-search-box" onclick="document.getElementById('vocab-search-input').focus()">
                         <span class="search-icon">🔍</span>
-                        <input type="text" id="vocab-search-input" placeholder="Nhập từ cần tìm (VD: ăn, cá, điện thoại, sensei, 先生, せんせい...)" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="handleVocabSearchInput()" onkeydown="handleVocabSearchKeydown(event)">
+                        <input type="text" id="vocab-search-input" placeholder="Tìm từ vựng, Kanji, Hiragana, Romaji hoặc Ngữ pháp..." autocomplete="off" autocapitalize="off" spellcheck="false" oninput="handleVocabSearchInput()" onkeydown="handleVocabSearchKeydown(event)">
                         <button type="button" class="search-clear-btn" id="search-clear-btn" onclick="clearVocabSearch(event)" style="display: none;" title="Xóa từ khóa">✕</button>
                     </div>
 
                     <div class="dict-precision-switch">
-                        <button type="button" class="dict-prec-btn active" id="search-mode-exact" onclick="setSearchPrecisionMode('exact')" title="Chỉ hiển thị từ khớp đúng trọng tâm, loại bỏ từ nhiễu">🎯 Chính xác</button>
-                        <button type="button" class="dict-prec-btn" id="search-mode-broad" onclick="setSearchPrecisionMode('broad')" title="Hiển thị thêm các từ có chứa chuỗi ký tự liên quan">🔎 Mở rộng</button>
+                        <button type="button" class="dict-prec-btn active" id="search-mode-exact" onclick="setSearchPrecisionMode('exact')">🎯 Chính xác</button>
+                        <button type="button" class="dict-prec-btn" id="search-mode-broad" onclick="setSearchPrecisionMode('broad')">🔎 Mở rộng</button>
                     </div>
                 </div>
 
-                <!-- Hàng 2: 4 Tab Thứ Tự Từ Điển + Bộ lọc bài học -->
+                <!-- Hàng 2: Phân loại Từ vựng / Ngữ pháp / Kanji / Tất cả + Thứ tự + Lọc bài -->
                 <div class="dict-order-tabs-bar">
+                    <div class="dict-cat-pills" role="tablist" aria-label="Phân loại từ điển">
+                        <button type="button" class="dict-cat-pill active" id="dict-cat-btn-vocab" onclick="setDictionaryCategory('vocab')">
+                            Từ vựng <span class="dict-cat-cnt" id="dict-cat-count-vocab">0</span>
+                        </button>
+                        <button type="button" class="dict-cat-pill" id="dict-cat-btn-grammar" onclick="setDictionaryCategory('grammar')">
+                            Ngữ pháp <span class="dict-cat-cnt" id="dict-cat-count-grammar">0</span>
+                        </button>
+                        <button type="button" class="dict-cat-pill" id="dict-cat-btn-kanji" onclick="setDictionaryCategory('kanji')">
+                            Kanji <span class="dict-cat-cnt" id="dict-cat-count-kanji">0</span>
+                        </button>
+                        <button type="button" class="dict-cat-pill" id="dict-cat-btn-all" onclick="setDictionaryCategory('all')">
+                            Tất cả <span class="dict-cat-cnt" id="dict-cat-count-all">0</span>
+                        </button>
+                    </div>
+
                     <div class="dict-order-tabs">
-                        <button type="button" class="dict-order-tab active" id="dict-mode-btn-vn_az" onclick="setDictionaryOrderMode('vn_az')">
-                            🔤 Việt (A ➔ Y)
-                        </button>
-                        <button type="button" class="dict-order-tab" id="dict-mode-btn-jp_50" onclick="setDictionaryOrderMode('jp_50')">
-                            🇯🇵 Nhật (50 Âm)
-                        </button>
-                        <button type="button" class="dict-order-tab" id="dict-mode-btn-hv_az" onclick="setDictionaryOrderMode('hv_az')">
-                            🈴 Hán-Việt (A ➔ Y)
-                        </button>
-                        <button type="button" class="dict-order-tab" id="dict-mode-btn-chapter" onclick="setDictionaryOrderMode('chapter')">
-                            📚 Theo Bài
-                        </button>
+                        <button type="button" class="dict-order-tab active" id="dict-mode-btn-vn_az" onclick="setDictionaryOrderMode('vn_az')">🔤 Việt</button>
+                        <button type="button" class="dict-order-tab" id="dict-mode-btn-jp_50" onclick="setDictionaryOrderMode('jp_50')">🇯🇵 50 Âm</button>
+                        <button type="button" class="dict-order-tab" id="dict-mode-btn-hv_az" onclick="setDictionaryOrderMode('hv_az')">🈴 Hán-Việt</button>
+                        <button type="button" class="dict-order-tab" id="dict-mode-btn-chapter" onclick="setDictionaryOrderMode('chapter')">📚 Bài</button>
                     </div>
 
                     <div class="dict-chapter-select-wrap">
@@ -958,19 +1675,13 @@ function ensureVocabSearchModalMounted() {
                 <div class="dict-alphabet-bar" id="dict-alphabet-bar"></div>
                 <div class="dict-subkana-bar" id="dict-subkana-bar" style="display: none;"></div>
 
-                <!-- Hàng 4: Thống kê kết quả & Thao tác Ôn tập / Xuất Markdown -->
+                <!-- Hàng 4: Thống kê kết quả & Thao tác -->
                 <div class="dict-actions-strip">
                     <span id="vocab-count-info" class="count-badge-text">Đang tải dữ liệu...</span>
                     <div class="toolbar-actions">
-                        <button type="button" class="btn-md-export" onclick="studyCurrentFilteredVocab()" title="Mở Flashcard ôn riêng danh sách đang lọc">
-                            🚀 Ôn danh sách này
-                        </button>
-                        <button type="button" class="btn-md-export" onclick="exportVocabToMarkdown()">
-                            📥 Xuất .MD
-                        </button>
-                        <button type="button" class="btn-md-copy" onclick="copyVocabMarkdown()">
-                            📋 Copy MD
-                        </button>
+                        <button type="button" class="btn-md-export" onclick="studyCurrentFilteredVocab()" title="Mở Flashcard ôn riêng danh sách đang lọc">🚀 Ôn danh sách này</button>
+                        <button type="button" class="btn-md-export" onclick="exportVocabToMarkdown()">📥 Xuất .MD</button>
+                        <button type="button" class="btn-md-copy" onclick="copyVocabMarkdown()">📋 Copy MD</button>
                     </div>
                 </div>
             </div>
@@ -980,11 +1691,11 @@ function ensureVocabSearchModalMounted() {
                 <table class="vocab-data-table">
                     <thead>
                         <tr>
-                            <th style="width: 50px; text-align: center;">STT</th>
-                            <th style="width: 118px;">Học phần</th>
-                            <th>Tiếng Nhật</th>
-                            <th>Nghĩa Tiếng Việt &amp; Hán-Việt</th>
-                            <th style="width: 64px; text-align: center;">Đọc</th>
+                            <th style="width: 48px; text-align: center;">STT</th>
+                            <th style="width: 150px;">Bài học</th>
+                            <th>Kanji &amp; Hiragana</th>
+                            <th>Nghĩa &amp; Hán-Việt</th>
+                            <th style="width: 58px; text-align: center;">Đọc</th>
                         </tr>
                     </thead>
                     <tbody id="vocab-table-body"></tbody>
@@ -993,7 +1704,7 @@ function ensureVocabSearchModalMounted() {
                 <div class="vocab-empty-view" id="vocab-empty-state" style="display: none;">
                     <div class="empty-emoji">🔍</div>
                     <h4>Không tìm thấy mục từ phù hợp</h4>
-                    <p id="vocab-empty-desc">Thử chuyển sang vần khác hoặc bật chế độ Mở rộng.</p>
+                    <p id="vocab-empty-desc">Thử chuyển sang mục Ngữ pháp / Tất cả hoặc bật chế độ Mở rộng.</p>
                     <button type="button" class="mini-pill-btn vocab-reset-filter-btn" id="vocab-reset-filter-btn" onclick="resetVocabDictionaryFilters(true)" style="display: none;">
                         🔄 Tìm trên toàn bộ từ điển
                     </button>
@@ -1017,9 +1728,6 @@ function ensureVocabSearchModalMounted() {
     return modal;
 }
 
-/**
- * Tự động gắn nút Tra cứu nổi góc dưới phải để bấm được ở bất kỳ vị trí/màn hình nào
- */
 function ensureGlobalSearchFabMounted() {
     if (document.getElementById('global-search-fab')) return;
     const fab = document.createElement('button');
@@ -1053,11 +1761,15 @@ function handleVocabSearchKeydown(event) {
 }
 
 function resetVocabDictionaryFilters(keepQuery = true) {
+    currentDictCategory = 'all';
     currentDictOrderMode = 'vn_az';
     currentDictLetter = 'all';
     currentDictSubKana = 'all';
     searchPrecisionMode = 'broad';
 
+    ['vocab', 'grammar', 'kanji', 'all'].forEach(c => {
+        document.getElementById(`dict-cat-btn-${c}`)?.classList.toggle('active', c === 'all');
+    });
     ['vn_az', 'jp_50', 'hv_az', 'chapter'].forEach(m => {
         document.getElementById(`dict-mode-btn-${m}`)?.classList.toggle('active', m === 'vn_az');
     });
@@ -1095,9 +1807,7 @@ function openVocabSummaryModal(arg = null) {
     const modal = ensureVocabSearchModalMounted();
     if (!modal) return;
 
-    if (allVocabList.length === 0) {
-        allVocabList = getAggregateVocabData();
-    }
+    ensureDictionaryIndexed();
 
     const chapterFilter = document.getElementById('vocab-chapter-filter');
     if (chapterFilter && chapterFilter.options.length <= 1) {
@@ -1106,16 +1816,16 @@ function openVocabSummaryModal(arg = null) {
 
     const subtitleEl = document.getElementById('vocab-popup-subtitle');
     if (subtitleEl && allVocabList.length > 0) {
-        subtitleEl.textContent = `${allVocabList.length.toLocaleString('vi-VN')} mục • Từ vựng Minna, Kanji N5–N4, Katakana & Tha động từ`;
+        const vocabCnt = allVocabList.filter(i => i.entryType === 'vocab').length;
+        const gramCnt = allVocabList.filter(i => i.entryType === 'grammar').length;
+        subtitleEl.textContent = `${vocabCnt.toLocaleString('vi-VN')} từ vựng • ${gramCnt} ngữ pháp • Nhấn vào từng dòng để xem Flashcard`;
     }
 
-    // Kiểm tra xem người dùng có đang bôi đen từ vựng nào trên màn hình để tra nhanh không
     const autoQuery = initialQuery !== null ? initialQuery.trim() : consumePendingSelectionQuery();
     const searchInput = document.getElementById('vocab-search-input');
 
     if (autoQuery && searchInput) {
         searchInput.value = autoQuery;
-        // Khi tra nhanh từ đang bôi đen, tự động gỡ bộ lọc hạn chế để luôn tìm ra kết quả
         currentDictLetter = 'all';
         currentDictSubKana = 'all';
         if (currentDictOrderMode === 'hv_az' || currentDictOrderMode === 'jp_50') {
@@ -1189,6 +1899,7 @@ function toggleDictionaryFullscreen(forceState = null) {
 }
 
 function closeVocabSummaryModal() {
+    closeDictWordFlashcard();
     const modal = document.getElementById('vocab-summary-modal');
     if (!modal || modal.style.display === 'none') return;
 
@@ -1218,11 +1929,33 @@ function closeVocabSummaryModalOnOverlay(event) {
     isOverlayGesture = false;
 }
 
-// Phím tắt toàn cục cho Popup Tra cứu (Ctrl+K / Cmd+K, /, Esc) — hoạt động ở mọi trang
 window.addEventListener('keydown', function(event) {
     const keyLower = (event.key || '').toLowerCase();
 
-    // Ctrl+K hoặc Cmd+K: Bật / tắt nhanh Popup Từ điển ở mọi tình huống
+    // Khi Word Flashcard trong Từ điển đang mở
+    if (isDictWordFlashcardOpen()) {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            closeDictWordFlashcard();
+            return;
+        }
+        if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            stepDictWordFlashcard(-1);
+            return;
+        }
+        if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            stepDictWordFlashcard(1);
+            return;
+        }
+        return;
+    }
+
+    // Ctrl+K hoặc Cmd+K
     if ((event.ctrlKey || event.metaKey) && !event.altKey && keyLower === 'k') {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -1234,7 +1967,7 @@ window.addEventListener('keydown', function(event) {
         return;
     }
 
-    // Khi Popup Từ điển đang mở: Esc chỉ đóng Popup Từ điển (không làm đóng modal nền phía dưới)
+    // Khi Popup Từ điển đang mở: Esc đóng Popup Từ điển
     if (isVocabSearchModalOpen()) {
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -1244,7 +1977,7 @@ window.addEventListener('keydown', function(event) {
         return;
     }
 
-    // Phím '/' (khi không đang nhập liệu trong ô input/textarea/select): Mở nhanh Popup Từ điển
+    // Phím '/' mở nhanh Popup Từ điển
     if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
         const target = event.target;
         const tag = target ? target.tagName : '';
@@ -1284,43 +2017,42 @@ function clearVocabSearch(e) {
     }
 }
 
-/**
- * Lọc và sắp xếp bảng từ vựng theo Độ khớp chính xác + Thứ tự từ điển
- */
-function filterVocabTable(immediate = false) {
-    if (!immediate && searchDebounceTimer) {
-        clearTimeout(searchDebounceTimer);
-        searchDebounceTimer = null;
+function itemMatchesSelectedChapter(item, selectedChapter) {
+    if (selectedChapter === 'all') return true;
+    if (selectedChapter === 'kanji_lessons') return !!item.hasKanjiLessonSource;
+    if (item.kanjiGroupIds && item.kanjiGroupIds.includes(selectedChapter)) return true;
+    return (item.sources || []).some(s => s.chapterId === selectedChapter);
+}
+
+function collectBaseCandidates(selectedChapter, categoryOverride = null) {
+    const cat = categoryOverride || currentDictCategory;
+
+    // Nếu người dùng chủ động chọn lọc riêng "Tha động từ" hoặc "Đếm số"
+    if (selectedChapter === 'tha_dong_tu') {
+        return allPhrasePool.filter(p => p.chapterId === 'tha_dong_tu');
+    }
+    if (selectedChapter === 'dem') {
+        return allCounterList.slice();
     }
 
-    if (allVocabList.length === 0) {
-        allVocabList = getAggregateVocabData();
-    }
+    // Nếu người dùng chủ động lọc 1 trang Kanji cụ thể (kanji0..kanji9 / kanji800_1..10) -> lấy cả chữ Kanji của trang đó
+    const isKanjiPageSelected = selectedChapter === 'kanji' || selectedChapter === 'kanji800' || /^kanji\d|^kanji800_/.test(selectedChapter);
 
-    const searchInput = document.getElementById('vocab-search-input');
-    const chapterFilter = document.getElementById('vocab-chapter-filter');
-    const clearBtn = document.getElementById('search-clear-btn');
+    return allVocabList.filter(item => {
+        if (!itemMatchesSelectedChapter(item, selectedChapter)) return false;
 
-    const query = searchInput ? searchInput.value.trim() : '';
-    const selectedChapter = chapterFilter ? chapterFilter.value : 'all';
+        if (!isKanjiPageSelected) {
+            if (cat === 'vocab' && item.entryType !== 'vocab') return false;
+            if (cat === 'grammar' && item.entryType !== 'grammar') return false;
+            if (cat === 'kanji' && item.entryType !== 'kanji') return false;
+            if (cat === 'all' && item.mergedIntoSingleVocab) return false;
+        } else {
+            if (item.entryType !== 'kanji') return false;
+        }
 
-    if (clearBtn) clearBtn.style.display = query ? 'inline-flex' : 'none';
-
-    // Bước 1: Lọc theo Bài học & Chỉ mục Từ điển (Chữ cái A-Y hoặc Hàng 50 âm あ-わ)
-    const baseCandidates = allVocabList.filter(item => {
-        const matchesChapter = (
-            selectedChapter === 'all' ||
-            item.chapterId === selectedChapter ||
-            item.kanjiGroupId === selectedChapter ||
-            (selectedChapter === 'kanji_lessons' && item.isKanjiLesson)
-        );
-        if (!matchesChapter) return false;
-
-        // Ở chế độ Từ điển Hán-Việt: ưu tiên hiển thị chữ Kanji và Từ vựng Kanji có âm Hán-Việt
         if (currentDictOrderMode === 'hv_az' && !item.hanVietText) {
             return false;
         }
-        // Ở chế độ Từ điển 50 âm Nhật: chỉ lấy các mục có âm đọc Kana
         if (currentDictOrderMode === 'jp_50' && !item.jpGojuonRow) {
             return false;
         }
@@ -1339,8 +2071,28 @@ function filterVocabTable(immediate = false) {
         }
         return true;
     });
+}
 
-    // Bước 2: Nếu không có từ khóa tìm kiếm -> Sắp xếp chuẩn theo Thứ Tự Từ Điển đang chọn
+function filterVocabTable(immediate = false) {
+    if (!immediate && searchDebounceTimer) {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = null;
+    }
+
+    ensureDictionaryIndexed();
+
+    const searchInput = document.getElementById('vocab-search-input');
+    const chapterFilter = document.getElementById('vocab-chapter-filter');
+    const clearBtn = document.getElementById('search-clear-btn');
+
+    const query = searchInput ? searchInput.value.trim() : '';
+    const selectedChapter = chapterFilter ? chapterFilter.value : 'all';
+
+    if (clearBtn) clearBtn.style.display = query ? 'inline-flex' : 'none';
+
+    const baseCandidates = collectBaseCandidates(selectedChapter);
+
+    // Không có từ khóa tìm kiếm -> Sắp xếp theo Thứ tự Từ điển đang chọn
     if (!query) {
         currentFilteredList = baseCandidates.slice();
         if (currentDictOrderMode !== 'chapter') {
@@ -1350,7 +2102,7 @@ function filterVocabTable(immediate = false) {
         return;
     }
 
-    // Bước 3: Có từ khóa tìm kiếm -> Chấm điểm Độ khớp 5 Bậc & Cắt nhiễu
+    // Có từ khóa tìm kiếm -> Chấm điểm Độ khớp 5 Bậc
     const qLower = query.toLowerCase();
     const qNoSpaces = qLower.replace(/\s+/g, '');
     const qNoTone = removeVietnameseTones(qLower);
@@ -1377,33 +2129,44 @@ function filterVocabTable(immediate = false) {
         isBroad: searchPrecisionMode === 'broad'
     };
 
-    let scoredResults = [];
-    let maxTierScore = 0;
-
-    for (let i = 0; i < baseCandidates.length; i++) {
-        const item = baseCandidates[i];
-        const score = scoreVocabSearchMatch(item, qCtx);
-        if (score > 0) {
-            if (score > maxTierScore) maxTierScore = score;
-            scoredResults.push({ item, score });
-        }
-    }
-
-    // Fallback tự động: nếu ở chế độ Chính xác mà không có từ nào khớp (VD gõ từ viết tắt), tự thử chế độ Mở rộng
-    if (scoredResults.length === 0 && !qCtx.isBroad) {
-        const broadCtx = { ...qCtx, isBroad: true };
-        for (let i = 0; i < baseCandidates.length; i++) {
-            const item = baseCandidates[i];
-            const score = scoreVocabSearchMatch(item, broadCtx);
+    const runScoring = (pool, ctx) => {
+        const res = [];
+        let maxScore = 0;
+        for (let i = 0; i < pool.length; i++) {
+            const item = pool[i];
+            const score = scoreVocabSearchMatch(item, ctx);
             if (score > 0) {
-                if (score > maxTierScore) maxTierScore = score;
-                scoredResults.push({ item, score });
+                if (score > maxScore) maxScore = score;
+                res.push({ item, score });
             }
         }
+        return { res, maxScore };
+    };
+
+    let { res: scoredResults, maxScore: maxTierScore } = runScoring(baseCandidates, qCtx);
+
+    // Fallback 1: Nếu chế độ Chính xác ra 0 kết quả -> tự thử Mở rộng trong cùng danh mục
+    if (scoredResults.length === 0 && !qCtx.isBroad) {
+        const broadRes = runScoring(baseCandidates, { ...qCtx, isBroad: true });
+        scoredResults = broadRes.res;
+        maxTierScore = broadRes.maxScore;
     }
 
-    // Cắt nhiễu thông minh ở chế độ Chính xác:
-    // Nếu đã tìm thấy từ khớp Exact/Segment (≥ 900 điểm), loại bỏ các từ khớp xa dưới 620 điểm
+    // Fallback 2: Nếu đang ở tab Từ vựng mà người dùng gõ mẫu Ngữ pháp (VD: かった, đuôi đã...) hoặc chữ Kanji đơn -> tự tìm mở rộng sang Tất cả!
+    let autoExpandedNote = '';
+    if (scoredResults.length === 0 && currentDictCategory === 'vocab' && selectedChapter === 'all') {
+        const allPool = collectBaseCandidates('all', 'all');
+        let allRes = runScoring(allPool, qCtx);
+        if (allRes.res.length === 0 && !qCtx.isBroad) {
+            allRes = runScoring(allPool, { ...qCtx, isBroad: true });
+        }
+        if (allRes.res.length > 0) {
+            scoredResults = allRes.res;
+            maxTierScore = allRes.maxScore;
+            autoExpandedNote = ' (mở rộng sang Ngữ pháp & Kanji)';
+        }
+    }
+
     if (searchPrecisionMode === 'exact' && maxTierScore >= 900) {
         const highPrecision = scoredResults.filter(r => r.score >= 620);
         if (highPrecision.length > 0) {
@@ -1411,20 +2174,16 @@ function filterVocabTable(immediate = false) {
         }
     }
 
-    // Sắp xếp theo Điểm độ khớp giảm dần; nếu bằng điểm thì xếp theo Thứ tự Từ điển đang chọn
     scoredResults.sort((a, b) => {
         if (b.score !== a.score) return b.score - a.score;
         return compareItemsByDictionaryOrder(a.item, b.item);
     });
 
     currentFilteredList = scoredResults.map(r => r.item);
-    renderVocabTable(currentFilteredList, false);
+    renderVocabTable(currentFilteredList, false, autoExpandedNote);
 }
 
-/**
- * Render dữ liệu ra bảng Từ điển theo lô (Infinite Scroll mượt mà)
- */
-function renderVocabTable(list, append = false) {
+function renderVocabTable(list, append = false, extraNote = '') {
     const tbody = document.getElementById('vocab-table-body');
     const emptyState = document.getElementById('vocab-empty-state');
     const emptyDesc = document.getElementById('vocab-empty-desc');
@@ -1445,6 +2204,7 @@ function renderVocabTable(list, append = false) {
             const selectedChapter = document.getElementById('vocab-chapter-filter')?.value || 'all';
             const hasActiveFilter = (
                 selectedChapter !== 'all' ||
+                currentDictCategory !== 'all' ||
                 currentDictLetter !== 'all' ||
                 currentDictOrderMode === 'hv_az' ||
                 currentDictOrderMode === 'jp_50' ||
@@ -1453,7 +2213,7 @@ function renderVocabTable(list, append = false) {
             if (resetFilterBtn) resetFilterBtn.style.display = hasActiveFilter ? 'inline-flex' : 'none';
             if (emptyDesc) {
                 emptyDesc.textContent = hasActiveFilter
-                    ? 'Bộ lọc học phần / vần hiện tại có thể đang giới hạn kết quả.'
+                    ? 'Bộ lọc phân loại / bài học hiện tại có thể đang giới hạn kết quả.'
                     : 'Thử nhập từ khóa khác (Tiếng Việt, Kana, Kanji hoặc Romaji).';
             }
             return;
@@ -1463,14 +2223,14 @@ function renderVocabTable(list, append = false) {
     }
 
     if (countInfo) {
-        const modeNames = {
-            vn_az: 'Từ điển Việt A➔Y',
-            jp_50: 'Từ điển Nhật 50 âm あ➔わ',
-            hv_az: 'Từ điển Hán-Việt A➔Y',
-            chapter: 'Theo bài học'
+        const catNames = {
+            vocab: 'Từ vựng',
+            grammar: 'Ngữ pháp',
+            kanji: 'Kanji',
+            all: 'Tất cả'
         };
         const letterInfo = currentDictLetter !== 'all' ? ` • Vần [${currentDictLetter}${currentDictSubKana !== 'all' ? ' / ' + currentDictSubKana : ''}]` : '';
-        countInfo.innerText = `Hiển thị ${list.length} mục (${modeNames[currentDictOrderMode] || ''}${letterInfo})`;
+        countInfo.innerText = `${list.length} mục • ${catNames[currentDictCategory] || ''}${letterInfo}${extraNote || ''}`;
     }
 
     const startIdx = renderedVocabCount;
@@ -1482,11 +2242,9 @@ function renderVocabTable(list, append = false) {
 
     for (let i = 0; i < slice.length; i++) {
         const item = slice[i];
-        const index = startIdx + i + 1;
-        let jpCellHtml = '';
-        let vnCellHtml = '';
+        const listIdx = startIdx + i;
+        const index = listIdx + 1;
         let dictBadge = '';
-        let rawSpeak = item.jp;
 
         if (currentDictOrderMode === 'jp_50' && item.jpGojuonCol) {
             dictBadge = `<span class="dict-initial-badge">${escapeHtml(item.jpGojuonCol)}</span>`;
@@ -1496,30 +2254,49 @@ function renderVocabTable(list, append = false) {
             dictBadge = `<span class="dict-initial-badge">${escapeHtml(item.vnInitial)}</span>`;
         }
 
-        if (item.isKanjiLesson) {
-            jpCellHtml = `${escapeHtml(item.vn)}<span class="td-jp-sub">【${escapeHtml(item.jp)}】</span>`;
-            if (item.meta) {
-                vnCellHtml = `<span class="td-han-viet-tag">${escapeHtml(item.meta.hanViet)}</span>${escapeHtml(item.meta.nghia)}`;
-            } else {
-                vnCellHtml = escapeHtml(item.jp);
-            }
-            rawSpeak = item.jp;
+        // Cột Bài học: hiện gọn danh sách các bài xuất hiện (không lặp dòng!)
+        const srcList = item.sources || [];
+        const visibleSources = srcList.slice(0, 3);
+        const extraSrcCount = srcList.length - visibleSources.length;
+        const typeMiniBadge = (item.entryType === 'grammar' && currentDictCategory !== 'grammar')
+            ? `<span class="table-type-grammar">Ngữ pháp</span>`
+            : '';
+        const chapterBadgesHtml = `
+            <div class="table-chapters-wrap">
+                ${typeMiniBadge}
+                ${visibleSources.map(s => `<span class="table-chapter-tag">${escapeHtml(s.label)}</span>`).join('')}
+                ${extraSrcCount > 0 ? `<span class="table-chapter-more" title="${escapeHtml(srcList.map(s => s.label).join(', '))}">+${extraSrcCount}</span>` : ''}
+            </div>
+        `;
+
+        // Cột Tiếng Nhật: hiện Kanji + Hiragana rõ ràng, không lặp chữ!
+        let jpCellHtml = '';
+        if (item.hasKanji) {
+            jpCellHtml = `<span class="td-jp-main">${escapeHtml(item.jpSurface)}</span>${item.readingDisplay ? `<span class="td-jp-hira">${escapeHtml(item.readingDisplay)}</span>` : ''}`;
         } else {
-            jpCellHtml = escapeHtml(item.jp);
-            vnCellHtml = escapeHtml(item.vn);
-            if (item.isKanji && item.radicalInfo && item.radicalInfo.primaryRadical) {
-                const comps = (item.radicalInfo.radicals || []).filter(r => r !== item.radicalInfo.primaryRadical);
-                const compBadges = comps.map(r => `<span class="td-rad-badge td-rad-comp">${escapeHtml(r)}</span>`).join('');
-                vnCellHtml += `<div class="td-radical-tags"><span class="td-rad-badge td-rad-primary">📌 ${escapeHtml(item.radicalInfo.primaryRadical)}</span>${compBadges}</div>`;
-            }
-            rawSpeak = item.jp;
+            jpCellHtml = `<span class="td-jp-main">${escapeHtml(item.jpSurface)}</span>`;
         }
 
-        const speakText = rawSpeak.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        // Cột Nghĩa: Hán-Việt (nếu có) + Nghĩa + số cụm từ/ví dụ đính kèm (nếu có)
+        let vnCellHtml = '';
+        if (item.hanVietText) {
+            vnCellHtml += `<span class="td-han-viet-tag">${escapeHtml(item.hanVietText)}</span>`;
+        }
+        vnCellHtml += `<span class="td-meaning-text">${escapeHtml(item.meaningText)}</span>`;
+        if (item.examples && item.examples.length > 0) {
+            vnCellHtml += `<span class="td-ex-count-pill" title="Nhấn để xem Flashcard & cụm từ ví dụ">${item.examples.length} ví dụ</span>`;
+        }
+        if (item.entryType === 'kanji' && item.radicalInfo && item.radicalInfo.primaryRadical) {
+            const comps = (item.radicalInfo.radicals || []).filter(r => r !== item.radicalInfo.primaryRadical);
+            const compBadges = comps.map(r => `<span class="td-rad-badge td-rad-comp">${escapeHtml(r)}</span>`).join('');
+            vnCellHtml += `<div class="td-radical-tags"><span class="td-rad-badge td-rad-primary">📌 ${escapeHtml(item.radicalInfo.primaryRadical)}</span>${compBadges}</div>`;
+        }
 
-        rowsHtml += `<tr>
+        const speakText = (item.speakText || item.jpSurface || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+
+        rowsHtml += `<tr class="dict-clickable-row" data-dict-idx="${listIdx}" title="Nhấn để mở Flashcard chi tiết">
             <td class="td-index">${index}</td>
-            <td><span class="table-chapter-tag">${escapeHtml(item.chapterLabel)}</span></td>
+            <td class="td-chapters">${chapterBadgesHtml}</td>
             <td class="td-jp">${currentDictOrderMode === 'jp_50' ? dictBadge : ''}${jpCellHtml}</td>
             <td class="td-vn">${currentDictOrderMode !== 'jp_50' ? dictBadge : ''}${vnCellHtml}</td>
             <td class="td-audio">
@@ -1546,6 +2323,14 @@ function initVocabTableListeners() {
                 if (text && typeof speakJapanese === 'function') {
                     speakJapanese(text);
                 }
+                return;
+            }
+            const row = e.target.closest('tr.dict-clickable-row');
+            if (row) {
+                const idx = parseInt(row.getAttribute('data-dict-idx'), 10);
+                if (!Number.isNaN(idx)) {
+                    openDictWordFlashcard(idx);
+                }
             }
         });
     }
@@ -1563,9 +2348,6 @@ function initVocabTableListeners() {
     }
 }
 
-/**
- * Ôn tập Flashcard trực tiếp từ danh sách từ vựng đang lọc trong Từ điển
- */
 function studyCurrentFilteredVocab() {
     if (!currentFilteredList || currentFilteredList.length === 0) {
         alert('Không có từ vựng nào trong danh sách đang lọc để ôn tập!');
@@ -1580,17 +2362,20 @@ function studyCurrentFilteredVocab() {
 
     const vocabMap = {};
     const usedKeys = new Set();
-    const lessonKeys = [];
 
     currentFilteredList.forEach(item => {
-        let key = item.vn;
+        let key = item.meaningText;
         if (usedKeys.has(key) && vocabMap[key] !== item.jp) {
-            key = `${key} [${item.chapterLabel}]`;
+            key = `${key} [${item.jpSurface}]`;
         }
         usedKeys.add(key);
         vocabMap[key] = item.jp;
-        if (item.isKanjiLesson) {
-            lessonKeys.push(key);
+        if (item.examples && item.examples.length > 0 && item.examples[0].vi) {
+            const exKey = `${item.examples[0].vi} (cụm từ)`;
+            if (!usedKeys.has(exKey)) {
+                usedKeys.add(exKey);
+                vocabMap[exKey] = item.examples[0].jp;
+            }
         }
     });
 
@@ -1605,11 +2390,7 @@ function studyCurrentFilteredVocab() {
     }
 
     if (typeof startFlashcardSession === 'function') {
-        startFlashcardSession(vocabMap, title, () => studyCurrentFilteredVocab());
-        if (lessonKeys.length > 0 && typeof kanjiLessonQuestionKeys !== 'undefined') {
-            lessonKeys.forEach(k => kanjiLessonQuestionKeys.add(k));
-            if (typeof showQuestion === 'function') showQuestion();
-        }
+        startFlashcardSession(vocabMap, title, () => studyCurrentFilteredVocab(), { allowKanjiDict: false });
     }
 }
 
@@ -1628,29 +2409,21 @@ function generateMarkdownContent() {
     if (query) {
         mdText += `> 🔍 **Từ khóa:** "${query}"\n`;
     }
-    mdText += `> 🔢 **Tổng số từ:** ${currentFilteredList.length} từ\n\n`;
+    mdText += `> 🔢 **Tổng số mục:** ${currentFilteredList.length}\n\n`;
 
     mdText += `| STT | Bài học | Tiếng Nhật | Nghĩa Tiếng Việt |\n`;
     mdText += `| :---: | :--- | :--- | :--- |\n`;
 
     currentFilteredList.forEach((item, idx) => {
-        let displayJp = item.jp;
-        let displayVn = item.vn;
-
-        if (item.isKanjiLesson) {
-            displayJp = `${item.vn} (${item.jp})`;
-            if (item.meta) {
-                displayVn = `[${item.meta.hanViet}] ${item.meta.nghia}`;
-            } else {
-                displayVn = item.jp;
-            }
-        } else if (item.isKanji && item.radicalInfo && item.radicalInfo.primaryRadical) {
-            displayVn = `${item.vn} [Bộ: ${item.radicalInfo.radicals.join(', ')}]`;
+        const displayJp = item.jp;
+        let displayVn = item.hanVietText ? `[${item.hanVietText}] ${item.meaningText}` : item.meaningText;
+        if (item.entryType === 'kanji' && item.radicalInfo && item.radicalInfo.primaryRadical) {
+            displayVn += ` [Bộ: ${item.radicalInfo.radicals.join(', ')}]`;
         }
 
         const cleanJp = displayJp.replace(/\|/g, '\\|').replace(/\n/g, ' ');
         const cleanVn = displayVn.replace(/\|/g, '\\|').replace(/\n/g, ' ');
-        const cleanChapter = item.chapterTitle.replace(/\|/g, '\\|');
+        const cleanChapter = (item.chapterLabel || '').replace(/\|/g, '\\|');
 
         mdText += `| ${idx + 1} | ${cleanChapter} | ${cleanJp} | ${cleanVn} |\n`;
     });
