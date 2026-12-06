@@ -86,7 +86,9 @@ function getAppDatasetStats() {
     const kanjiLessonsCount = typeof KANJI_LESSONS_CONFIG !== 'undefined' ? KANJI_LESSONS_CONFIG.length : 18;
     const kanjiLessonWords = typeof KANJI_LESSONS_CONFIG !== 'undefined'
         ? KANJI_LESSONS_CONFIG.reduce((s, l) => s + l.count, 0) : 612;
-    const totalRadicals = typeof KANJI_RADICALS_CONFIG !== 'undefined' ? KANJI_RADICALS_CONFIG.length : 178;
+    const totalRadicals = typeof KANJI_RADICALS_CONFIG !== 'undefined' ? KANJI_RADICALS_CONFIG.length : 214;
+    const distinctKangxiRadicals = typeof KANJI_RADICALS_CONFIG !== 'undefined'
+        ? new Set(KANJI_RADICALS_CONFIG.map(r => r.kangxi)).size : 214;
     const kataWords = typeof vocabKata !== 'undefined' ? Object.keys(vocabKata).length : 123;
     const kataTopics = KATA_GROUPS_CONFIG.length;
     const numberCount = getCounterGroupsByCategory('number').length;
@@ -107,6 +109,7 @@ function getAppDatasetStats() {
         kanjiLessonsCount,
         kanjiLessonWords,
         totalRadicals,
+        distinctKangxiRadicals,
         kataWords,
         kataTopics
     };
@@ -158,6 +161,13 @@ function navigateToPage(pageId, opts = {}) {
     window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+function syncHomeBackdropState() {
+    const menuEl = document.getElementById('menu');
+    const menuVisible = !menuEl || menuEl.style.display !== 'none';
+    const isHomeActive = (currentPage === 'home') && menuVisible;
+    document.body.classList.toggle('is-home-page', isHomeActive);
+}
+
 function applyCurrentPageView() {
     const homeView = document.getElementById('home-view');
     const pagesMount = document.getElementById('session-pages-mount');
@@ -181,6 +191,7 @@ function applyCurrentPageView() {
         applyKanjiCategoryView();
     }
 
+    syncHomeBackdropState();
     syncActiveModeToRadios();
     updateSelectedCount();
 }
@@ -846,7 +857,7 @@ function renderKanjiPageHtml() {
                             <div class="ws-nav-item ${activeKanjiCategory === 'radicals' ? 'active' : ''}" id="kanji-cat-card-radicals" onclick="switchKanjiCategory('radicals')">
                                 <span class="ws-nav-icon">🧩</span>
                                 <span class="ws-nav-label">Theo Bộ thủ</span>
-                                <span class="ws-nav-count" id="kanji-status-radicals">${stats.totalRadicals}</span>
+                                <span class="ws-nav-count" id="kanji-status-radicals">${stats.distinctKangxiRadicals}</span>
                             </div>
                         </div>
                     </div>
@@ -898,7 +909,7 @@ function renderKanjiPageHtml() {
                     <!-- Panel Kanji Theo Bộ Thủ (Matrix nhỏ gọn, nhìn mặt bộ là biết ngay) -->
                     <div id="kanji-panel-radicals" style="display: none;">
                         <div class="ws-stage-bar">
-                            <h3 class="ws-stage-title">Theo Bộ Thủ <span class="ws-jp-sub">${stats.totalRadicals} bộ</span></h3>
+                            <h3 class="ws-stage-title">Theo Bộ Thủ <span class="ws-jp-sub">${stats.distinctKangxiRadicals} bộ Khang Hi</span></h3>
                             <div class="ws-stage-actions">
                                 <div class="rad-inline-search">
                                     <input type="text" id="home-radical-search" placeholder="Lọc bộ (lực, thủy, 力...)" oninput="renderHomeRadicalCards()" autocomplete="off">
@@ -920,7 +931,8 @@ function renderKanjiPageHtml() {
                                 <button type="button" class="cfb-pill" data-home-stroke="3" onclick="setHomeRadicalStroke('3')">3</button>
                                 <button type="button" class="cfb-pill" data-home-stroke="4" onclick="setHomeRadicalStroke('4')">4</button>
                                 <button type="button" class="cfb-pill" data-home-stroke="5-6" onclick="setHomeRadicalStroke('5-6')">5–6</button>
-                                <button type="button" class="cfb-pill" data-home-stroke="7+" onclick="setHomeRadicalStroke('7+')">7+</button>
+                                <button type="button" class="cfb-pill" data-home-stroke="7-9" onclick="setHomeRadicalStroke('7-9')">7–9</button>
+                                <button type="button" class="cfb-pill" data-home-stroke="10+" onclick="setHomeRadicalStroke('10+')">10+</button>
                             </div>
                         </div>
 
@@ -1067,6 +1079,7 @@ function openKanjiDictionarySession(vocabMap, sessionTitle, opts = {}) {
     if (menuEl) menuEl.style.display = 'none';
     if (flashcardEl) flashcardEl.style.display = 'none';
     if (dictView) dictView.style.display = 'flex';
+    syncHomeBackdropState();
 
     renderKanjiDictionaryCard();
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1081,6 +1094,7 @@ function closeKanjiDictionaryView() {
     const menuEl = document.getElementById('menu');
     if (dictView) dictView.style.display = 'none';
     if (menuEl) menuEl.style.display = 'block';
+    syncHomeBackdropState();
 }
 
 function kanjiDictPrev() {
@@ -1671,6 +1685,8 @@ function matchesHomeStrokeFilter(strokes, range) {
     if (range === '3') return strokes === 3;
     if (range === '4') return strokes === 4;
     if (range === '5-6') return strokes === 5 || strokes === 6;
+    if (range === '7-9') return strokes >= 7 && strokes <= 9;
+    if (range === '10+') return strokes >= 10;
     if (range === '7+') return strokes >= 7;
     return true;
 }
@@ -1693,11 +1709,13 @@ function getHomeFilteredRadicalBuckets() {
     const buckets = [];
     KANJI_RADICALS_CONFIG.forEach(rad => {
         const bucket = statsMap.get(rad.name);
-        if (!bucket || bucket.items.length === 0) return;
+        if (!bucket) return;
+        // Khi xem "Tất cả", hiển thị đủ 214 bộ thủ Khang Hi (+ biến thể); chỉ ẩn bộ 0 chữ khi đang lọc riêng N5 / N4
+        if (homeRadicalLevelFilter !== 'all' && bucket.items.length === 0) return;
         if (!matchesHomeStrokeFilter(rad.strokes, homeRadicalStrokeFilter)) return;
 
         if (queryRaw) {
-            const hay = removeVnTonesApp(`${rad.name} ${rad.hanViet} ${rad.meaning} ${rad.char} ${rad.kangxi}`);
+            const hay = removeVnTonesApp(`${rad.name} ${rad.hanViet} ${rad.meaning} ${rad.char} ${rad.kangxi} ${rad.strokes}`);
             if (!hay.includes(qNorm) && !rad.name.toLowerCase().includes(qLower) && !rad.char.includes(queryRaw)) {
                 return;
             }
@@ -1722,17 +1740,20 @@ function renderHomeRadicalCards() {
         const isChecked = selectedHomeRadicals.has(r.name);
         const safeName = escapeAppJsArg(r.name);
         const shortName = r.name.replace(/\s*\([^)]+\)\s*$/, '');
+        const countLabel = b.items.length > 0 ? `${b.items.length}` : `#${r.kangxi}`;
+        const countCls = b.items.length > 0 ? 'rmt-count' : 'rmt-count is-kangxi-only';
 
         return `
-            <div class="radical-matrix-tile ${isChecked ? 'active' : ''}" id="home-rad-card-${r.id}" onclick="toggleHomeRadical('${safeName}', event)" title="${escapeAppHtml(r.name)} — ${escapeAppHtml(r.meaning)}">
+            <div class="radical-matrix-tile ${isChecked ? 'active' : ''}" id="home-rad-card-${r.id}" onclick="toggleHomeRadical('${safeName}', event)" title="Bộ #${r.kangxi} (${r.strokes} nét) • ${escapeAppHtml(r.name)} — ${escapeAppHtml(r.meaning)}">
                 <input type="checkbox" id="chk-home-rad-${r.id}" class="hidden-item-chk" ${isChecked ? 'checked' : ''} onchange="onHomeRadicalChange('${safeName}', this.checked)">
                 <div class="rmt-top">
-                    <span class="rmt-count">${b.items.length}</span>
+                    <span class="${countCls}">${countLabel}</span>
+                    <span class="rmt-strokes">${r.strokes}n</span>
                 </div>
                 <div class="rmt-glyph">${escapeAppHtml(r.char)}</div>
                 <div class="rmt-name">${escapeAppHtml(shortName)}</div>
                 <div class="rmt-actions" onclick="event.stopPropagation()">
-                    <button type="button" class="lnt-icon-btn" onclick="previewHomeRadical('${safeName}', event)" title="Xem chữ">👁️</button>
+                    <button type="button" class="lnt-icon-btn" onclick="previewHomeRadical('${safeName}', event)" title="Xem chi tiết">👁️</button>
                     <button type="button" class="lnt-play-btn" onclick="studySingleHomeRadical('${safeName}', event)" title="Học bộ ${escapeAppHtml(shortName)}">▶</button>
                 </div>
             </div>
@@ -2036,7 +2057,8 @@ function updateSelectedCount() {
     const p2Selected = KANJI_PARTS_CONFIG[1].selectedPages.size;
     const p2Total = KANJI_PARTS_CONFIG[1].pagesConfig.length;
     const radSelected = selectedHomeRadicals.size;
-    const totalRadicals = typeof KANJI_RADICALS_CONFIG !== 'undefined' ? KANJI_RADICALS_CONFIG.length : 178;
+    const totalRadicals = typeof KANJI_RADICALS_CONFIG !== 'undefined'
+        ? new Set(KANJI_RADICALS_CONFIG.map(r => r.kangxi)).size : 214;
     const lessonSelected = typeof selectedKanjiLessons !== 'undefined' ? selectedKanjiLessons.size : 0;
     const totalLessons = typeof KANJI_LESSONS_CONFIG !== 'undefined' ? KANJI_LESSONS_CONFIG.length : 18;
 
@@ -2216,6 +2238,16 @@ function studySingleHomeRadical(radicalName, event) {
         includeRadicalEntry: true
     });
     if (items.length === 0) {
+        if (rad && rad.char) {
+            const singleMap = {};
+            singleMap[`${rad.hanViet} (${rad.meaning})`] = rad.char;
+            startFlashcardSession(
+                singleMap,
+                `Bộ #${rad.kangxi} • ${radicalName}`,
+                () => studySingleHomeRadical(radicalName, null)
+            );
+            return;
+        }
         alert('Không có chữ Hán nào khớp bộ lọc hiện tại!');
         return;
     }
@@ -2449,17 +2481,27 @@ function previewHomeRadical(radicalName, event) {
         level: homeRadicalLevelFilter,
         includeRadicalEntry: true
     });
-    const entries = items.map(it => ({
-        jpDisplay: it.char,
-        vnDisplay: it.label,
-        speakText: it.char,
-        primaryRadical: it.primaryRadical
-    }));
+    const entries = items.length > 0
+        ? items.map(it => ({
+            jpDisplay: it.char,
+            vnDisplay: it.label,
+            speakText: it.char,
+            primaryRadical: it.primaryRadical
+        }))
+        : (rad ? [{
+            jpDisplay: rad.char,
+            hanViet: rad.hanViet,
+            vnDisplay: `Bộ #${rad.kangxi} (${rad.strokes} nét) — ${rad.meaning}`,
+            speakText: rad.char,
+            primaryRadical: rad.name
+        }] : []);
 
     openItemPreviewModal({
         icon: rad ? rad.char : '🧩',
         heading: `Bộ ${radicalName}`,
-        subheading: `${entries.length} chữ Hán`,
+        subheading: items.length > 0
+            ? `${items.length} chữ Hán (N5–N4)`
+            : (rad ? `Bộ Khang Hi #${rad.kangxi} • ${rad.strokes} nét • ${rad.meaning}` : '0 chữ'),
         entries,
         isKanji: true,
         onStart: () => studySingleHomeRadical(radicalName, null)

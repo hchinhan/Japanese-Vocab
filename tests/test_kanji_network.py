@@ -146,6 +146,18 @@ class TestKanjiNetworkQuality(unittest.TestCase):
         sim_ratio = with_sim / len(self.learnable)
         self.assertGreaterEqual(sim_ratio, 0.90, f"Tỷ lệ chữ có Hán tự tương đồng quá thấp: {with_sim}/{len(self.learnable)} ({sim_ratio:.1%})")
 
+    # 5. KANGXI 214: Đảm bảo đủ toàn bộ 214 Bộ thủ Khang Hi (1 -> 214)
+    def test_all_214_kangxi_radicals_present(self):
+        rad_path = os.path.join(DATA_DIR, "kanji_radicals.js")
+        with open(rad_path, encoding="utf-8") as f:
+            txt = f.read()
+        m = re.search(r"const KANJI_RADICALS_CONFIG\s*=\s*(\[[\s\S]*?\n\]);", txt)
+        self.assertIsNotNone(m, "Không tìm thấy KANJI_RADICALS_CONFIG")
+        rads = json.loads(m.group(1))
+        kx_set = {r["kangxi"] for r in rads if isinstance(r.get("kangxi"), int)}
+        missing = [k for k in range(1, 215) if k not in kx_set]
+        self.assertEqual(missing, [], f"Thiếu các bộ Khang Hi: {missing}")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

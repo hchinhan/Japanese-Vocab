@@ -253,6 +253,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "bao trái"
     },
     {
+        "id": "he_che",
+        "name": "Hệ (匸)",
+        "char": "匸",
+        "kangxi": 23,
+        "strokes": 2,
+        "hanViet": "HỆ",
+        "meaning": "Che đậy, giấu giếm",
+        "position": "bao trái"
+    },
+    {
         "id": "thap",
         "name": "Thập (十)",
         "char": "十",
@@ -363,6 +373,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trên / dưới"
     },
     {
+        "id": "truy_cham",
+        "name": "Truy chậm (夊)",
+        "char": "夊",
+        "kangxi": 35,
+        "strokes": 3,
+        "hanViet": "TRUY",
+        "meaning": "Đi chậm",
+        "position": "trên / dưới"
+    },
+    {
         "id": "tich",
         "name": "Tịch (夕)",
         "char": "夕",
@@ -433,6 +453,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trên / dưới"
     },
     {
+        "id": "uong_yeu",
+        "name": "Uông (尢)",
+        "char": "尢",
+        "kangxi": 43,
+        "strokes": 3,
+        "hanViet": "UÔNG",
+        "meaning": "Yếu đuối, chân khoèo",
+        "position": "dưới / bao trái"
+    },
+    {
         "id": "thi",
         "name": "Thi (尸)",
         "char": "尸",
@@ -441,6 +471,16 @@ const KANJI_RADICALS_CONFIG = [
         "hanViet": "THI",
         "meaning": "Thân xác, mái hiên",
         "position": "bao trên-trái"
+    },
+    {
+        "id": "triet_mam",
+        "name": "Triệt (屮)",
+        "char": "屮",
+        "kangxi": 45,
+        "strokes": 3,
+        "hanViet": "TRIỆT",
+        "meaning": "Mầm non, cỏ non mới mọc",
+        "position": "trên / dưới"
     },
     {
         "id": "son",
@@ -773,6 +813,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trái / trên"
     },
     {
+        "id": "vo_khong",
+        "name": "Vô không (无)",
+        "char": "无",
+        "kangxi": 71,
+        "strokes": 4,
+        "hanViet": "VÔ",
+        "meaning": "Không",
+        "position": "phải"
+    },
+    {
         "id": "nhat_ngay",
         "name": "Nhật (日)",
         "char": "日",
@@ -893,16 +943,6 @@ const KANJI_RADICALS_CONFIG = [
         "position": "độc lập / phải"
     },
     {
-        "id": "khi",
-        "name": "Khí (気)",
-        "char": "気",
-        "kangxi": 84,
-        "strokes": 6,
-        "hanViet": "KHÍ",
-        "meaning": "Hơi thở, không khí",
-        "position": "bao trên-phải"
-    },
-    {
         "id": "thuy",
         "name": "Thủy (水)",
         "char": "水",
@@ -953,6 +993,26 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trên / độc lập"
     },
     {
+        "id": "hao_dich",
+        "name": "Hào (爻)",
+        "char": "爻",
+        "kangxi": 89,
+        "strokes": 4,
+        "hanViet": "HÀO",
+        "meaning": "Hào âm, hào dương (Kinh Dịch)",
+        "position": "trái / trên"
+    },
+    {
+        "id": "tuong_manh",
+        "name": "Tường (爿)",
+        "char": "爿",
+        "kangxi": 90,
+        "strokes": 4,
+        "hanViet": "TƯỜNG",
+        "meaning": "Mảnh gỗ, cái giường",
+        "position": "trái"
+    },
+    {
         "id": "phien",
         "name": "Phiến (片)",
         "char": "片",
@@ -961,6 +1021,16 @@ const KANJI_RADICALS_CONFIG = [
         "hanViet": "PHIẾN",
         "meaning": "Mảnh gỗ, tấm",
         "position": "trái"
+    },
+    {
+        "id": "nha_rang",
+        "name": "Nha (牙)",
+        "char": "牙",
+        "kangxi": 92,
+        "strokes": 4,
+        "hanViet": "NHA",
+        "meaning": "Răng nanh",
+        "position": "trái / phải"
     },
     {
         "id": "nguu",
@@ -993,6 +1063,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trái / dưới"
     },
     {
+        "id": "huyen_den",
+        "name": "Huyền (玄)",
+        "char": "玄",
+        "kangxi": 95,
+        "strokes": 5,
+        "hanViet": "HUYỀN",
+        "meaning": "Màu đen huyền, huyền bí",
+        "position": "trái / trên"
+    },
+    {
         "id": "ngoc",
         "name": "Ngọc / Vương (玉/王)",
         "char": "玉",
@@ -1001,6 +1081,26 @@ const KANJI_RADICALS_CONFIG = [
         "hanViet": "NGỌC / VƯƠNG",
         "meaning": "Viên ngọc quý, nhà vua",
         "position": "trái / độc lập"
+    },
+    {
+        "id": "qua_dua",
+        "name": "Qua dưa (瓜)",
+        "char": "瓜",
+        "kangxi": 97,
+        "strokes": 5,
+        "hanViet": "QUA",
+        "meaning": "Quả dưa",
+        "position": "phải / độc lập"
+    },
+    {
+        "id": "ngoa_ngoi",
+        "name": "Ngõa (瓦)",
+        "char": "瓦",
+        "kangxi": 98,
+        "strokes": 5,
+        "hanViet": "NGÕA",
+        "meaning": "Ngói, đồ gốm",
+        "position": "phải / dưới"
     },
     {
         "id": "cam",
@@ -1041,6 +1141,16 @@ const KANJI_RADICALS_CONFIG = [
         "hanViet": "ĐIỀN",
         "meaning": "Ruộng đất",
         "position": "trái / trên / dưới"
+    },
+    {
+        "id": "that_vai",
+        "name": "Thất (疋)",
+        "char": "疋",
+        "kangxi": 103,
+        "strokes": 5,
+        "hanViet": "THẤT",
+        "meaning": "Tấm vải, đơn vị đo chiều dài",
+        "position": "dưới / trái"
     },
     {
         "id": "nach",
@@ -1103,16 +1213,6 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trái / trên / dưới"
     },
     {
-        "id": "vong",
-        "name": "Võng (罒)",
-        "char": "罒",
-        "kangxi": 122,
-        "strokes": 5,
-        "hanViet": "VÕNG",
-        "meaning": "Cái lưới",
-        "position": "trên"
-    },
-    {
         "id": "mau_giao",
         "name": "Mâu (矛)",
         "char": "矛",
@@ -1153,6 +1253,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trái / dưới"
     },
     {
+        "id": "nhuu_vet",
+        "name": "Nhựu (禸)",
+        "char": "禸",
+        "kangxi": 114,
+        "strokes": 5,
+        "hanViet": "NHỰU",
+        "meaning": "Vết chân, lốt chân",
+        "position": "dưới"
+    },
+    {
         "id": "hoa_lua",
         "name": "Hòa (禾)",
         "char": "禾",
@@ -1183,6 +1293,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trái / trên"
     },
     {
+        "id": "vong",
+        "name": "Võng (罒)",
+        "char": "罒",
+        "kangxi": 122,
+        "strokes": 5,
+        "hanViet": "VÕNG",
+        "meaning": "Cái lưới",
+        "position": "trên"
+    },
+    {
         "id": "y_ao",
         "name": "Y áo (衣/衤)",
         "char": "衤",
@@ -1191,6 +1311,16 @@ const KANJI_RADICALS_CONFIG = [
         "hanViet": "Y",
         "meaning": "Quần áo",
         "position": "trái / dưới"
+    },
+    {
+        "id": "khi",
+        "name": "Khí (気)",
+        "char": "気",
+        "kangxi": 84,
+        "strokes": 6,
+        "hanViet": "KHÍ",
+        "meaning": "Hơi thở, không khí",
+        "position": "bao trên-phải"
     },
     {
         "id": "truc",
@@ -1223,6 +1353,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trái / dưới"
     },
     {
+        "id": "phau_sanh",
+        "name": "Phẫu (缶)",
+        "char": "缶",
+        "kangxi": 121,
+        "strokes": 6,
+        "hanViet": "PHẪU",
+        "meaning": "Đồ sành, bình gốm",
+        "position": "trái / dưới"
+    },
+    {
         "id": "duong",
         "name": "Dương (羊)",
         "char": "羊",
@@ -1243,6 +1383,26 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trên / phải"
     },
     {
+        "id": "nhi_ma",
+        "name": "Nhi mà (而)",
+        "char": "而",
+        "kangxi": 126,
+        "strokes": 6,
+        "hanViet": "NHI",
+        "meaning": "Mà, và, bộ râu",
+        "position": "dưới / trên"
+    },
+    {
+        "id": "loi_cay",
+        "name": "Lỗi (耒)",
+        "char": "耒",
+        "kangxi": 127,
+        "strokes": 6,
+        "hanViet": "LỖI",
+        "meaning": "Cái cày",
+        "position": "trái"
+    },
+    {
         "id": "nhi_tai",
         "name": "Nhĩ (耳)",
         "char": "耳",
@@ -1251,6 +1411,26 @@ const KANJI_RADICALS_CONFIG = [
         "hanViet": "NHĨ",
         "meaning": "Cái tai",
         "position": "trái / trên"
+    },
+    {
+        "id": "duat_but",
+        "name": "Duật (聿)",
+        "char": "聿",
+        "kangxi": 129,
+        "strokes": 6,
+        "hanViet": "DUẬT",
+        "meaning": "Cây bút",
+        "position": "trên / phải"
+    },
+    {
+        "id": "than_toi",
+        "name": "Thần tôi (臣)",
+        "char": "臣",
+        "kangxi": 131,
+        "strokes": 6,
+        "hanViet": "THẦN",
+        "meaning": "Bầy tôi, bề tôi",
+        "position": "trái / độc lập"
     },
     {
         "id": "tu",
@@ -1271,6 +1451,16 @@ const KANJI_RADICALS_CONFIG = [
         "hanViet": "CHÍ",
         "meaning": "Đi đến",
         "position": "dưới / phải"
+    },
+    {
+        "id": "cuu_coi",
+        "name": "Cữu (臼)",
+        "char": "臼",
+        "kangxi": 134,
+        "strokes": 6,
+        "hanViet": "CỮU",
+        "meaning": "Cái cối giã gạo",
+        "position": "trên / giữa"
     },
     {
         "id": "thiet_luoi",
@@ -1321,6 +1511,16 @@ const KANJI_RADICALS_CONFIG = [
         "hanViet": "SẮC",
         "meaning": "Màu sắc",
         "position": "phải / độc lập"
+    },
+    {
+        "id": "ho_van",
+        "name": "Hô (虍)",
+        "char": "虍",
+        "kangxi": 141,
+        "strokes": 6,
+        "hanViet": "HÔ",
+        "meaning": "Vằn vện của con hổ",
+        "position": "bao trên-trái"
     },
     {
         "id": "trung",
@@ -1423,6 +1623,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "phải / dưới"
     },
     {
+        "id": "trai_sau",
+        "name": "Trãi (豸)",
+        "char": "豸",
+        "kangxi": 153,
+        "strokes": 7,
+        "hanViet": "TRÃI",
+        "meaning": "Loài thú / sâu không chân",
+        "position": "trái"
+    },
+    {
         "id": "boi",
         "name": "Bối (貝)",
         "char": "貝",
@@ -1513,6 +1723,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trái"
     },
     {
+        "id": "bien_phan",
+        "name": "Biện (釆)",
+        "char": "釆",
+        "kangxi": 165,
+        "strokes": 7,
+        "hanViet": "BIỆN",
+        "meaning": "Phân biệt, dấu chân thú",
+        "position": "trên / trái"
+    },
+    {
         "id": "ly_lang",
         "name": "Lý (里)",
         "char": "里",
@@ -1563,6 +1783,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "bao ngoài"
     },
     {
+        "id": "dai_kip",
+        "name": "Đãi kịp (隶)",
+        "char": "隶",
+        "kangxi": 171,
+        "strokes": 8,
+        "hanViet": "ĐÃI",
+        "meaning": "Kịp, kịp đến",
+        "position": "phải"
+    },
+    {
         "id": "chuy_chim",
         "name": "Chuy (隹)",
         "char": "隹",
@@ -1603,6 +1833,16 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trên / trái"
     },
     {
+        "id": "thuc",
+        "name": "Thực (食/飠)",
+        "char": "飠",
+        "kangxi": 184,
+        "strokes": 8,
+        "hanViet": "THỰC",
+        "meaning": "Đồ ăn, ăn uống",
+        "position": "trái / dưới"
+    },
+    {
         "id": "dien_mat",
         "name": "Diện (面)",
         "char": "面",
@@ -1631,6 +1871,16 @@ const KANJI_RADICALS_CONFIG = [
         "hanViet": "VI",
         "meaning": "Da thuộc mềm",
         "position": "phải"
+    },
+    {
+        "id": "phi_cuu",
+        "name": "Phỉ (韭)",
+        "char": "韭",
+        "kangxi": 179,
+        "strokes": 9,
+        "hanViet": "PHỈ",
+        "meaning": "Rau phỉ (hẹ)",
+        "position": "dưới / độc lập"
     },
     {
         "id": "am",
@@ -1673,16 +1923,6 @@ const KANJI_RADICALS_CONFIG = [
         "position": "độc lập"
     },
     {
-        "id": "thuc",
-        "name": "Thực (食/飠)",
-        "char": "飠",
-        "kangxi": 184,
-        "strokes": 8,
-        "hanViet": "THỰC",
-        "meaning": "Đồ ăn, ăn uống",
-        "position": "trái / dưới"
-    },
-    {
         "id": "thu_co",
         "name": "Thủ cổ (首)",
         "char": "首",
@@ -1691,6 +1931,16 @@ const KANJI_RADICALS_CONFIG = [
         "hanViet": "THỦ",
         "meaning": "Cái cổ, đầu tiên",
         "position": "trái / trên"
+    },
+    {
+        "id": "huong_thom",
+        "name": "Hương (香)",
+        "char": "香",
+        "kangxi": 186,
+        "strokes": 9,
+        "hanViet": "HƯƠNG",
+        "meaning": "Mùi hương, hương thơm",
+        "position": "trái / độc lập"
     },
     {
         "id": "ma",
@@ -1703,14 +1953,14 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trái / dưới"
     },
     {
-        "id": "buu_toc",
-        "name": "Bưu tóc (髟)",
-        "char": "髟",
-        "kangxi": 190,
+        "id": "cot_xuong",
+        "name": "Cốt (骨)",
+        "char": "骨",
+        "kangxi": 188,
         "strokes": 10,
-        "hanViet": "BƯU",
-        "meaning": "Mái tóc dài",
-        "position": "trên"
+        "hanViet": "CỐT",
+        "meaning": "Xương",
+        "position": "trái / độc lập"
     },
     {
         "id": "cao",
@@ -1721,6 +1971,56 @@ const KANJI_RADICALS_CONFIG = [
         "hanViet": "CAO",
         "meaning": "Cao lớn",
         "position": "độc lập"
+    },
+    {
+        "id": "buu_toc",
+        "name": "Bưu tóc (髟)",
+        "char": "髟",
+        "kangxi": 190,
+        "strokes": 10,
+        "hanViet": "BƯU",
+        "meaning": "Mái tóc dài",
+        "position": "trên"
+    },
+    {
+        "id": "dau_chien",
+        "name": "Đấu (鬥)",
+        "char": "鬥",
+        "kangxi": 191,
+        "strokes": 10,
+        "hanViet": "ĐẤU",
+        "meaning": "Chống nhau, chiến đấu",
+        "position": "bao trên"
+    },
+    {
+        "id": "suong_ruou",
+        "name": "Sưởng (鬯)",
+        "char": "鬯",
+        "kangxi": 192,
+        "strokes": 10,
+        "hanViet": "SƯỞNG",
+        "meaning": "Rượu nếp thơm tế lễ",
+        "position": "trái / độc lập"
+    },
+    {
+        "id": "cach_dinh",
+        "name": "Cách đỉnh (鬲)",
+        "char": "鬲",
+        "kangxi": 193,
+        "strokes": 10,
+        "hanViet": "CÁCH",
+        "meaning": "Cái đỉnh, nồi 3 chân",
+        "position": "trái / dưới"
+    },
+    {
+        "id": "quy_ma",
+        "name": "Quỷ (鬼)",
+        "char": "鬼",
+        "kangxi": 194,
+        "strokes": 10,
+        "hanViet": "QUỶ",
+        "meaning": "Con quỷ, linh hồn",
+        "position": "phải / bao dưới"
     },
     {
         "id": "ngu",
@@ -1743,6 +2043,36 @@ const KANJI_RADICALS_CONFIG = [
         "position": "phải / dưới"
     },
     {
+        "id": "lo_man",
+        "name": "Lỗ (鹵)",
+        "char": "鹵",
+        "kangxi": 197,
+        "strokes": 11,
+        "hanViet": "LỖ",
+        "meaning": "Đất mặn, muối mỏ",
+        "position": "trái"
+    },
+    {
+        "id": "loc_huou",
+        "name": "Lộc (鹿)",
+        "char": "鹿",
+        "kangxi": 198,
+        "strokes": 11,
+        "hanViet": "LỘC",
+        "meaning": "Con hươu",
+        "position": "trên / bao trái"
+    },
+    {
+        "id": "ma_gai",
+        "name": "Ma (麻)",
+        "char": "麻",
+        "kangxi": 200,
+        "strokes": 11,
+        "hanViet": "MA",
+        "meaning": "Cây gai",
+        "position": "bao trên-trái"
+    },
+    {
         "id": "hoang",
         "name": "Hoàng (黄)",
         "char": "黄",
@@ -1763,6 +2093,26 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trái / độc lập"
     },
     {
+        "id": "thu_lua",
+        "name": "Thử lúa (黍)",
+        "char": "黍",
+        "kangxi": 202,
+        "strokes": 12,
+        "hanViet": "THỬ",
+        "meaning": "Lúa nếp",
+        "position": "trái / trên"
+    },
+    {
+        "id": "chi_may",
+        "name": "Chỉ may (黹)",
+        "char": "黹",
+        "kangxi": 204,
+        "strokes": 12,
+        "hanViet": "CHỈ",
+        "meaning": "May áo, thêu thùa",
+        "position": "trái"
+    },
+    {
         "id": "xi",
         "name": "Xỉ (歯)",
         "char": "歯",
@@ -1773,6 +2123,46 @@ const KANJI_RADICALS_CONFIG = [
         "position": "trái / độc lập"
     },
     {
+        "id": "manh_ech",
+        "name": "Mãnh ếch (黽)",
+        "char": "黽",
+        "kangxi": 205,
+        "strokes": 13,
+        "hanViet": "MÃNH",
+        "meaning": "Con ếch, cố gắng",
+        "position": "dưới / độc lập"
+    },
+    {
+        "id": "dinh_ba",
+        "name": "Đỉnh (鼎)",
+        "char": "鼎",
+        "kangxi": 206,
+        "strokes": 13,
+        "hanViet": "ĐỈNH",
+        "meaning": "Cái đỉnh ba chân",
+        "position": "độc lập"
+    },
+    {
+        "id": "co_trong",
+        "name": "Cổ trống (鼓)",
+        "char": "鼓",
+        "kangxi": 207,
+        "strokes": 13,
+        "hanViet": "CỔ",
+        "meaning": "Cái trống",
+        "position": "trái / độc lập"
+    },
+    {
+        "id": "thu_chuot",
+        "name": "Thử chuột (鼠)",
+        "char": "鼠",
+        "kangxi": 208,
+        "strokes": 13,
+        "hanViet": "THỬ",
+        "meaning": "Con chuột",
+        "position": "trái / độc lập"
+    },
+    {
         "id": "ty_mui",
         "name": "Tỵ (鼻)",
         "char": "鼻",
@@ -1780,6 +2170,46 @@ const KANJI_RADICALS_CONFIG = [
         "strokes": 14,
         "hanViet": "TỴ",
         "meaning": "Cái mũi",
+        "position": "trái / độc lập"
+    },
+    {
+        "id": "te_ngang",
+        "name": "Tề (齊/斉)",
+        "char": "齊",
+        "kangxi": 210,
+        "strokes": 14,
+        "hanViet": "TỀ",
+        "meaning": "Ngang bằng, cùng nhau",
+        "position": "độc lập / trên"
+    },
+    {
+        "id": "long_rong",
+        "name": "Long (龍/竜)",
+        "char": "龍",
+        "kangxi": 212,
+        "strokes": 16,
+        "hanViet": "LONG",
+        "meaning": "Con rồng",
+        "position": "độc lập / phải"
+    },
+    {
+        "id": "quy_rua",
+        "name": "Quy (龜/亀)",
+        "char": "龜",
+        "kangxi": 213,
+        "strokes": 16,
+        "hanViet": "QUY",
+        "meaning": "Con rùa",
+        "position": "độc lập"
+    },
+    {
+        "id": "duoc_sao",
+        "name": "Dược (龠)",
+        "char": "龠",
+        "kangxi": 214,
+        "strokes": 17,
+        "hanViet": "DƯỢC",
+        "meaning": "Cây sáo 3 lỗ",
         "position": "trái / độc lập"
     }
 ];
@@ -1809,7 +2239,7 @@ const KANJI_CHARACTER_TAGS = {
     "八": {"primaryRadical": "Bát (八)", "radicals": ["Bát (八)"]},
     "半": {"primaryRadical": "Thập (十)", "radicals": ["Thập (十)", "Bát (八)"]},
     "大": {"primaryRadical": "Đại (大)", "radicals": ["Đại (大)"]},
-    "出": {"primaryRadical": "Khảm (凵)", "radicals": ["Khảm (凵)", "Sơn (山)"]},
+    "出": {"primaryRadical": "Khảm (凵)", "radicals": ["Khảm (凵)", "Sơn (山)", "Triệt (屮)"]},
     "刀": {"primaryRadical": "Đao (刀)", "radicals": ["Đao (刀)"]},
     "白": {"primaryRadical": "Bạch (白)", "radicals": ["Bạch (白)"]},
     "男": {"primaryRadical": "Điền (田)", "radicals": ["Điền (田)", "Lực (力)"]},
@@ -1933,7 +2363,7 @@ const KANJI_CHARACTER_TAGS = {
     "務": {"primaryRadical": "Lực (力)", "radicals": ["Lực (力)", "Mâu (矛)", "Truy (夂)"]},
     "匕": {"primaryRadical": "Chủy (匕)", "radicals": ["Chủy (匕)"]},
     "化": {"primaryRadical": "Chủy (匕)", "radicals": ["Chủy (匕)", "Nhân đứng (亻)"]},
-    "北": {"primaryRadical": "Chủy (匕)", "radicals": ["Chủy (匕)"]},
+    "北": {"primaryRadical": "Chủy (匕)", "radicals": ["Chủy (匕)", "Tường (爿)"]},
     "区": {"primaryRadical": "Hệ (匚)", "radicals": ["Hệ (匚)"]},
     "医": {"primaryRadical": "Hệ (匚)", "radicals": ["Hệ (匚)", "Thỉ (矢)"]},
     "卒": {"primaryRadical": "Thập (十)", "radicals": ["Thập (十)", "Đầu (亠)", "Nhân (人)"]},
@@ -1987,9 +2417,9 @@ const KANJI_CHARACTER_TAGS = {
     "宿": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Nhân đứng (亻)", "Bạch (白)"]},
     "富": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Nhất (一)", "Khẩu (口)", "Điền (田)"]},
     "寒": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "2 chấm Băng (冫)", "Bát (八)"]},
-    "寝": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Kệ (彐)", "Mịch (冖)", "Hựu (又)"]},
+    "寝": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Kệ (彐)", "Mịch (冖)", "Hựu (又)", "Tường (爿)"]},
     "寸": {"primaryRadical": "Thốn (寸)", "radicals": ["Thốn (寸)"]},
-    "将": {"primaryRadical": "Thốn (寸)", "radicals": ["Thốn (寸)", "Trảo (爪/爫)"]},
+    "将": {"primaryRadical": "Thốn (寸)", "radicals": ["Thốn (寸)", "Trảo (爪/爫)", "Tường (爿)"]},
     "尸": {"primaryRadical": "Thi (尸)", "radicals": ["Thi (尸)"]},
     "屋": {"primaryRadical": "Thi (尸)", "radicals": ["Thi (尸)", "Chí (至)", "Khư (厶)", "Thổ (土)"]},
     "左": {"primaryRadical": "Công (工)", "radicals": ["Công (工)", "Phiệt (丿)", "Nhất (一)"]},
@@ -2007,7 +2437,7 @@ const KANJI_CHARACTER_TAGS = {
     "座": {"primaryRadical": "Nghiễm (广)", "radicals": ["Nghiễm (广)", "Nhân (人)", "Thổ (土)"]},
     "庭": {"primaryRadical": "Nghiễm (广)", "radicals": ["Nghiễm (广)", "Dẫn (廴)", "Sĩ (士)"]},
     "廴": {"primaryRadical": "Dẫn (廴)", "radicals": ["Dẫn (廴)"]},
-    "建": {"primaryRadical": "Dẫn (廴)", "radicals": ["Dẫn (廴)", "Kệ (彐)"]},
+    "建": {"primaryRadical": "Dẫn (廴)", "radicals": ["Dẫn (廴)", "Kệ (彐)", "Duật (聿)"]},
     "式": {"primaryRadical": "Dặc (弋)", "radicals": ["Dặc (弋)", "Công (工)"]},
     "弓": {"primaryRadical": "Cung (弓)", "radicals": ["Cung (弓)"]},
     "引": {"primaryRadical": "Cung (弓)", "radicals": ["Cung (弓)", "Cổn (丨)"]},
@@ -2088,7 +2518,7 @@ const KANJI_CHARACTER_TAGS = {
     "晩": {"primaryRadical": "Nhật (日)", "radicals": ["Nhật (日)", "Khẩu (口)", "Nhi / Nhân đi (儿)"]},
     "暗": {"primaryRadical": "Nhật (日)", "radicals": ["Nhật (日)", "Âm (音)", "Lập (立)"]},
     "曜": {"primaryRadical": "Nhật (日)", "radicals": ["Nhật (日)", "Vũ lông (羽)", "Chuy (隹)"]},
-    "書": {"primaryRadical": "Viết (曰)", "radicals": ["Viết (曰)", "Nhật (日)"]},
+    "書": {"primaryRadical": "Viết (曰)", "radicals": ["Viết (曰)", "Nhật (日)", "Duật (聿)"]},
     "有": {"primaryRadical": "Nguyệt (月)", "radicals": ["Nguyệt (月)", "Phiệt (丿)", "Nhất (一)"]},
     "服": {"primaryRadical": "Nguyệt (月)", "radicals": ["Nguyệt (月)", "Tiết (卩)", "Hựu (又)"]},
     "朝": {"primaryRadical": "Nguyệt (月)", "radicals": ["Nguyệt (月)", "Thập (十)", "Nhật (日)"]},
@@ -2104,7 +2534,7 @@ const KANJI_CHARACTER_TAGS = {
     "森": {"primaryRadical": "Mộc (木)", "radicals": ["Mộc (木)"]},
     "楽": {"primaryRadical": "Mộc (木)", "radicals": ["Mộc (木)", "Bạch (白)"]},
     "束": {"primaryRadical": "Mộc (木)", "radicals": ["Mộc (木)", "Khẩu (口)"]},
-    "業": {"primaryRadical": "Mộc (木)", "radicals": ["Mộc (木)", "Dương (羊)"]},
+    "業": {"primaryRadical": "Mộc (木)", "radicals": ["Mộc (木)", "Dương (羊)", "Lỗi (耒)"]},
     "欲": {"primaryRadical": "Khiếm (欠)", "radicals": ["Khiếm (欠)", "Cốc (谷)"]},
     "歌": {"primaryRadical": "Khiếm (欠)", "radicals": ["Khiếm (欠)", "Nhất (一)", "Khẩu (口)"]},
     "歩": {"primaryRadical": "Chỉ (止)", "radicals": ["Chỉ (止)", "Tiểu (小)", "Phiệt (丿)"]},
@@ -2125,7 +2555,7 @@ const KANJI_CHARACTER_TAGS = {
     "洗": {"primaryRadical": "3 chấm Thủy (氵)", "radicals": ["3 chấm Thủy (氵)", "Nhi / Nhân đi (儿)", "Thổ (土)"]},
     "消": {"primaryRadical": "3 chấm Thủy (氵)", "radicals": ["3 chấm Thủy (氵)", "Tiểu (小)", "Nhục (肉/月)"]},
     "浴": {"primaryRadical": "3 chấm Thủy (氵)", "radicals": ["3 chấm Thủy (氵)", "Cốc (谷)"]},
-    "済": {"primaryRadical": "3 chấm Thủy (氵)", "radicals": ["3 chấm Thủy (氵)", "Văn (文)"]},
+    "済": {"primaryRadical": "3 chấm Thủy (氵)", "radicals": ["3 chấm Thủy (氵)", "Văn (文)", "Tề (齊/斉)"]},
     "涼": {"primaryRadical": "3 chấm Thủy (氵)", "radicals": ["3 chấm Thủy (氵)", "Đầu (亠)", "Khẩu (口)", "Tiểu (小)"]},
     "温": {"primaryRadical": "3 chấm Thủy (氵)", "radicals": ["3 chấm Thủy (氵)", "Nhật (日)", "Mãnh (皿)"]},
     "港": {"primaryRadical": "3 chấm Thủy (氵)", "radicals": ["3 chấm Thủy (氵)", "Củng (廾)", "Kỷ bản thân (己)"]},
@@ -2144,7 +2574,7 @@ const KANJI_CHARACTER_TAGS = {
     "画": {"primaryRadical": "Điền (田)", "radicals": ["Điền (田)", "Khảm (凵)", "Nhất (一)"]},
     "界": {"primaryRadical": "Điền (田)", "radicals": ["Điền (田)", "Bát (八)"]},
     "留": {"primaryRadical": "Điền (田)", "radicals": ["Điền (田)", "Đao (刀)"]},
-    "番": {"primaryRadical": "Điền (田)", "radicals": ["Điền (田)", "Mễ (米)", "Phiệt (丿)"]},
+    "番": {"primaryRadical": "Điền (田)", "radicals": ["Điền (田)", "Mễ (米)", "Phiệt (丿)", "Biện (釆)"]},
     "疒": {"primaryRadical": "Nạch (疒)", "radicals": ["Nạch (疒)"]},
     "病": {"primaryRadical": "Nạch (疒)", "radicals": ["Nạch (疒)", "Nhất (一)", "Quynh (冂)", "Nhân (人)"]},
     "皆": {"primaryRadical": "Bạch (白)", "radicals": ["Bạch (白)", "Tỷ (比)"]},
@@ -2225,7 +2655,7 @@ const KANJI_CHARACTER_TAGS = {
     "頁": {"primaryRadical": "Hiệt (頁)", "radicals": ["Hiệt (頁)", "Bối (貝)"]},
     "頭": {"primaryRadical": "Hiệt (頁)", "radicals": ["Hiệt (頁)", "Đậu (豆)"]},
     "顔": {"primaryRadical": "Hiệt (頁)", "radicals": ["Hiệt (頁)", "Lập (立)", "Hán (厂)", "Sam (彡)"]},
-    "題": {"primaryRadical": "Hiệt (頁)", "radicals": ["Hiệt (頁)", "Nhật (日)", "Chỉ (止)"]},
+    "題": {"primaryRadical": "Hiệt (頁)", "radicals": ["Hiệt (頁)", "Nhật (日)", "Chỉ (止)", "Thất (疋)"]},
     "風": {"primaryRadical": "Phong (風)", "radicals": ["Phong (風)", "Kỷ ghế (几)", "Trùng (虫)"]},
     "飠": {"primaryRadical": "Thực (食/飠)", "radicals": ["Thực (食/飠)"]},
     "飲": {"primaryRadical": "Thực (食/飠)", "radicals": ["Thực (食/飠)", "Khiếm (欠)"]},
@@ -2255,7 +2685,7 @@ const KANJI_CHARACTER_TAGS = {
     "候": {"primaryRadical": "Nhân đứng (亻)", "radicals": ["Nhân đứng (亻)", "Thỉ (矢)"]},
     "値": {"primaryRadical": "Nhân đứng (亻)", "radicals": ["Nhân đứng (亻)", "Thập (十)", "Mục (目)"]},
     "倒": {"primaryRadical": "Nhân đứng (亻)", "radicals": ["Nhân đứng (亻)", "Chí (至)", "Đao đứng (刂)"]},
-    "健": {"primaryRadical": "Nhân đứng (亻)", "radicals": ["Nhân đứng (亻)", "Dẫn (廴)", "Kệ (彐)"]},
+    "健": {"primaryRadical": "Nhân đứng (亻)", "radicals": ["Nhân đứng (亻)", "Dẫn (廴)", "Kệ (彐)", "Duật (聿)"]},
     "側": {"primaryRadical": "Nhân đứng (亻)", "radicals": ["Nhân đứng (亻)", "Bối (貝)", "Đao đứng (刂)"]},
     "停": {"primaryRadical": "Nhân đứng (亻)", "radicals": ["Nhân đứng (亻)", "Đầu (亠)", "Khẩu (口)", "Mịch (冖)"]},
     "備": {"primaryRadical": "Nhân đứng (亻)", "radicals": ["Nhân đứng (亻)", "Thảo (艹)", "Hán (厂)", "Dụng (用)"]},
@@ -2332,7 +2762,7 @@ const KANJI_CHARACTER_TAGS = {
     "守": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Thốn (寸)"]},
     "完": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Nhị (二)", "Nhi / Nhân đi (儿)"]},
     "官": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Khẩu (口)"]},
-    "定": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Chỉ (止)"]},
+    "定": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Chỉ (止)", "Thất (疋)"]},
     "宝": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Ngọc / Vương (玉/王)"]},
     "客": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Truy (夂)", "Khẩu (口)"]},
     "宮": {"primaryRadical": "Miên (宀)", "radicals": ["Miên (宀)", "Khẩu (口)"]},
@@ -2360,7 +2790,7 @@ const KANJI_CHARACTER_TAGS = {
     "幹": {"primaryRadical": "Can (干)", "radicals": ["Can (干)", "Thập (十)", "Nhật (日)", "Nhân nón (𠆢)"]},
     "庫": {"primaryRadical": "Nghiễm (广)", "radicals": ["Nghiễm (广)", "Xa (車)"]},
     "床": {"primaryRadical": "Nghiễm (广)", "radicals": ["Nghiễm (广)", "Mộc (木)"]},
-    "康": {"primaryRadical": "Nghiễm (广)", "radicals": ["Nghiễm (广)", "Kệ (彐)", "Thủy (水)"]},
+    "康": {"primaryRadical": "Nghiễm (广)", "radicals": ["Nghiễm (广)", "Kệ (彐)", "Thủy (水)", "Đãi kịp (隶)"]},
     "府": {"primaryRadical": "Nghiễm (广)", "radicals": ["Nghiễm (广)", "Nhân đứng (亻)", "Thốn (寸)"]},
     "底": {"primaryRadical": "Nghiễm (广)", "radicals": ["Nghiễm (广)", "Thị họ (氏)"]},
     "弾": {"primaryRadical": "Cung (弓)", "radicals": ["Cung (弓)", "Điền (田)", "Thập (十)"]},
@@ -2400,7 +2830,7 @@ const KANJI_CHARACTER_TAGS = {
     "探": {"primaryRadical": "Thủ gẩy (扌)", "radicals": ["Thủ gẩy (扌)", "Mịch (冖)", "Mộc (木)"]},
     "接": {"primaryRadical": "Thủ gẩy (扌)", "radicals": ["Thủ gẩy (扌)", "Lập (立)", "Nữ (女)"]},
     "描": {"primaryRadical": "Thủ gẩy (扌)", "radicals": ["Thủ gẩy (扌)", "Thảo (艹)", "Điền (田)"]},
-    "提": {"primaryRadical": "Thủ gẩy (扌)", "radicals": ["Thủ gẩy (扌)", "Nhật (日)", "Chỉ (止)"]},
+    "提": {"primaryRadical": "Thủ gẩy (扌)", "radicals": ["Thủ gẩy (扌)", "Nhật (日)", "Chỉ (止)", "Thất (疋)"]},
     "撮": {"primaryRadical": "Thủ gẩy (扌)", "radicals": ["Thủ gẩy (扌)", "Nhật (日)", "Nhĩ (耳)", "Hựu (又)"]},
     "掃": {"primaryRadical": "Thủ gẩy (扌)", "radicals": ["Thủ gẩy (扌)", "Kệ (彐)", "Mịch (冖)", "Cân khăn (巾)"]},
     "支": {"primaryRadical": "Chi (支)", "radicals": ["Chi (支)", "Thập (十)", "Hựu (又)"]},
@@ -2443,7 +2873,7 @@ const KANJI_CHARACTER_TAGS = {
     "機": {"primaryRadical": "Mộc (木)", "radicals": ["Mộc (木)", "Yêu (幺)", "Qua (戈)", "Nhân (人)"]},
     "次": {"primaryRadical": "Khiếm (欠)", "radicals": ["Khiếm (欠)", "2 chấm Băng (冫)"]},
     "歳": {"primaryRadical": "Chỉ (止)", "radicals": ["Chỉ (止)", "Qua (戈)", "Tiểu (小)"]},
-    "歴": {"primaryRadical": "Chỉ (止)", "radicals": ["Chỉ (止)", "Hán (厂)", "Mộc (木)"]},
+    "歴": {"primaryRadical": "Chỉ (止)", "radicals": ["Chỉ (止)", "Hán (厂)", "Mộc (木)", "Ma (麻)"]},
     "残": {"primaryRadical": "Ngạt (歹)", "radicals": ["Ngạt (歹)", "Qua (戈)"]},
     "段": {"primaryRadical": "Thù (殳)", "radicals": ["Thù (殳)"]},
     "殺": {"primaryRadical": "Thù (殳)", "radicals": ["Thù (殳)", "Mộc (木)"]},
@@ -2490,7 +2920,7 @@ const KANJI_CHARACTER_TAGS = {
     "特": {"primaryRadical": "Ngưu (牛/牜)", "radicals": ["Ngưu (牛/牜)", "Thổ (土)", "Thốn (寸)"]},
     "犭": {"primaryRadical": "Khuyển (犬/犭)", "radicals": ["Khuyển (犬/犭)"]},
     "犯": {"primaryRadical": "Khuyển (犬/犭)", "radicals": ["Khuyển (犬/犭)", "Tiết (卩)"]},
-    "状": {"primaryRadical": "Khuyển (犬/犭)", "radicals": ["Khuyển (犬/犭)"]},
+    "状": {"primaryRadical": "Khuyển (犬/犭)", "radicals": ["Khuyển (犬/犭)", "Tường (爿)"]},
     "独": {"primaryRadical": "Khuyển (犬/犭)", "radicals": ["Khuyển (犬/犭)", "Trùng (虫)"]},
     "狭": {"primaryRadical": "Khuyển (犬/犭)", "radicals": ["Khuyển (犬/犭)", "Đại (大)", "Nhân (人)"]},
     "猫": {"primaryRadical": "Khuyển (犬/犭)", "radicals": ["Khuyển (犬/犭)", "Thảo (艹)", "Điền (田)"]},
@@ -2514,7 +2944,7 @@ const KANJI_CHARACTER_TAGS = {
     "砂": {"primaryRadical": "Thạch (石)", "radicals": ["Thạch (石)", "Tiểu (小)", "Phiệt (丿)"]},
     "破": {"primaryRadical": "Thạch (石)", "radicals": ["Thạch (石)", "Bì (皮)"]},
     "確": {"primaryRadical": "Thạch (石)", "radicals": ["Thạch (石)", "Mịch (冖)", "Chuy (隹)"]},
-    "磨": {"primaryRadical": "Thạch (石)", "radicals": ["Thạch (石)", "Nghiễm (广)", "Mộc (木)"]},
+    "磨": {"primaryRadical": "Thạch (石)", "radicals": ["Thạch (石)", "Nghiễm (广)", "Mộc (木)", "Ma (麻)"]},
     "祈": {"primaryRadical": "Thị thần (示/礻)", "radicals": ["Thị thần (示/礻)", "Cân búa (斤)"]},
     "祖": {"primaryRadical": "Thị thần (示/礻)", "radicals": ["Thị thần (示/礻)"]},
     "神": {"primaryRadical": "Thị thần (示/礻)", "radicals": ["Thị thần (示/礻)", "Điền (田)"]},
@@ -2533,14 +2963,14 @@ const KANJI_CHARACTER_TAGS = {
     "競": {"primaryRadical": "Lập (立)", "radicals": ["Lập (立)", "Khẩu (口)", "Nhi / Nhân đi (儿)"]},
     "竹": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)"]},
     "第": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)", "Cung (弓)", "Phiệt (丿)"]},
-    "筆": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)", "Kệ (彐)", "Thập (十)"]},
+    "筆": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)", "Kệ (彐)", "Thập (十)", "Duật (聿)"]},
     "等": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)", "Thổ (土)", "Thốn (寸)"]},
     "算": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)", "Mục (目)", "Củng (廾)"]},
     "管": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)", "Miên (宀)", "Khẩu (口)"]},
     "節": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)", "Cấn (艮)", "Tiết (卩)"]},
     "築": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)", "Công (工)", "Mộc (木)"]},
     "簡": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)", "Môn (門)", "Nhật (日)"]},
-    "籍": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)", "Thảo (艹)", "Nhật (日)"]},
+    "籍": {"primaryRadical": "Trúc (竹/⺮)", "radicals": ["Trúc (竹/⺮)", "Thảo (艹)", "Nhật (日)", "Lỗi (耒)"]},
     "粉": {"primaryRadical": "Mễ (米)", "radicals": ["Mễ (米)", "Bát (八)", "Đao (刀)"]},
     "精": {"primaryRadical": "Mễ (米)", "radicals": ["Mễ (米)", "Thanh (青)"]},
     "糖": {"primaryRadical": "Mễ (米)", "radicals": ["Mễ (米)", "Nghiễm (广)", "Kệ (彐)", "Khẩu (口)"]},
@@ -2554,7 +2984,7 @@ const KANJI_CHARACTER_TAGS = {
     "絶": {"primaryRadical": "Ty (糸)", "radicals": ["Ty (糸)", "Sắc (色)", "Đao (刀)"]},
     "続": {"primaryRadical": "Ty (糸)", "radicals": ["Ty (糸)", "Sĩ (士)", "Mịch (冖)", "Nhi / Nhân đi (儿)"]},
     "編": {"primaryRadical": "Ty (糸)", "radicals": ["Ty (糸)", "Hộ (戸)", "Quynh (冂)"]},
-    "緑": {"primaryRadical": "Ty (糸)", "radicals": ["Ty (糸)", "Kệ (彐)", "Thủy (水)"]},
+    "緑": {"primaryRadical": "Ty (糸)", "radicals": ["Ty (糸)", "Kệ (彐)", "Thủy (水)", "Đãi kịp (隶)"]},
     "線": {"primaryRadical": "Ty (糸)", "radicals": ["Ty (糸)", "Bạch (白)", "Thủy (水)"]},
     "締": {"primaryRadical": "Ty (糸)", "radicals": ["Ty (糸)", "Đầu (亠)", "Mịch (冖)", "Cân khăn (巾)"]},
     "績": {"primaryRadical": "Ty (糸)", "radicals": ["Ty (糸)", "Bối (貝)"]},
@@ -2568,7 +2998,7 @@ const KANJI_CHARACTER_TAGS = {
     "職": {"primaryRadical": "Nhĩ (耳)", "radicals": ["Nhĩ (耳)", "Âm (音)", "Qua (戈)"]},
     "肌": {"primaryRadical": "Nhục (肉/月)", "radicals": ["Nhục (肉/月)", "Kỷ ghế (几)"]},
     "育": {"primaryRadical": "Nhục (肉/月)", "radicals": ["Nhục (肉/月)", "Đầu (亠)", "Khư (厶)"]},
-    "背": {"primaryRadical": "Nhục (肉/月)", "radicals": ["Nhục (肉/月)", "Chủy (匕)"]},
+    "背": {"primaryRadical": "Nhục (肉/月)", "radicals": ["Nhục (肉/月)", "Chủy (匕)", "Tường (爿)"]},
     "胸": {"primaryRadical": "Nhục (肉/月)", "radicals": ["Nhục (肉/月)", "Bao (勹)", "Khảm (凵)"]},
     "脳": {"primaryRadical": "Nhục (肉/月)", "radicals": ["Nhục (肉/月)", "Xuyên (川)", "Khảm (凵)"]},
     "腹": {"primaryRadical": "Nhục (肉/月)", "radicals": ["Nhục (肉/月)", "Nhật (日)", "Truy (夂)"]},
@@ -2587,7 +3017,7 @@ const KANJI_CHARACTER_TAGS = {
     "衤": {"primaryRadical": "Y áo (衣/衤)", "radicals": ["Y áo (衣/衤)"]},
     "表": {"primaryRadical": "Y áo (衣/衤)", "radicals": ["Y áo (衣/衤)", "Thổ (土)"]},
     "袋": {"primaryRadical": "Y áo (衣/衤)", "radicals": ["Y áo (衣/衤)", "Nhân đứng (亻)", "Dặc (弋)"]},
-    "装": {"primaryRadical": "Y áo (衣/衤)", "radicals": ["Y áo (衣/衤)", "Sĩ (士)"]},
+    "装": {"primaryRadical": "Y áo (衣/衤)", "radicals": ["Y áo (衣/衤)", "Sĩ (士)", "Tường (爿)"]},
     "裏": {"primaryRadical": "Y áo (衣/衤)", "radicals": ["Y áo (衣/衤)", "Đầu (亠)", "Lý (里)"]},
     "被": {"primaryRadical": "Y áo (衣/衤)", "radicals": ["Y áo (衣/衤)", "Bì (皮)"]},
     "複": {"primaryRadical": "Y áo (衣/衤)", "radicals": ["Y áo (衣/衤)", "Nhật (日)", "Truy (夂)"]},
@@ -2659,7 +3089,7 @@ const KANJI_CHARACTER_TAGS = {
     "量": {"primaryRadical": "Lý (里)", "radicals": ["Lý (里)", "Nhật (日)"]},
     "鉄": {"primaryRadical": "Kim (金)", "radicals": ["Kim (金)", "Đại (大)"]},
     "鉛": {"primaryRadical": "Kim (金)", "radicals": ["Kim (金)", "Bát (八)", "Khẩu (口)"]},
-    "鍵": {"primaryRadical": "Kim (金)", "radicals": ["Kim (金)", "Dẫn (廴)", "Kệ (彐)"]},
+    "鍵": {"primaryRadical": "Kim (金)", "radicals": ["Kim (金)", "Dẫn (廴)", "Kệ (彐)", "Duật (聿)"]},
     "鏡": {"primaryRadical": "Kim (金)", "radicals": ["Kim (金)", "Âm (音)", "Lập (立)", "Nhi / Nhân đi (儿)"]},
     "関": {"primaryRadical": "Môn (門)", "radicals": ["Môn (門)", "Đại (大)"]},
     "阪": {"primaryRadical": "Phụ (阝 trái)", "radicals": ["Phụ (阝 trái)", "Hán (厂)", "Hựu (又)"]},
@@ -2674,7 +3104,7 @@ const KANJI_CHARACTER_TAGS = {
     "際": {"primaryRadical": "Phụ (阝 trái)", "radicals": ["Phụ (阝 trái)", "Tịch (夕)", "Hựu (又)", "Thị thần (示/礻)"]},
     "隣": {"primaryRadical": "Phụ (阝 trái)", "radicals": ["Phụ (阝 trái)", "Mễ (米)", "Suyễn (舛)"]},
     "集": {"primaryRadical": "Chuy (隹)", "radicals": ["Chuy (隹)", "Mộc (木)"]},
-    "離": {"primaryRadical": "Chuy (隹)", "radicals": ["Chuy (隹)", "Đầu (亠)", "Khảm (凵)", "Khư (厶)"]},
+    "離": {"primaryRadical": "Chuy (隹)", "radicals": ["Chuy (隹)", "Đầu (亠)", "Khảm (凵)", "Khư (厶)", "Nhựu (禸)"]},
     "震": {"primaryRadical": "Vũ mưa (雨)", "radicals": ["Vũ mưa (雨)", "Thần thìn (辰)"]},
     "面": {"primaryRadical": "Diện (面)", "radicals": ["Diện (面)"]},
     "革": {"primaryRadical": "Cách (革)", "radicals": ["Cách (革)", "Thảo (艹)", "Khẩu (口)", "Thập (十)"]},

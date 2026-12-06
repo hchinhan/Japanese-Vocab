@@ -354,6 +354,16 @@ function getSelectedHomeRadicalsVocabData() {
             level: homeRadicalLevelFilter,
             includeRadicalEntry: true
         });
+        if (items.length === 0 && typeof KANJI_RADICAL_BY_NAME !== 'undefined' && KANJI_RADICAL_BY_NAME[radName]) {
+            const rad = KANJI_RADICAL_BY_NAME[radName];
+            if (rad && rad.char && !seenChars.has(rad.char)) {
+                seenChars.add(rad.char);
+                const key = `${rad.hanViet} (${rad.meaning})`;
+                usedKeys.add(key);
+                vocabMap[key] = rad.char;
+            }
+            return;
+        }
         items.forEach(item => {
             if (seenChars.has(item.char)) return;
             seenChars.add(item.char);
@@ -1102,13 +1112,13 @@ const CHAPTERS_CONFIG = [
     ...KANJI_PARTS_CONFIG,
     {
         id: 'kanji_radicals_group',
-        partBadge: '178 BỘ THỦ ĐÔNG DU',
+        partBadge: '214 BỘ THỦ KHANG HI',
         label: 'Bộ Kanji',
         shortName: 'Bộ Kanji',
         title: 'Kanji Theo Bộ Thủ',
-        desc: '178 Bộ thủ Đông Du (Bộ chính & Bộ cấu thành • N5 & N4)',
+        desc: 'Đủ 214 Bộ thủ Khang Hi (+ biến thể Nhật • N5 & N4)',
         icon: '🧩',
-        tag: '178 Bộ thủ',
+        tag: '214 Bộ thủ',
         tagClass: 'tag-emerald',
         isSpecial: true,
         isKanjiRadicalGroup: true,

@@ -657,6 +657,9 @@ function renderNhkStoriesGrid(isLive) {
                     <div class="nhk-card-meta">${escapeDailyHtml(st.pubDate)}</div>
                     <h4 class="nhk-card-title">${escapeDailyHtml(st.title)}</h4>
                     <div class="nhk-card-teaser">${st.teaserHtml}</div>
+                    <div class="nhk-card-foot">
+                        <span class="nhk-read-cta">Đọc + Furigana <span class="nhk-read-arrow">➔</span></span>
+                    </div>
                 </div>
             </article>
         `;
@@ -769,9 +772,38 @@ window.addEventListener('keydown', (e) => {
 // 4. KHỞI TẠO & RENDER HTML CHO GÓC NHẬT HÔM NAY TRÊN TRANG CHỦ
 // ==========================================================================
 
+function getTodayDailyDateLabel() {
+    const d = new Date();
+    const weekdays = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    return `${weekdays[d.getDay()]} • ${dd}/${mm}`;
+}
+
 function renderHomeDailyHubHtml() {
+    const todayLabel = getTodayDailyDateLabel();
     return `
-        <section class="home-daily-hub" id="home-daily-hub">
+        <section class="home-daily-hub" id="home-daily-hub" aria-label="Góc Nhật Hôm Nay">
+            <!-- Header nổi bật biến toàn bộ khu vực này thành 1 Session riêng trên Trang chủ -->
+            <div class="hd-session-banner">
+                <div class="hd-sb-left">
+                    <div class="hd-sb-emblem" aria-hidden="true">今日</div>
+                    <div class="hd-sb-heading">
+                        <div class="hd-sb-meta-row">
+                            <span class="hd-sb-pill">Góc Hằng Ngày</span>
+                            <span class="hd-sb-date">${todayLabel}</span>
+                        </div>
+                        <h3 class="hd-sb-title">Góc Nhật Hôm Nay <span class="hd-sb-jp">今日の日本語</span></h3>
+                    </div>
+                </div>
+                <div class="hd-sb-right">
+                    <button type="button" class="hd-sb-drill-btn" onclick="startQuickRandomDrill(20)" title="Ôn nhanh 20 thẻ ngẫu nhiên">
+                        <span>⚡</span>
+                        <span>Ôn nhanh 20 từ</span>
+                    </button>
+                </div>
+            </div>
+
             <!-- Hàng 1: Câu nói mỗi ngày (trái) + Đố vui 1 chạm (phải) -->
             <div class="home-daily-grid">
                 <!-- Thẻ trái: Câu nói / Tục ngữ tiếng Nhật -->
@@ -805,7 +837,6 @@ function renderHomeDailyHubHtml() {
                                 <button type="button" class="hd-qtab" id="hd-quiz-tab-vocab" onclick="setHomeQuizMode('vocab')">Từ vựng</button>
                                 <button type="button" class="hd-qtab" id="hd-quiz-tab-listen" onclick="setHomeQuizMode('listen')">Nghe</button>
                             </div>
-                            <button type="button" class="hd-drill-pill" onclick="startQuickRandomDrill(20)" title="Ôn nhanh 20 thẻ ngẫu nhiên">⚡ 20 từ</button>
                         </div>
                     </div>
                     <div class="hd-quiz-body" id="hd-quiz-body"></div>

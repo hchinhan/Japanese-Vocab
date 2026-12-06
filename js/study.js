@@ -338,6 +338,7 @@ function startReview() {
     if (kanjiDictEl) kanjiDictEl.style.display = 'none';
     document.getElementById('menu').style.display = 'none';
     document.getElementById('flashcard').style.display = 'block';
+    if (typeof syncHomeBackdropState === 'function') syncHomeBackdropState();
 
     initRound();
 }
@@ -380,6 +381,7 @@ function startFlashcardSession(vocabMap, sessionTitle, restartFn = null, opts = 
     if (kanjiDictEl) kanjiDictEl.style.display = 'none';
     if (menuEl) menuEl.style.display = 'none';
     if (flashcardEl) flashcardEl.style.display = 'block';
+    if (typeof syncHomeBackdropState === 'function') syncHomeBackdropState();
 
     initRound();
 }
@@ -825,6 +827,7 @@ function returnToMenu(event) {
     if (flashcardEl) flashcardEl.style.display = 'none';
     if (kanjiDictEl) kanjiDictEl.style.display = 'none';
     if (menuEl) menuEl.style.display = 'block';
+    if (typeof syncHomeBackdropState === 'function') syncHomeBackdropState();
     if (typeof stopAudio === 'function') stopAudio();
 }
 
