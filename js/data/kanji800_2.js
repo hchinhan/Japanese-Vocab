@@ -1,5 +1,5 @@
 // File: js/data/kanji800_2.js
-// Kanji 800 - Trang 2: ĐÔNG DU HT800_2 (tất cả chữ & bộ thủ chưa có trong Đông Du HT400, tách hoàn toàn khỏi Kanji cũ)
+// Kanji 800 - Trang 2: ĐÔNG DU HT800_2 (助 ➔ 壁) — chỉ gồm chữ & bộ mới ngoài Part 1 (HT400 & Cơ bản), đúng thứ tự tài liệu
 
 const vocabKanji800Trang2 = {
     "TRỢ (Hỗ trợ)": "助",
@@ -11,8 +11,8 @@ const vocabKanji800Trang2 = {
     "BAO (Bao bọc)": "包",
     "BỘ HỆ": "匚",
     "THẤT (Đơn vị đếm con vật)": "匹",
-    "ẤN (In ấn)": "印",
     "BỘ TIẾT": "卩",
+    "ẤN (In ấn)": "印",
     "NGUY (Nguy hiểm)": "危",
     "NOÃN (Trứng)": "卵",
     "BỘ HÁN": "厂",
@@ -20,10 +20,8 @@ const vocabKanji800Trang2 = {
     "NGUYÊN (Nguyên nhân)": "原",
     "BỘ KHƯ": "厶",
     "THAM (Tham gia)": "参",
-    "PHẢN (Phản đối)": "反",
     "DỰ (Dự định)": "予",
     "TỊNH (Xếp hàng)": "並",
-    "KHẢ (Khả năng)": "可",
     "SỬ (Lịch sử)": "史",
     "TRIỆU (Mời, vẫy)": "召",
     "HƯỚNG (Phương hướng)": "向",

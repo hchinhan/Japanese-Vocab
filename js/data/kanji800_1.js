@@ -1,5 +1,5 @@
 // File: js/data/kanji800_1.js
-// Kanji 800 - Trang 1: ĐÔNG DU HT800_1 (tất cả chữ & bộ thủ chưa có trong Đông Du HT400, tách hoàn toàn khỏi Kanji cũ)
+// Kanji 800 - Trang 1: ĐÔNG DU HT800_1 (久 ➔ 加) — chỉ gồm chữ & bộ mới ngoài Part 1 (HT400 & Cơ bản), đúng thứ tự tài liệu
 
 const vocabKanji800Trang1 = {
     "CỬU (Vĩnh cửu)": "久",
@@ -10,7 +10,7 @@ const vocabKanji800Trang1 = {
     "LỆNH (Mệnh lệnh)": "令",
     "KIỆN (Sự kiện)": "件",
     "TRỌNG (Bạn bè)": "仲",
-    "VỊ (Vị trí)": "位", 
+    "VỊ (Vị trí)": "位",
     "TỰ (Giống nhau)": "似",
     "TỨ (Thăm hỏi)": "伺",
     "CUNG (Cung cấp)": "供",

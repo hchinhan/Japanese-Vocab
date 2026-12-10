@@ -503,16 +503,18 @@ function showQuestion() {
         if (listenPromptEl) listenPromptEl.style.display = 'none';
         if (frontSpeak) frontSpeak.style.display = 'none';
     } else if (currentMode === 'jp_to_vn') {
-        // Từ gốc tiếng Nhật ở mặt trước
+        // Từ gốc tiếng Nhật ở mặt trước (nếu có chữ Kanji thì ẩn phiên âm Hiragana ở mặt trước, chỉ hiện khi lật thẻ)
         wordVnEl.textContent = card.term;
         wordVnEl.className = 'sc-fc-word is-japanese';
         wordVnEl.style.display = 'block';
 
+        const hasKanjiInTerm = /[\u4e00-\u9faf\u3400-\u4dbf]/.test(card.term || '');
         if (frontReadingEl) {
-            if (card.reading) {
+            if (card.reading && !hasKanjiInTerm) {
                 frontReadingEl.textContent = card.reading;
                 frontReadingEl.style.display = 'block';
             } else {
+                frontReadingEl.textContent = '';
                 frontReadingEl.style.display = 'none';
             }
         }
@@ -905,7 +907,8 @@ function renderLegacyFlashcardQuestion(card) {
         if (wordVnEl) { wordVnEl.innerText = card.meaning; wordVnEl.style.display = 'flex'; }
         if (listenPromptEl) listenPromptEl.style.display = 'none';
     } else if (currentMode === 'jp_to_vn') {
-        if (wordVnEl) { wordVnEl.innerText = card.jpFull; wordVnEl.style.display = 'flex'; }
+        const hasKanjiInTerm = /[\u4e00-\u9faf\u3400-\u4dbf]/.test(card.term || '');
+        if (wordVnEl) { wordVnEl.innerText = hasKanjiInTerm ? card.term : card.jpFull; wordVnEl.style.display = 'flex'; }
         if (listenPromptEl) listenPromptEl.style.display = 'none';
     } else {
         if (wordVnEl) wordVnEl.style.display = 'none';

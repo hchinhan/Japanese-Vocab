@@ -16,7 +16,7 @@ let isDictFlashcardQuizHidden = false;
 
 // Trạng thái bộ lọc Từ điển & Tìm kiếm
 let currentDictCategory = 'vocab';        // 'vocab' | 'grammar' | 'kanji' | 'all'
-let currentDictOrderMode = 'vn_az';       // 'vn_az' | 'jp_50' | 'hv_az' | 'chapter'
+let currentDictOrderMode = 'chapter';     // 'chapter' | 'vn_az' | 'jp_50' | 'hv_az'
 let currentDictLetter = 'all';            // 'all' | 'A'..'Y' | 'あ'..'わ'
 let currentDictSubKana = 'all';           // 'all' | 'か'..'こ'...
 let searchPrecisionMode = 'exact';        // 'exact' | 'broad'
@@ -1347,7 +1347,7 @@ function populateVocabChapterFilterOptions() {
         } else if (chapter.isKanjiLessonGroup) {
             const totalLessonWords = typeof KANJI_LESSONS_CONFIG !== 'undefined'
                 ? KANJI_LESSONS_CONFIG.reduce((acc, l) => acc + l.count, 0)
-                : 612;
+                : 702;
             const totalLessonCount = typeof KANJI_LESSONS_CONFIG !== 'undefined'
                 ? KANJI_LESSONS_CONFIG.length
                 : 18;
@@ -1621,7 +1621,9 @@ function ensureVocabSearchModalMounted() {
                     </div>
                 </div>
                 <div class="vocab-popup-header-actions">
-                    <button type="button" class="mini-pill-btn dict-fs-btn" id="dict-fullscreen-btn" onclick="toggleDictionaryFullscreen()" title="Phóng to / Thu gọn cửa sổ">⛶ Mở rộng</button>
+                    <button type="button" class="dict-fs-btn" id="dict-fullscreen-btn" onclick="toggleDictionaryFullscreen()" title="Mở rộng toàn màn hình" aria-label="Mở rộng toàn màn hình">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                    </button>
                     <button type="button" class="modal-close-btn" onclick="closeVocabSummaryModal()" title="Đóng (Esc)">✕</button>
                 </div>
             </div>
@@ -1660,10 +1662,10 @@ function ensureVocabSearchModalMounted() {
                     </div>
 
                     <div class="dict-order-tabs">
-                        <button type="button" class="dict-order-tab active" id="dict-mode-btn-vn_az" onclick="setDictionaryOrderMode('vn_az')">🔤 Việt</button>
+                        <button type="button" class="dict-order-tab active" id="dict-mode-btn-chapter" onclick="setDictionaryOrderMode('chapter')">📚 Bài</button>
+                        <button type="button" class="dict-order-tab" id="dict-mode-btn-vn_az" onclick="setDictionaryOrderMode('vn_az')">🔤 Việt</button>
                         <button type="button" class="dict-order-tab" id="dict-mode-btn-jp_50" onclick="setDictionaryOrderMode('jp_50')">🇯🇵 50 Âm</button>
                         <button type="button" class="dict-order-tab" id="dict-mode-btn-hv_az" onclick="setDictionaryOrderMode('hv_az')">🈴 Hán-Việt</button>
-                        <button type="button" class="dict-order-tab" id="dict-mode-btn-chapter" onclick="setDictionaryOrderMode('chapter')">📚 Bài</button>
                     </div>
 
                     <div class="dict-chapter-select-wrap">
@@ -1675,14 +1677,9 @@ function ensureVocabSearchModalMounted() {
                 <div class="dict-alphabet-bar" id="dict-alphabet-bar"></div>
                 <div class="dict-subkana-bar" id="dict-subkana-bar" style="display: none;"></div>
 
-                <!-- Hàng 4: Thống kê kết quả & Thao tác -->
+                <!-- Hàng 4: Thống kê kết quả -->
                 <div class="dict-actions-strip">
                     <span id="vocab-count-info" class="count-badge-text">Đang tải dữ liệu...</span>
-                    <div class="toolbar-actions">
-                        <button type="button" class="btn-md-export" onclick="studyCurrentFilteredVocab()" title="Mở Flashcard ôn riêng danh sách đang lọc">🚀 Ôn danh sách này</button>
-                        <button type="button" class="btn-md-export" onclick="exportVocabToMarkdown()">📥 Xuất .MD</button>
-                        <button type="button" class="btn-md-copy" onclick="copyVocabMarkdown()">📋 Copy MD</button>
-                    </div>
                 </div>
             </div>
 
@@ -1762,7 +1759,7 @@ function handleVocabSearchKeydown(event) {
 
 function resetVocabDictionaryFilters(keepQuery = true) {
     currentDictCategory = 'all';
-    currentDictOrderMode = 'vn_az';
+    currentDictOrderMode = 'chapter';
     currentDictLetter = 'all';
     currentDictSubKana = 'all';
     searchPrecisionMode = 'broad';
@@ -1770,8 +1767,8 @@ function resetVocabDictionaryFilters(keepQuery = true) {
     ['vocab', 'grammar', 'kanji', 'all'].forEach(c => {
         document.getElementById(`dict-cat-btn-${c}`)?.classList.toggle('active', c === 'all');
     });
-    ['vn_az', 'jp_50', 'hv_az', 'chapter'].forEach(m => {
-        document.getElementById(`dict-mode-btn-${m}`)?.classList.toggle('active', m === 'vn_az');
+    ['chapter', 'vn_az', 'jp_50', 'hv_az'].forEach(m => {
+        document.getElementById(`dict-mode-btn-${m}`)?.classList.toggle('active', m === 'chapter');
     });
     document.getElementById('search-mode-exact')?.classList.remove('active');
     document.getElementById('search-mode-broad')?.classList.add('active');
@@ -1829,9 +1826,9 @@ function openVocabSummaryModal(arg = null) {
         currentDictLetter = 'all';
         currentDictSubKana = 'all';
         if (currentDictOrderMode === 'hv_az' || currentDictOrderMode === 'jp_50') {
-            currentDictOrderMode = 'vn_az';
-            ['vn_az', 'jp_50', 'hv_az', 'chapter'].forEach(m => {
-                document.getElementById(`dict-mode-btn-${m}`)?.classList.toggle('active', m === 'vn_az');
+            currentDictOrderMode = 'chapter';
+            ['chapter', 'vn_az', 'jp_50', 'hv_az'].forEach(m => {
+                document.getElementById(`dict-mode-btn-${m}`)?.classList.toggle('active', m === 'chapter');
             });
         }
         if (chapterFilter) chapterFilter.value = 'all';
@@ -1873,7 +1870,12 @@ function syncDictionaryFullscreenUI() {
     if (modal) modal.classList.toggle('is-fullscreen', isDictionaryFullscreen);
     if (card) card.classList.toggle('is-fullscreen', isDictionaryFullscreen);
     if (fsBtn) {
-        fsBtn.innerHTML = isDictionaryFullscreen ? '🗗 Thu gọn' : '⛶ Mở rộng';
+        fsBtn.innerHTML = isDictionaryFullscreen
+            ? '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+        const label = isDictionaryFullscreen ? 'Thu gọn cửa sổ' : 'Mở rộng toàn màn hình';
+        fsBtn.title = label;
+        fsBtn.setAttribute('aria-label', label);
     }
 }
 
@@ -2035,7 +2037,7 @@ function collectBaseCandidates(selectedChapter, categoryOverride = null) {
         return allCounterList.slice();
     }
 
-    // Nếu người dùng chủ động lọc 1 trang Kanji cụ thể (kanji0..kanji9 / kanji800_1..10) -> lấy cả chữ Kanji của trang đó
+    // Nếu người dùng chủ động lọc 1 trang Kanji cụ thể (kanji0..kanji9 / kanji800_1..9) -> lấy cả chữ Kanji của trang đó
     const isKanjiPageSelected = selectedChapter === 'kanji' || selectedChapter === 'kanji800' || /^kanji\d|^kanji800_/.test(selectedChapter);
 
     return allVocabList.filter(item => {

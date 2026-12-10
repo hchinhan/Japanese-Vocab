@@ -21,7 +21,7 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT_DIR, "js", "data")
 NETWORK_JS = os.path.join(DATA_DIR, "kanji_network.js")
 
-RADICAL_FORM_ONLY = set("亻氵扌忄刂灬⺮艹衤礻犭牜飠辶⻌阝𠆢疒罒耂癶廴彡彳广宀冖冂勹匚匸厂厶卩")
+RADICAL_FORM_ONLY = set("亻氵扌忄刂灬⺮艹衤礻犭牜飠辶⻌阝𠆢疒罒耂癶廴彡彳广宀冖冂勹匚匸厂厶卩⺷覀廾弋殳毋")
 ONE_STROKE_CHARS = set("一丨丶丿乙亅")
 
 
@@ -62,9 +62,9 @@ class TestKanjiNetworkQuality(unittest.TestCase):
     # 1. MUST-CONTAIN: Thành phần cấu tạo chính xác
     def test_component_containment_accuracy(self):
         must_contain = {
-            "力": {"勉", "動", "働", "男", "加", "助", "功", "務", "努", "勤", "勝", "勢", "別", "賀"},
-            "寺": {"待", "持", "時", "特", "等"},
-            "青": {"晴", "清", "静", "情", "精"},
+            "力": {"勉", "動", "働", "男", "加", "助", "功", "務", "努", "勤", "勝", "勢", "別"},
+            "寺": {"待", "持", "時", "特"},
+            "青": {"晴", "静", "情"},
             "木": {"林", "森", "休", "本", "体", "校", "村"},
             "水": {"海", "池", "泳", "洗", "漢"},
             "日": {"明", "早", "時", "春", "暗", "曜"},
@@ -157,6 +157,38 @@ class TestKanjiNetworkQuality(unittest.TestCase):
         kx_set = {r["kangxi"] for r in rads if isinstance(r.get("kangxi"), int)}
         missing = [k for k in range(1, 215) if k not in kx_set]
         self.assertEqual(missing, [], f"Thiếu các bộ Khang Hi: {missing}")
+
+    # 6. HT800 INTEGRITY: 9 trang đúng tài liệu, 408 mục mới, không trùng Part 1, khớp 100% tag bộ thủ
+    def test_ht800_pages_and_radical_tags_integrity(self):
+        expected_counts = {1: 38, 2: 46, 3: 46, 4: 51, 5: 45, 6: 47, 7: 57, 8: 59, 9: 19}
+        self.assertFalse(os.path.exists(os.path.join(DATA_DIR, "kanji800_10.js")), "Không được tồn tại kanji800_10.js")
+
+        n5_chars = set()
+        for i in range(10):
+            with open(os.path.join(DATA_DIR, f"kanji{i}.js"), encoding="utf-8") as f:
+                txt = f.read()
+            for _, ch in re.findall(r'"([^"]+)"\s*:\s*"([^"]+)"', txt):
+                n5_chars.add(ch)
+
+        n4_chars = set()
+        for p, exp_cnt in expected_counts.items():
+            with open(os.path.join(DATA_DIR, f"kanji800_{p}.js"), encoding="utf-8") as f:
+                txt = f.read()
+            pairs = re.findall(r'"([^"]+)"\s*:\s*"([^"]+)"', txt)
+            self.assertEqual(len(pairs), exp_cnt, f"kanji800_{p}.js sai số lượng")
+            for _, ch in pairs:
+                self.assertNotIn(ch, n5_chars, f"kanji800_{p}.js bị trùng chữ Part 1: {ch}")
+                self.assertNotIn(ch, n4_chars, f"kanji800_{p}.js bị trùng chữ trong HT800: {ch}")
+                n4_chars.add(ch)
+
+        self.assertEqual(len(n4_chars), 408)
+        self.assertNotIn("嫌", n4_chars, "Không được chứa chữ bịa '嫌' (HIỀM)")
+
+        with open(os.path.join(DATA_DIR, "kanji_radicals.js"), encoding="utf-8") as f:
+            rad_txt = f.read()
+        tags = json.loads(re.search(r"const KANJI_CHARACTER_TAGS\s*=\s*(\{[\s\S]*?\n\});", rad_txt).group(1))
+        real_all = n5_chars | n4_chars
+        self.assertEqual(set(tags.keys()), real_all, "KANJI_CHARACTER_TAGS phải khớp đúng 100% kho N5+N4 thật, không dư không thiếu")
 
 
 if __name__ == "__main__":

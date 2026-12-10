@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Klee+One:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/style.css?v=20261120">
+    <link rel="stylesheet" href="css/style.css?v=20261210s">
     <link rel="stylesheet" href="css/kanji.css?v=20261120">
 
     <!-- Vocabulary & Kanji Data Files (Full Dictionary + Kanji N5/N4 + Radical Tags) -->
@@ -40,6 +40,9 @@
     <script src="js/data/chuong24.js?v=20261023"></script>
     <script src="js/data/chuong25.js?v=20261113"></script>
     <script src="js/data/chuong26.js?v=20261113"></script>
+    <script src="js/data/chuong27.js?v=20261210"></script>
+    <script src="js/data/chuong28.js?v=20261210"></script>
+    <script src="js/data/chuong29.js?v=20261210"></script>
     <script src="js/data/dem.js?v=20260903"></script>
     <script src="js/data/kanji0.js?v=20260903"></script>
     <script src="js/data/kanji1.js?v=20260903"></script>
@@ -51,21 +54,21 @@
     <script src="js/data/kanji7.js?v=20260903"></script>
     <script src="js/data/kanji8.js?v=20260903"></script>
     <script src="js/data/kanji9.js?v=20260923"></script>
-    <script src="js/data/kanji800_1.js?v=20261113b"></script>
-    <script src="js/data/kanji800_2.js?v=20261113b"></script>
-    <script src="js/data/kanji800_3.js?v=20261118"></script>
-    <script src="js/data/kanji800_4.js?v=20261118"></script>
-    <script src="js/data/kanji800_5.js?v=20261118"></script>
-    <script src="js/data/kanji800_6.js?v=20261118"></script>
-    <script src="js/data/kanji800_7.js?v=20261118"></script>
-    <script src="js/data/kanji800_8.js?v=20261118"></script>
-    <script src="js/data/kanji800_9.js?v=20261118"></script>
-    <script src="js/data/kanji800_10.js?v=20261118"></script>
-    <script src="js/data/kanji_lessons.js?v=20261121"></script>
+    <script src="js/data/kanji800_1.js?v=20261210"></script>
+    <script src="js/data/kanji800_2.js?v=20261210"></script>
+    <script src="js/data/kanji800_3.js?v=20261210"></script>
+    <script src="js/data/kanji800_4.js?v=20261210"></script>
+    <script src="js/data/kanji800_5.js?v=20261210"></script>
+    <script src="js/data/kanji800_6.js?v=20261210"></script>
+    <script src="js/data/kanji800_7.js?v=20261210"></script>
+    <script src="js/data/kanji800_8.js?v=20261210"></script>
+    <script src="js/data/kanji800_9.js?v=20261210"></script>
+    <script src="js/data/kanji_lessons.js?v=20261210"></script>
     <script src="js/data/kata.js?v=20261113"></script>
     <script src="js/data/tha_dong_tu.js?v=20261116"></script>
-    <script src="js/data/chapters.js?v=20261121"></script>
-    <script src="js/data/kanji_radicals.js?v=20261118"></script>
+    <script src="js/data/chapters.js?v=20261210b"></script>
+    <script src="js/data/kanji_network.js?v=20261210"></script>
+    <script src="js/data/kanji_radicals.js?v=20261210"></script>
 </head>
 <body>
 
@@ -152,15 +155,15 @@
         <div class="kanji-tabs-bar" id="kanji-tabs">
             <button type="button" class="kanji-tab-btn active" id="tab-btn-pages" onclick="switchKanjiTab('pages')">
                 <span>📘 Kanji Theo Trang</span>
-                <span class="kanji-tab-count" id="tab-count-pages">20 trang</span>
+                <span class="kanji-tab-count" id="tab-count-pages">19 trang</span>
             </button>
             <button type="button" class="kanji-tab-btn" id="tab-btn-radicals" onclick="switchKanjiTab('radicals')">
                 <span>🧩 Theo Bộ Chữ</span>
-                <span class="kanji-tab-count" id="tab-count-radicals">178 bộ</span>
+                <span class="kanji-tab-count" id="tab-count-radicals">221 bộ</span>
             </button>
             <button type="button" class="kanji-tab-btn" id="tab-btn-lessons" onclick="switchKanjiTab('lessons')">
                 <span>📗 Từ Vựng Kanji Theo Bài</span>
-                <span class="kanji-tab-count" id="tab-count-lessons">18 bài</span>
+                <span class="kanji-tab-count" id="tab-count-lessons">21 bài</span>
             </button>
             <button type="button" class="kanji-tab-btn" id="tab-btn-explorer" onclick="switchKanjiTab('explorer')">
                 <span>📖 Tra Cứu &amp; Phân Loại</span>
@@ -196,32 +199,32 @@
                         <div class="kph-icon kph-icon-n4">🈯</div>
                         <div>
                             <h3 class="kph-title">Session 2 • N4 — Đông Du HT800 Mở Rộng (Bấm để đóng/mở)</h3>
-                            <p class="kph-sub" id="n4-pages-status">10 trang (Trang 1 ➔ 10) • 477 mục mới ngoài HT400</p>
+                            <p class="kph-sub" id="n4-pages-status">9 trang (Trang 1 ➔ 9) • 408 mục mới ngoài HT400</p>
                         </div>
                     </div>
                     <div class="kph-actions" onclick="event.stopPropagation()">
                         <button type="button" class="mini-btn btn-mint" onclick="selectAllPartPages('kanji800', true)">✓ Chọn tất cả N4</button>
                         <button type="button" class="mini-btn btn-ghost" onclick="selectAllPartPages('kanji800', false)">✕ Bỏ chọn</button>
-                        <button type="button" class="mini-btn btn-ghost" id="studio-part-toggle-n4" onclick="toggleStudioPartAccordion('n4', event)">▾ Mở 10 trang N4</button>
+                        <button type="button" class="mini-btn btn-ghost" id="studio-part-toggle-n4" onclick="toggleStudioPartAccordion('n4', event)">▾ Mở 9 trang N4</button>
                     </div>
                 </div>
                 <div class="kanji-pages-grid" id="kanji-n4-pages-grid" style="display: none;"></div>
             </div>
         </div>
 
-        <!-- TAB 3 (MỚI): Từ Vựng Kanji Theo Bài (18 Bài • 612 Từ) -->
+        <!-- TAB 3 (MỚI): Từ Vựng Kanji Theo Bài (21 Bài • 702 Từ) -->
         <div id="tab-panel-lessons" style="display: none;">
             <div class="kanji-part-panel">
                 <div class="kanji-part-header">
                     <div class="kph-title-group">
                         <div class="kph-icon">📗</div>
                         <div>
-                            <h3 class="kph-title">Từ Vựng Kanji Theo Bài (Đông Du Bài 1 ➔ Bài 26)</h3>
-                            <p class="kph-sub" id="studio-lessons-status">18 bài chuyên đề • 612 từ vựng Hán tự</p>
+                            <h3 class="kph-title">Từ Vựng Kanji Theo Bài (Đông Du Bài 1 ➔ Bài 29)</h3>
+                            <p class="kph-sub" id="studio-lessons-status">21 bài chuyên đề • 702 từ vựng Hán tự</p>
                         </div>
                     </div>
                     <div class="kph-actions">
-                        <button type="button" class="mini-btn btn-mint" onclick="selectAllStudioKanjiLessons(true)">✓ Chọn cả 18 bài</button>
+                        <button type="button" class="mini-btn btn-mint" onclick="selectAllStudioKanjiLessons(true)">✓ Chọn cả 21 bài</button>
                         <button type="button" class="mini-btn btn-ghost" onclick="selectAllStudioKanjiLessons(false)">✕ Bỏ chọn</button>
                     </div>
                 </div>
@@ -312,9 +315,9 @@
                     </select>
 
                     <select class="explorer-select" id="explorer-sort-filter" onchange="handleExplorerFilterChange()">
+                        <option value="page" selected>📄 Theo Thứ Tự Trang</option>
                         <option value="hv_az">🈴 Từ điển Hán-Việt (A ➔ Y)</option>
                         <option value="vn_az">🔤 Từ điển Nghĩa Việt (A ➔ Y)</option>
-                        <option value="page">📄 Theo Thứ Tự Trang</option>
                     </select>
                 </div>
 
@@ -428,9 +431,9 @@
 
 <!-- Application Core Scripts -->
 <script src="js/audio.js?v=20260908"></script>
-<script src="js/study.js?v=20261120"></script>
-<script src="js/summary.js?v=20261121"></script>
-<script src="js/kanji-page.js?v=20261120"></script>
+<script src="js/study.js?v=20261210b"></script>
+<script src="js/summary.js?v=20261210e"></script>
+<script src="js/kanji-page.js?v=20261210"></script>
 
 </body>
 </html>

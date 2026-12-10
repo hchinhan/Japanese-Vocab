@@ -48,7 +48,7 @@ IDC_CHARS = set("⿰⿱⿲⿳⿴⿵⿶⿷⿸⿹⿺⿻")
 ONE_STROKE_CHARS = set("一丨丶丿乙亅ノ｜丶乙")
 
 # Ký tự chỉ là dạng biến thể bộ thủ (không phải chữ Hán độc lập để gợi ý "dễ nhầm")
-RADICAL_FORM_ONLY = set("亻氵扌忄刂灬⺮艹衤礻犭牜飠辶⻌阝𠆢疒罒耂癶廴彡彳广宀冖冂勹匚匸厂厶卩")
+RADICAL_FORM_ONLY = set("亻氵扌忄刂灬⺮艹衤礻犭牜飠辶⻌阝𠆢疒罒耂癶廴彡彳广宀冖冂勹匚匸厂厶卩⺷覀廾弋殳毋")
 
 # Ánh xạ biến thể bộ thủ <-> chữ Hán gốc (dùng để tìm "Chữ chứa thành phần")
 VARIANT_FAMILIES = [
@@ -69,6 +69,9 @@ VARIANT_FAMILIES = [
     {"肉", "月"},
     {"老", "耂"},
     {"网", "罒"},
+    {"羊", "⺷"},
+    {"西", "覀"},
+    {"毋", "母"},
     {"齊", "斉"},
     {"龍", "竜"},
     {"龜", "亀"},

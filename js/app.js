@@ -83,9 +83,9 @@ function getAppDatasetStats() {
     const n4Pages = KANJI_PARTS_CONFIG[1].pagesConfig;
     const n5Chars = n5Pages.reduce((s, p) => s + p.count, 0);
     const n4Chars = n4Pages.reduce((s, p) => s + p.count, 0);
-    const kanjiLessonsCount = typeof KANJI_LESSONS_CONFIG !== 'undefined' ? KANJI_LESSONS_CONFIG.length : 18;
+    const kanjiLessonsCount = typeof KANJI_LESSONS_CONFIG !== 'undefined' ? KANJI_LESSONS_CONFIG.length : 21;
     const kanjiLessonWords = typeof KANJI_LESSONS_CONFIG !== 'undefined'
-        ? KANJI_LESSONS_CONFIG.reduce((s, l) => s + l.count, 0) : 612;
+        ? KANJI_LESSONS_CONFIG.reduce((s, l) => s + l.count, 0) : 702;
     const totalRadicals = typeof KANJI_RADICALS_CONFIG !== 'undefined' ? KANJI_RADICALS_CONFIG.length : 214;
     const distinctKangxiRadicals = typeof KANJI_RADICALS_CONFIG !== 'undefined'
         ? new Set(KANJI_RADICALS_CONFIG.map(r => r.kangxi)).size : 214;
@@ -158,7 +158,111 @@ function navigateToPage(pageId, opts = {}) {
     }
 
     applyCurrentPageView();
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.app-header')) {
+        document.activeElement.blur();
+    }
     window.scrollTo({ top: 0, behavior: 'instant' });
+    resetSmartHeaderVisibility();
+}
+
+let smartHeaderLastY = 0;
+let smartHeaderHoverRevealed = false;
+let smartHeaderHideTimer = null;
+
+function clearSmartHeaderHideTimer() {
+    if (smartHeaderHideTimer) {
+        clearTimeout(smartHeaderHideTimer);
+        smartHeaderHideTimer = null;
+    }
+}
+
+function resetSmartHeaderVisibility() {
+    clearSmartHeaderHideTimer();
+    smartHeaderLastY = 0;
+    smartHeaderHoverRevealed = false;
+    const header = document.querySelector('.app-header');
+    if (header) {
+        header.classList.remove('header-hidden', 'is-scrolled');
+    }
+}
+
+function initSmartAutoHideHeader() {
+    const header = document.querySelector('.app-header');
+    if (!header) return;
+    smartHeaderLastY = Math.max(0, window.scrollY || 0);
+
+    const isAutoHideActive = () => {
+        const dictModal = document.getElementById('vocab-summary-modal');
+        return !dictModal || dictModal.style.display === 'none';
+    };
+
+    const handleScroll = () => {
+        const currY = Math.max(0, window.scrollY || 0);
+        header.classList.toggle('is-scrolled', currY > 12);
+
+        if (!isAutoHideActive()) {
+            clearSmartHeaderHideTimer();
+            smartHeaderHoverRevealed = false;
+            header.classList.remove('header-hidden');
+            smartHeaderLastY = currY;
+            return;
+        }
+
+        if (currY <= 12) {
+            clearSmartHeaderHideTimer();
+            smartHeaderHoverRevealed = false;
+            header.classList.remove('header-hidden');
+            smartHeaderLastY = currY;
+            return;
+        }
+
+        const delta = currY - smartHeaderLastY;
+        if (Math.abs(delta) < 3) return;
+
+        if (delta > 0 && currY > 18) {
+            if (!header.matches(':hover')) {
+                clearSmartHeaderHideTimer();
+                smartHeaderHoverRevealed = false;
+                header.classList.add('header-hidden');
+            }
+        } else if (delta < 0) {
+            clearSmartHeaderHideTimer();
+            smartHeaderHoverRevealed = false;
+            header.classList.remove('header-hidden');
+        }
+        smartHeaderLastY = currY;
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    // Đưa chuột lại gần mép trên màn hình -> tự thụt ra lại (áp dụng cho mọi trang)
+    document.addEventListener('mousemove', (e) => {
+        if (!isAutoHideActive()) return;
+        const currY = Math.max(0, window.scrollY || 0);
+        if (currY <= 12) return;
+
+        if (e.clientY <= 26) {
+            clearSmartHeaderHideTimer();
+            if (header.classList.contains('header-hidden')) {
+                smartHeaderHoverRevealed = true;
+                header.classList.remove('header-hidden');
+            }
+        } else if (smartHeaderHoverRevealed && e.clientY > (header.offsetHeight || 62) + 28) {
+            if (!header.matches(':hover') && !smartHeaderHideTimer) {
+                smartHeaderHideTimer = setTimeout(() => {
+                    smartHeaderHideTimer = null;
+                    if (isAutoHideActive() && smartHeaderHoverRevealed && window.scrollY > 18 && !header.matches(':hover')) {
+                        smartHeaderHoverRevealed = false;
+                        header.classList.add('header-hidden');
+                    }
+                }, 180);
+            }
+        }
+    }, { passive: true });
+
+    header.addEventListener('mouseenter', () => {
+        clearSmartHeaderHideTimer();
+    });
 }
 
 function syncHomeBackdropState() {
@@ -166,6 +270,12 @@ function syncHomeBackdropState() {
     const menuVisible = !menuEl || menuEl.style.display !== 'none';
     const isHomeActive = (currentPage === 'home') && menuVisible;
     document.body.classList.toggle('is-home-page', isHomeActive);
+    document.body.classList.toggle('is-session-page', !isHomeActive && menuVisible);
+    if ((window.scrollY || 0) <= 20) {
+        clearSmartHeaderHideTimer();
+        smartHeaderHoverRevealed = false;
+        document.querySelector('.app-header')?.classList.remove('header-hidden');
+    }
 }
 
 function applyCurrentPageView() {
@@ -185,6 +295,10 @@ function applyCurrentPageView() {
         }
     });
 
+    document.querySelectorAll('.header-nav-link[data-nav-page]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-nav-page') === currentPage);
+    });
+
     if (currentPage === 'vocab') {
         applyVocabCategoryView();
     } else if (currentPage === 'kanji') {
@@ -192,6 +306,7 @@ function applyCurrentPageView() {
     }
 
     syncHomeBackdropState();
+    closeKanjiDockPopover();
     syncActiveModeToRadios();
     updateSelectedCount();
 }
@@ -201,11 +316,21 @@ function handleHeaderSelectedClick() {
     if (countNum > 0) startReview();
 }
 
+function handleHeaderCtaClick() {
+    const countNum = parseInt(document.getElementById('count-num')?.textContent || '0', 10);
+    if (countNum > 0) {
+        startReview();
+    } else {
+        startQuickRandomDrill(20);
+    }
+}
+
 // ==========================================================================
 // 3. CHẾ ĐỘ HỌC GỌN GÀNG (NGAY TRÊN ĐẦU MỖI TRANG, KHÔNG NOTE RƯỜM RÀ)
 // ==========================================================================
 
 let selectedKanjiFlashcardDir = 'kanji_to_all';
+let selectedVocabFlashcardDir = 'jp_to_vn';
 let isKanjiDockPopoverOpen = false;
 
 const KANJI_DIR_SHORT_LABELS = {
@@ -214,26 +339,49 @@ const KANJI_DIR_SHORT_LABELS = {
     vn_to_kanji: 'Việt➔Kanji'
 };
 
+const VOCAB_DIR_SHORT_LABELS = {
+    jp_to_vn: 'Nhật➔Việt',
+    flashcard: 'Việt➔Nhật',
+    listening: 'Nghe'
+};
+
 function closeKanjiDockPopover() {
     isKanjiDockPopoverOpen = false;
-    const pop = document.getElementById('dock-kanji-dir-popover');
-    if (pop) pop.style.display = 'none';
-    document.getElementById('dock-kmode-flashcard')?.classList.remove('popover-open');
+    document.querySelectorAll('.top-mode-popover').forEach(pop => {
+        pop.style.display = 'none';
+    });
+    document.querySelectorAll('.top-kmode-flashcard').forEach(btn => {
+        btn.classList.remove('popover-open');
+    });
 }
 
-function toggleKanjiDockPopover(event) {
+function toggleKanjiDockPopover(event, pageId = null) {
     if (event) event.stopPropagation();
-    const wasDict = (selectedKanjiMode === 'kanji_dict');
+    const targetPage = pageId || currentPage;
+    const isKanjiPage = (targetPage === 'kanji');
+    const wasDict = isKanjiPage
+        ? (selectedKanjiMode === 'kanji_dict')
+        : (selectedVocabMode === 'kanji_dict');
+
     if (wasDict) {
-        // Bấm lần đầu từ Từ điển -> chuyển ngay sang Flashcard & mở popover chọn chiều
-        setStudyMode(selectedKanjiFlashcardDir || 'kanji_to_all', 'kanji');
+        if (isKanjiPage) {
+            setStudyMode(selectedKanjiFlashcardDir || 'kanji_to_all', 'kanji');
+        } else {
+            setStudyMode(selectedVocabFlashcardDir || 'jp_to_vn', 'vocab');
+        }
         isKanjiDockPopoverOpen = true;
     } else {
         isKanjiDockPopoverOpen = !isKanjiDockPopoverOpen;
     }
-    const pop = document.getElementById('dock-kanji-dir-popover');
-    if (pop) pop.style.display = isKanjiDockPopoverOpen ? 'flex' : 'none';
-    document.getElementById('dock-kmode-flashcard')?.classList.toggle('popover-open', isKanjiDockPopoverOpen);
+
+    document.querySelectorAll('.top-mode-popover').forEach(pop => {
+        const match = (pop.getAttribute('data-page') === targetPage);
+        pop.style.display = (match && isKanjiDockPopoverOpen) ? 'flex' : 'none';
+    });
+    document.querySelectorAll('.top-kmode-flashcard').forEach(btn => {
+        const match = (btn.getAttribute('data-page') === targetPage);
+        btn.classList.toggle('popover-open', match && isKanjiDockPopoverOpen);
+    });
 }
 
 function pickKanjiDockDirection(dir, event) {
@@ -242,13 +390,25 @@ function pickKanjiDockDirection(dir, event) {
     closeKanjiDockPopover();
 }
 
-function setKanjiMainExperience(kind, event) {
+function pickVocabDockDirection(dir, event) {
     if (event) event.stopPropagation();
+    const validDirs = ['jp_to_vn', 'flashcard', 'listening'];
+    selectedVocabFlashcardDir = validDirs.includes(dir) ? dir : 'jp_to_vn';
+    setStudyMode(selectedVocabFlashcardDir, 'vocab');
+    closeKanjiDockPopover();
+}
+
+function setKanjiMainExperience(kind, event, scopeOverride = null) {
+    if (event) event.stopPropagation();
+    const scope = scopeOverride || ((currentPage === 'kanji') ? 'kanji' : 'vocab');
     if (kind === 'dict') {
         closeKanjiDockPopover();
-        setStudyMode('kanji_dict', 'kanji');
+        setStudyMode('kanji_dict', scope);
     } else {
-        setStudyMode(selectedKanjiFlashcardDir || 'kanji_to_all', 'kanji');
+        const nextDir = scope === 'kanji'
+            ? (selectedKanjiFlashcardDir || 'kanji_to_all')
+            : (selectedVocabFlashcardDir || 'jp_to_vn');
+        setStudyMode(nextDir, scope);
     }
 }
 
@@ -268,83 +428,70 @@ function setStudyMode(mode, scope = null) {
             selectedKanjiFlashcardDir = selectedKanjiMode;
         }
     } else {
-        const validVocab = ['jp_to_vn', 'flashcard', 'listening'];
+        const validVocab = ['kanji_dict', 'jp_to_vn', 'flashcard', 'listening'];
         selectedVocabMode = validVocab.includes(mode) ? mode : 'jp_to_vn';
+        if (selectedVocabMode !== 'kanji_dict') {
+            selectedVocabFlashcardDir = selectedVocabMode;
+        }
     }
 
     syncActiveModeToRadios();
 }
 
 function syncActiveModeToRadios() {
-    const activeMode = (currentPage === 'kanji') ? selectedKanjiMode : selectedVocabMode;
+    const isKanjiPage = (currentPage === 'kanji');
+    const activeMode = isKanjiPage ? selectedKanjiMode : selectedVocabMode;
+    const isDictMode = (activeMode === 'kanji_dict');
+
     const radio = document.getElementById(`mode-radio-${activeMode}`);
     if (radio) radio.checked = true;
 
-    document.querySelectorAll('.mode-pill-btn[data-scope="vocab"]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-mode') === selectedVocabMode);
+    // Đồng bộ bộ chọn chế độ đặt ở góc phải thanh đầu trang cho từng học phần (Từ vựng, Kanji, Katakana)
+    document.querySelectorAll('.top-mode-wrap').forEach(wrap => {
+        const scope = wrap.getAttribute('data-scope');
+        const isKanjiScope = (scope === 'kanji');
+        const scopeMode = isKanjiScope ? selectedKanjiMode : selectedVocabMode;
+        const scopeDict = (scopeMode === 'kanji_dict');
+
+        wrap.querySelector('.top-kmode-dict')?.classList.toggle('active', scopeDict);
+        wrap.querySelector('.top-kmode-flashcard')?.classList.toggle('active', !scopeDict);
+
+        const dirTag = wrap.querySelector('.top-kmode-dir-tag');
+        if (dirTag) {
+            dirTag.textContent = isKanjiScope
+                ? (KANJI_DIR_SHORT_LABELS[selectedKanjiFlashcardDir] || 'Kanji➔Nghĩa')
+                : (VOCAB_DIR_SHORT_LABELS[selectedVocabFlashcardDir] || 'Nhật➔Việt');
+            dirTag.style.display = 'inline-flex';
+        }
     });
-
-    const isKanjiPage = (currentPage === 'kanji');
-    const isKanjiDict = (selectedKanjiMode === 'kanji_dict');
-
-    const dockModeWrap = document.getElementById('dock-kanji-mode-wrap');
-    if (dockModeWrap) {
-        dockModeWrap.style.display = isKanjiPage ? 'inline-flex' : 'none';
-    }
-    if (!isKanjiPage) {
-        closeKanjiDockPopover();
-    }
-
-    document.getElementById('dock-kmode-dict')?.classList.toggle('active', isKanjiDict);
-    document.getElementById('dock-kmode-flashcard')?.classList.toggle('active', !isKanjiDict);
-
-    const dirTag = document.getElementById('dock-kmode-dir-tag');
-    if (dirTag) {
-        dirTag.textContent = KANJI_DIR_SHORT_LABELS[selectedKanjiFlashcardDir] || 'Kanji➔Nghĩa';
-        dirTag.style.display = isKanjiDict ? 'none' : 'inline-flex';
-    }
 
     document.querySelectorAll('.kanji-dir-pill').forEach(btn => {
         btn.classList.toggle('active', btn.getAttribute('data-dir') === selectedKanjiFlashcardDir);
     });
+    document.querySelectorAll('.vocab-dir-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-dir') === selectedVocabFlashcardDir);
+    });
 
     const dockLabel = document.getElementById('dock-start-label');
     if (dockLabel) {
-        if (isKanjiPage) {
-            dockLabel.textContent = isKanjiDict ? '📖 Mở Từ điển' : '🃏 Ôn Flashcard';
+        if (isDictMode) {
+            dockLabel.textContent = '📖 Mở Từ điển';
+        } else if (!isKanjiPage && activeMode === 'listening') {
+            dockLabel.textContent = '🎧 Luyện nghe';
         } else {
-            dockLabel.textContent = '✨ Bắt đầu học';
+            dockLabel.textContent = '🃏 Ôn Flashcard';
         }
     }
 }
 
 document.addEventListener('click', (e) => {
-    if (isKanjiDockPopoverOpen && !e.target.closest('#dock-kanji-mode-wrap')) {
+    if (isKanjiDockPopoverOpen && !e.target.closest('.top-mode-wrap')) {
         closeKanjiDockPopover();
     }
 });
 
-function renderInlineModeStrip(scope) {
-    // Phương án 1: Chế độ học của Kanji chuyển gọn xuống Thanh Dock nổi dưới cùng -> đầu trang Kanji chỉ còn 1 dòng siêu thoáng!
-    if (scope === 'kanji') {
-        return '';
-    }
-
-    const modes = [
-        { id: 'jp_to_vn', label: '🇯🇵 Nhật ➔ Việt' },
-        { id: 'flashcard', label: '👁️ Việt ➔ Nhật' },
-        { id: 'listening', label: '🎧 Nghe' }
-    ];
-    return `
-        <div class="inline-mode-bar" role="radiogroup" aria-label="Chế độ học">
-            <span class="imb-label">Chế độ</span>
-            <div class="imb-pills">
-                ${modes.map(m => `
-                    <button type="button" class="mode-pill-btn ${selectedVocabMode === m.id ? 'active' : ''}" data-scope="vocab" data-mode="${m.id}" onclick="setStudyMode('${m.id}', 'vocab')">${m.label}</button>
-                `).join('')}
-            </div>
-        </div>
-    `;
+function renderInlineModeStrip() {
+    return '';
 }
 
 // ==========================================================================
@@ -450,7 +597,7 @@ function renderHomeViewHtml() {
                         <div class="hpc-jp-sub">単語・語彙</div>
                         <h3 class="hpc-title">Từ Vựng</h3>
                         <div class="hpc-tags">
-                            <span class="hpc-tag">Bài 01–26</span>
+                            <span class="hpc-tag">Bài 01–29</span>
                             <span class="hpc-tag">Tha động từ</span>
                             <span class="hpc-tag">Số đếm</span>
                             <span class="hpc-tag">Thời gian</span>
@@ -516,13 +663,65 @@ function renderHomeViewHtml() {
 // 4.2 THANH TOP BAR GỌN CHO TỪNG TRANG SESSION (BAO GỒM CHẾ ĐỘ HỌC)
 // --------------------------------------------------------------------------
 
-function renderSessionTopBar(activeId, iconChar, titleText, modeScope) {
-    const tabs = [
-        { id: 'vocab', label: 'Từ Vựng' },
-        { id: 'kanji', label: 'Kanji' },
-        { id: 'katakana', label: 'Katakana' }
-    ];
+function renderTopModeSwitcher(pageId, modeScope) {
+    const isKanji = (modeScope === 'kanji');
+    const isDict = isKanji ? (selectedKanjiMode === 'kanji_dict') : (selectedVocabMode === 'kanji_dict');
+    const dirLabel = isKanji
+        ? (KANJI_DIR_SHORT_LABELS[selectedKanjiFlashcardDir] || 'Kanji➔Nghĩa')
+        : (VOCAB_DIR_SHORT_LABELS[selectedVocabFlashcardDir] || 'Nhật➔Việt');
 
+    const popoverBody = isKanji
+        ? `
+            <div class="dkp-title">Chiều thẻ Flashcard Kanji</div>
+            <button type="button" class="dkp-item kanji-dir-pill ${selectedKanjiFlashcardDir === 'kanji_to_all' ? 'active' : ''}" data-dir="kanji_to_all" onclick="pickKanjiDockDirection('kanji_to_all', event)">
+                <span class="dkp-ic">漢</span>
+                <span class="dkp-text">Kanji ➔ Hán-Việt • Hira • Nghĩa</span>
+            </button>
+            <button type="button" class="dkp-item kanji-dir-pill ${selectedKanjiFlashcardDir === 'hira_to_kanji' ? 'active' : ''}" data-dir="hira_to_kanji" onclick="pickKanjiDockDirection('hira_to_kanji', event)">
+                <span class="dkp-ic">あ</span>
+                <span class="dkp-text">Hiragana ➔ Kanji • Hán-Việt</span>
+            </button>
+            <button type="button" class="dkp-item kanji-dir-pill ${selectedKanjiFlashcardDir === 'vn_to_kanji' ? 'active' : ''}" data-dir="vn_to_kanji" onclick="pickKanjiDockDirection('vn_to_kanji', event)">
+                <span class="dkp-ic">VN</span>
+                <span class="dkp-text">Nghĩa Việt ➔ Kanji • Hira</span>
+            </button>
+        `
+        : `
+            <div class="dkp-title">Chế độ Flashcard &amp; Nghe</div>
+            <button type="button" class="dkp-item vocab-dir-pill ${selectedVocabFlashcardDir === 'jp_to_vn' ? 'active' : ''}" data-dir="jp_to_vn" onclick="pickVocabDockDirection('jp_to_vn', event)">
+                <span class="dkp-ic">JP</span>
+                <span class="dkp-text">Nhật ➔ Việt</span>
+            </button>
+            <button type="button" class="dkp-item vocab-dir-pill ${selectedVocabFlashcardDir === 'flashcard' ? 'active' : ''}" data-dir="flashcard" onclick="pickVocabDockDirection('flashcard', event)">
+                <span class="dkp-ic">VN</span>
+                <span class="dkp-text">Việt ➔ Nhật</span>
+            </button>
+            <button type="button" class="dkp-item vocab-dir-pill ${selectedVocabFlashcardDir === 'listening' ? 'active' : ''}" data-dir="listening" onclick="pickVocabDockDirection('listening', event)">
+                <span class="dkp-ic">🎧</span>
+                <span class="dkp-text">Nghe</span>
+            </button>
+        `;
+
+    return `
+        <div class="dock-kanji-mode-wrap top-mode-wrap" data-page="${pageId}" data-scope="${modeScope}">
+            <div class="dock-kanji-popover top-mode-popover" data-page="${pageId}" style="display: none;" onclick="event.stopPropagation()">
+                ${popoverBody}
+            </div>
+            <div class="dock-kmode-switch" role="tablist" aria-label="Chế độ học">
+                <button type="button" class="dock-kmode-btn top-kmode-dict ${isDict ? 'active' : ''}" onclick="setKanjiMainExperience('dict', event, '${modeScope}')">
+                    📖 Từ điển
+                </button>
+                <button type="button" class="dock-kmode-btn top-kmode-flashcard ${!isDict ? 'active' : ''}" data-page="${pageId}" onclick="toggleKanjiDockPopover(event, '${pageId}')">
+                    <span>🃏 Flashcard</span>
+                    <span class="dock-kmode-dir-tag top-kmode-dir-tag">${dirLabel}</span>
+                    <span class="dock-kmode-caret">▾</span>
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+function renderSessionTopBar(activeId, iconChar, titleText, modeScope) {
     return `
         <div class="session-top-shell">
             <div class="session-page-header">
@@ -534,14 +733,9 @@ function renderSessionTopBar(activeId, iconChar, titleText, modeScope) {
                     </div>
                 </div>
                 <div class="sph-right">
-                    <div class="sp-switcher">
-                        ${tabs.map(t => `
-                            <button type="button" class="sp-switch-pill ${t.id === activeId ? 'active' : ''}" onclick="navigateToPage('${t.id}')">${t.label}</button>
-                        `).join('')}
-                    </div>
+                    ${renderTopModeSwitcher(activeId, modeScope)}
                 </div>
             </div>
-            ${renderInlineModeStrip(modeScope)}
         </div>
     `;
 }
@@ -638,6 +832,12 @@ function renderVocabPageHtml() {
             <div class="ws-layout">
                 <!-- Sidebar trái phân cấp N5 / N4 / Chuyên đề nổi bật, không tick box -->
                 <aside class="ws-sidebar">
+                    <div class="ws-nav-item ws-nav-all ${activeVocabCategory === 'all' ? 'active' : ''}" id="vocab-cat-card-all" onclick="switchVocabCategory('all')">
+                        <span class="ws-nav-icon">📚</span>
+                        <span class="ws-nav-label">Tất cả bài</span>
+                        <span class="ws-nav-count">${stats.vocabChaptersCount}</span>
+                    </div>
+
                     <div class="ws-tier-block tier-n5">
                         <div class="ws-tier-head">
                             <span class="ws-tier-pill pill-n5">N5</span>
@@ -657,7 +857,7 @@ function renderVocabPageHtml() {
                     <div class="ws-tier-block tier-n4">
                         <div class="ws-tier-head">
                             <span class="ws-tier-pill pill-n4">N4</span>
-                            <span class="ws-tier-range">Bài 25–26</span>
+                            <span class="ws-tier-range">Bài 25–29</span>
                         </div>
                         <div class="ws-nav-group">
                             ${n4Stages.map(stage => `
@@ -668,12 +868,6 @@ function renderVocabPageHtml() {
                                 </div>
                             `).join('')}
                         </div>
-                    </div>
-
-                    <div class="ws-nav-item ws-nav-all ${activeVocabCategory === 'all' ? 'active' : ''}" id="vocab-cat-card-all" onclick="switchVocabCategory('all')">
-                        <span class="ws-nav-icon">📚</span>
-                        <span class="ws-nav-label">Tất cả bài</span>
-                        <span class="ws-nav-count">${stats.vocabChaptersCount}</span>
                     </div>
 
                     <div class="ws-tier-block tier-topic">
@@ -703,7 +897,7 @@ function renderVocabPageHtml() {
                 <!-- Nội dung bên phải -->
                 <div class="ws-stage">
                     <!-- Panel Bài học 3 cột hình vuông -->
-                    <div id="vocab-panel-lessons">
+                    <div class="ws-stage-panel" id="vocab-panel-lessons">
                         <div class="ws-stage-bar">
                             <h3 class="ws-stage-title" id="vocab-stage-panel-title">Bài 01 – 12 <span class="ws-jp-sub">N5</span></h3>
                             <div class="ws-stage-actions">
@@ -717,7 +911,7 @@ function renderVocabPageHtml() {
                     </div>
 
                     <!-- Panel Tha động từ -->
-                    <div id="vocab-panel-thadongtu" style="display: none;">
+                    <div class="ws-stage-panel" id="vocab-panel-thadongtu" style="display: none;">
                         <div class="ws-stage-bar">
                             <h3 class="ws-stage-title">Tha Động Từ <span class="ws-jp-sub">他動詞</span></h3>
                             <div class="ws-stage-actions">
@@ -731,7 +925,7 @@ function renderVocabPageHtml() {
                     </div>
 
                     <!-- Panel Số đếm -->
-                    <div id="vocab-panel-sodem" style="display: none;">
+                    <div class="ws-stage-panel" id="vocab-panel-sodem" style="display: none;">
                         <div class="ws-stage-bar">
                             <h3 class="ws-stage-title">Số Đếm</h3>
                             <div class="ws-stage-actions">
@@ -745,7 +939,7 @@ function renderVocabPageHtml() {
                     </div>
 
                     <!-- Panel Thời gian -->
-                    <div id="vocab-panel-thoigian" style="display: none;">
+                    <div class="ws-stage-panel" id="vocab-panel-thoigian" style="display: none;">
                         <div class="ws-stage-bar">
                             <h3 class="ws-stage-title">Thời Gian</h3>
                             <div class="ws-stage-actions">
@@ -797,7 +991,7 @@ function renderKanjiPageHtml() {
     const kanjiLessonRowsHtml = (typeof KANJI_LESSONS_CONFIG !== 'undefined' ? KANJI_LESSONS_CONFIG : []).map(l => {
         const isChecked = typeof selectedKanjiLessons !== 'undefined' && selectedKanjiLessons.has(l.id);
         const numCode = l.label.replace(/^Bài\s*/i, '').replace(/\s*[•·]\s*/g, '·');
-        const isN4 = /25|26/.test(l.label);
+        const isN4 = parseInt(l.lesson, 10) >= 25;
         return `
             <div class="lesson-sq-tile kanji-lesson-sq ${isN4 ? 'is-n4' : 'is-n5'} ${isChecked ? 'active' : ''}" id="home-klc-${l.id}" onclick="toggleHomeKanjiLesson('${l.id}', event)">
                 <input type="checkbox" id="chk-home-klc-${l.id}" class="hidden-item-chk" ${isChecked ? 'checked' : ''} onchange="onHomeKanjiLessonChange('${l.id}', this.checked)">
@@ -865,7 +1059,7 @@ function renderKanjiPageHtml() {
 
                 <div class="ws-stage">
                     <!-- Panel Trang N5 -->
-                    <div id="kanji-panel-n5">
+                    <div class="ws-stage-panel" id="kanji-panel-n5">
                         <div class="ws-stage-bar">
                             <h3 class="ws-stage-title">Kanji Trang N5 <span class="ws-jp-sub">HT400 • ${stats.n5Chars} chữ</span></h3>
                             <div class="ws-stage-actions">
@@ -879,9 +1073,9 @@ function renderKanjiPageHtml() {
                     </div>
 
                     <!-- Panel Trang N4 -->
-                    <div id="kanji-panel-n4" style="display: none;">
+                    <div class="ws-stage-panel" id="kanji-panel-n4" style="display: none;">
                         <div class="ws-stage-bar">
-                            <h3 class="ws-stage-title">Kanji Trang N4 <span class="ws-jp-sub">HT800 • ${stats.n4Chars} chữ</span></h3>
+                            <h3 class="ws-stage-title">Kanji Trang N4 <span class="ws-jp-sub ws-sub-n4">HT800 • ${stats.n4Chars} chữ</span></h3>
                             <div class="ws-stage-actions">
                                 <button type="button" class="mini-pill-btn" onclick="toggleHomeKanjiPartAllPages('kanji800', true)">✓ Chọn cả ${stats.n4PagesCount}</button>
                                 <button type="button" class="mini-pill-btn" onclick="toggleHomeKanjiPartAllPages('kanji800', false)">✕ Bỏ chọn</button>
@@ -893,7 +1087,7 @@ function renderKanjiPageHtml() {
                     </div>
 
                     <!-- Panel Kanji Theo Từ Vựng -->
-                    <div id="kanji-panel-lessons" style="display: none;">
+                    <div class="ws-stage-panel" id="kanji-panel-lessons" style="display: none;">
                         <div class="ws-stage-bar">
                             <h3 class="ws-stage-title">Kanji Theo Từ Vựng <span class="ws-jp-sub">${stats.kanjiLessonWords} từ</span></h3>
                             <div class="ws-stage-actions">
@@ -907,7 +1101,7 @@ function renderKanjiPageHtml() {
                     </div>
 
                     <!-- Panel Kanji Theo Bộ Thủ (Matrix nhỏ gọn, nhìn mặt bộ là biết ngay) -->
-                    <div id="kanji-panel-radicals" style="display: none;">
+                    <div class="ws-stage-panel" id="kanji-panel-radicals" style="display: none;">
                         <div class="ws-stage-bar">
                             <h3 class="ws-stage-title">Theo Bộ Thủ <span class="ws-jp-sub">${stats.distinctKangxiRadicals} bộ Khang Hi</span></h3>
                             <div class="ws-stage-actions">
@@ -1030,41 +1224,101 @@ function buildKanjiDictCardFromChar(char, fallbackLabel = '') {
 }
 
 function openKanjiDictionarySession(vocabMap, sessionTitle, opts = {}) {
-    const keys = vocabMap ? Object.keys(vocabMap) : [];
-    if (keys.length === 0) {
-        alert('Không có dữ liệu Kanji trong lựa chọn hiện tại!');
+    const rawEntries = vocabMap ? Object.entries(vocabMap) : [];
+    if (rawEntries.length === 0) {
+        alert('Không có dữ liệu trong lựa chọn hiện tại!');
         return;
     }
 
     const lessonKeySet = opts.lessonKeys instanceof Set ? opts.lessonKeys : new Set();
     const isAllKanjiLesson = !!opts.isKanjiLesson;
+    const isKatakanaSession = !!(opts.isKatakana || currentPage === 'katakana' || /\bKatakana\b/i.test(sessionTitle || ''));
+    const kataKeySet = new Set();
+    if (!isKatakanaSession && typeof KATA_GROUPS_CONFIG !== 'undefined' && Array.isArray(KATA_GROUPS_CONFIG)) {
+        KATA_GROUPS_CONFIG.forEach(g => {
+            const d = typeof g.getData === 'function' ? g.getData() : null;
+            if (d) Object.keys(d).forEach(kk => kataKeySet.add(kk));
+        });
+    }
 
-    const entries = keys.map(k => {
-        const val = vocabMap[k];
+    const entries = [];
+    for (let i = 0; i < rawEntries.length; i++) {
+        const [k, valRaw] = rawEntries[i];
+        const val = String(valRaw || '').trim();
         const isLessonEntry = isAllKanjiLesson || lessonKeySet.has(k);
 
         if (isLessonEntry) {
             const meta = typeof KANJI_LESSON_META !== 'undefined' ? KANJI_LESSON_META[k] : null;
             const kanjiChars = extractKanjiCharsFromText(k);
-            return {
+            entries.push({
                 kind: 'word',
                 key: k,
                 word: k,
-                reading: val,
+                reading: val !== k ? val : '',
                 hanViet: meta ? meta.hanViet : '',
                 meaning: meta ? meta.nghia : val,
                 kanjiChars,
                 activeCharIdx: 0,
-                speakText: val
-            };
+                speakText: val || k
+            });
+            continue;
         }
 
-        return buildKanjiDictCardFromChar(val, k);
-    });
+        // Chữ Kanji đơn / bộ thủ đơn (Trang N5, Trang N4, Theo Bộ thủ)
+        const isSingleGlyph = Array.from(val).length === 1 || val === '~阝' || val === '阝~';
+        if (isSingleGlyph) {
+            entries.push(buildKanjiDictCardFromChar(val, k));
+            continue;
+        }
+
+        // Từ vựng theo bài / Katakana / Tha động từ (tự gộp cụm từ đi kèm làm ví dụ)
+        const isPhrase = /\(cụm từ\)/i.test(k);
+        if (isPhrase && entries.length > 0 && entries[entries.length - 1].kind === 'vocab') {
+            const prev = entries[entries.length - 1];
+            const cleanTerm = (prev.word || '').replace(/^[～~]+|[～~]+$/g, '');
+            const cleanRead = (prev.reading || '').replace(/^[～~]+|[～~]+$/g, '');
+            const tokens = [cleanTerm, cleanRead].filter(t => t && t.length >= 2);
+            if (tokens.some(tok => val.includes(tok))) {
+                const exVi = k
+                    .replace(/\s*\(cụm từ\)\s*/gi, ' ')
+                    .replace(/\s*\[[^\]]+\]\s*/g, ' ')
+                    .replace(/\s{2,}/g, ' ')
+                    .trim();
+                prev.examples.push({ jp: val, vi: exVi });
+                continue;
+            }
+        }
+
+        const inlineEx = typeof extractInlineExampleFromVn === 'function'
+            ? extractInlineExampleFromVn(k)
+            : { cleanVn: k, exampleJp: '' };
+        const parsedTag = typeof extractGrammarTagFromVn === 'function'
+            ? extractGrammarTagFromVn(inlineEx.cleanVn)
+            : { text: inlineEx.cleanVn, tag: '' };
+        const splitJp = typeof splitJpTermAndReading === 'function'
+            ? splitJpTermAndReading(val)
+            : { term: val, reading: '' };
+
+        const meaningClean = parsedTag.text.replace(/\s*\(cụm từ\)\s*/gi, '').trim() || k;
+        const isKatakanaEntry = isKatakanaSession || kataKeySet.has(k);
+        const kanjiChars = isKatakanaEntry ? [] : extractKanjiCharsFromText(splitJp.term);
+        entries.push({
+            kind: 'vocab',
+            key: k,
+            word: splitJp.term,
+            reading: splitJp.reading,
+            tag: parsedTag.tag || '',
+            meaning: meaningClean,
+            examples: inlineEx.exampleJp ? [{ jp: inlineEx.exampleJp, vi: '' }] : [],
+            kanjiChars,
+            activeCharIdx: 0,
+            speakText: val
+        });
+    }
 
     kanjiDictState = {
         active: true,
-        sessionTitle: sessionTitle || 'Học Kanji Từ điển',
+        sessionTitle: sessionTitle || 'Chế độ Từ điển',
         entries: entries.slice(),
         originalEntries: entries.slice(),
         index: 0,
@@ -1083,6 +1337,14 @@ function openKanjiDictionarySession(vocabMap, sessionTitle, opts = {}) {
 
     renderKanjiDictionaryCard();
     window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function kanjiDictJumpTo(targetIdx) {
+    if (!kanjiDictState.active) return;
+    if (targetIdx < 0 || targetIdx >= kanjiDictState.entries.length) return;
+    kanjiDictState.inspectStack = [];
+    kanjiDictState.index = targetIdx;
+    renderKanjiDictionaryCard({ preserveTocScroll: true });
 }
 
 function closeKanjiDictionaryView() {
@@ -1150,14 +1412,14 @@ function toggleKanjiDictStar() {
     } else {
         kanjiDictState.starredKeys.add(entry.key);
     }
-    renderKanjiDictionaryCard();
+    renderKanjiDictionaryCard({ preserveTocScroll: true });
 }
 
 function selectKanjiDictWordChar(charIdx) {
     const entry = kanjiDictState.entries[kanjiDictState.index];
-    if (!entry || entry.kind !== 'word') return;
+    if (!entry || (entry.kind !== 'word' && entry.kind !== 'vocab')) return;
     entry.activeCharIdx = charIdx;
-    renderKanjiDictionaryCard();
+    renderKanjiDictionaryCard({ preserveTocScroll: true });
 }
 
 function inspectRelatedKanji(char) {
@@ -1212,9 +1474,12 @@ function renderRelatedTilesGridHtml(itemsList, showPct = false) {
     }).join('');
 }
 
-function renderKanjiDictionaryCard() {
+function renderKanjiDictionaryCard(renderOpts = {}) {
     const container = document.getElementById('kanji-dict-view');
     if (!container || !kanjiDictState.active) return;
+
+    const prevTocList = container.querySelector('.kd-toc-list');
+    const savedTocScrollTop = prevTocList ? prevTocList.scrollTop : 0;
 
     const baseEntry = kanjiDictState.entries[kanjiDictState.index];
     if (!baseEntry) return;
@@ -1232,7 +1497,7 @@ function renderKanjiDictionaryCard() {
     let focusChar = '';
     if (displayCard.kind === 'single') {
         focusChar = displayCard.char;
-    } else if (displayCard.kind === 'word' && displayCard.kanjiChars.length > 0) {
+    } else if ((displayCard.kind === 'word' || displayCard.kind === 'vocab') && displayCard.kanjiChars && displayCard.kanjiChars.length > 0) {
         focusChar = displayCard.kanjiChars[displayCard.activeCharIdx || 0] || displayCard.kanjiChars[0];
     }
 
@@ -1240,13 +1505,15 @@ function renderKanjiDictionaryCard() {
     const relatedData = (focusChar && typeof getRelatedKanjiForChar === 'function')
         ? getRelatedKanjiForChar(focusChar)
         : { containedIn: [], similar: [] };
-    const vocabExamples = (focusChar && typeof getVocabExamplesForKanji === 'function')
+    const vocabExamples = (focusChar && displayCard.kind === 'single' && typeof getVocabExamplesForKanji === 'function')
         ? getVocabExamplesForKanji(focusChar, 6)
         : [];
 
     let breadcrumbHtml = '';
     if (isInspecting) {
-        const baseLabel = baseEntry.kind === 'word' ? baseEntry.word : `${baseEntry.char} (${baseEntry.hanViet})`;
+        const baseLabel = baseEntry.kind === 'single'
+            ? `${baseEntry.char} (${baseEntry.hanViet})`
+            : baseEntry.word;
         const trail = kanjiDictState.inspectStack.map((item, idx) => {
             const isLast = idx === kanjiDictState.inspectStack.length - 1;
             if (isLast) {
@@ -1266,9 +1533,9 @@ function renderKanjiDictionaryCard() {
         `;
     }
 
-    const radInfo = focusInfo || displayCard;
-    const primaryRad = radInfo.primaryRadical || '';
-    const secondaryRads = (radInfo.radicals || []).filter(r => r !== primaryRad);
+    const radInfo = focusInfo || (displayCard.kind === 'single' ? displayCard : null);
+    const primaryRad = (radInfo && radInfo.primaryRadical) || '';
+    const secondaryRads = (radInfo && Array.isArray(radInfo.radicals) ? radInfo.radicals : []).filter(r => r !== primaryRad);
 
     const radicalsHtml = (primaryRad || secondaryRads.length > 0) ? `
         <div class="kd-meta-section">
@@ -1323,8 +1590,8 @@ function renderKanjiDictionaryCard() {
                 </div>
             </div>
         `;
-    } else {
-        const charTabsHtml = displayCard.kanjiChars.map((ch, idx) => {
+    } else if (displayCard.kind === 'word') {
+        const charTabsHtml = (displayCard.kanjiChars || []).map((ch, idx) => {
             const chInfo = buildKanjiDictCardFromChar(ch, '');
             const isAct = idx === (displayCard.activeCharIdx || 0);
             return `
@@ -1340,7 +1607,7 @@ function renderKanjiDictionaryCard() {
                 <div class="kd-word-col">
                     <div class="kd-word-box">
                         <div class="kd-word-main">${escapeAppHtml(displayCard.word)}</div>
-                        <div class="kd-word-reading">${escapeAppHtml(displayCard.reading)}</div>
+                        ${displayCard.reading ? `<div class="kd-word-reading">${escapeAppHtml(displayCard.reading)}</div>` : ''}
                     </div>
                     <button type="button" class="kd-speak-btn" onclick="speakKanjiDictText('${escapeAppJsArg(displayCard.speakText)}')">🔊 Phát âm</button>
                 </div>
@@ -1352,6 +1619,58 @@ function renderKanjiDictionaryCard() {
                     <div class="kd-meaning">${escapeAppHtml(displayCard.meaning)}</div>
 
                     ${displayCard.kanjiChars.length > 0 ? `
+                        <div class="kd-meta-section">
+                            <div class="kd-meta-label">Phân tích chữ Hán</div>
+                            <div class="kd-word-chars-bar">${charTabsHtml}</div>
+                        </div>
+                    ` : ''}
+                    ${radicalsHtml}
+                </div>
+            </div>
+        `;
+    } else {
+        // kind === 'vocab' (Từ vựng theo bài / Tha động từ / Katakana)
+        const charTabsHtml = (displayCard.kanjiChars || []).map((ch, idx) => {
+            const chInfo = buildKanjiDictCardFromChar(ch, '');
+            const isAct = idx === (displayCard.activeCharIdx || 0);
+            return `
+                <button type="button" class="kd-word-char-tab ${isAct ? 'active' : ''}" onclick="selectKanjiDictWordChar(${idx})">
+                    <span class="kdw-ch">${escapeAppHtml(ch)}</span>
+                    <span class="kdw-hv">${escapeAppHtml(chInfo.hanViet)}</span>
+                </button>
+            `;
+        }).join('');
+
+        const exHtml = (displayCard.examples && displayCard.examples.length > 0) ? `
+            <div class="kd-meta-section">
+                <div class="kd-meta-label">Ví dụ</div>
+                <div class="kd-vocab-chips">
+                    ${displayCard.examples.map(ex => `
+                        <button type="button" class="kd-vocab-chip" onclick="speakKanjiDictText('${escapeAppJsArg(ex.jp)}')">
+                            <span class="kdv-jp">${escapeAppHtml(ex.jp)}</span>
+                            ${ex.vi ? `<span class="kdv-vn">${escapeAppHtml(ex.vi)}</span>` : ''}
+                            <span class="kdv-audio">🔊</span>
+                        </button>
+                    `).join('')}
+                </div>
+            </div>
+        ` : '';
+
+        heroContentHtml = `
+            <div class="kd-hero-layout kd-hero-word">
+                <div class="kd-word-col">
+                    <div class="kd-word-box">
+                        <div class="kd-word-main">${escapeAppHtml(displayCard.word)}</div>
+                        ${displayCard.reading ? `<div class="kd-word-reading">${escapeAppHtml(displayCard.reading)}</div>` : ''}
+                    </div>
+                    <button type="button" class="kd-speak-btn" onclick="speakKanjiDictText('${escapeAppJsArg(displayCard.speakText)}')">🔊 Phát âm</button>
+                </div>
+
+                <div class="kd-info-col">
+                    ${displayCard.tag ? `<div class="kd-hv-row"><span class="kd-hv-badge">${escapeAppHtml(displayCard.tag)}</span></div>` : ''}
+                    <div class="kd-meaning">${escapeAppHtml(displayCard.meaning)}</div>
+                    ${exHtml}
+                    ${displayCard.kanjiChars && displayCard.kanjiChars.length > 0 ? `
                         <div class="kd-meta-section">
                             <div class="kd-meta-label">Phân tích chữ Hán</div>
                             <div class="kd-word-chars-bar">${charTabsHtml}</div>
@@ -1405,6 +1724,25 @@ function renderKanjiDictionaryCard() {
         relatedSectionsHtml = `<div class="kd-related-empty">Chữ「${escapeAppHtml(focusChar)}」chưa có chữ liên quan trong kho N5–N4.</div>`;
     }
 
+    const tocItemsHtml = kanjiDictState.entries.map((ent, idx) => {
+        const isCurrent = (idx === kanjiDictState.index);
+        const isEntStarred = kanjiDictState.starredKeys.has(ent.key);
+        const primaryText = ent.kind === 'single' ? ent.char : ent.word;
+        const subText = ent.kind === 'single'
+            ? (ent.hanViet || ent.meaning || '')
+            : (ent.meaning || ent.hanViet || '');
+        return `
+            <button type="button" class="kd-toc-item ${isCurrent ? 'active' : ''}" data-toc-idx="${idx}" onclick="kanjiDictJumpTo(${idx})">
+                <span class="kdt-num">${idx + 1}</span>
+                <span class="kdt-main">
+                    <span class="kdt-term">${escapeAppHtml(primaryText)}</span>
+                    <span class="kdt-sub">${escapeAppHtml(subText)}</span>
+                </span>
+                ${isEntStarred ? '<span class="kdt-star" aria-label="Đã đánh dấu">★</span>' : ''}
+            </button>
+        `;
+    }).join('');
+
     container.innerHTML = `
         <div class="kd-topbar">
             <button type="button" class="back-menu-btn" onclick="closeKanjiDictionaryView()">✕ Thoát</button>
@@ -1426,25 +1764,52 @@ function renderKanjiDictionaryCard() {
             <div class="kd-progress-fill" style="width: ${pct}%;"></div>
         </div>
 
-        ${breadcrumbHtml}
+        <div class="kd-workspace-layout">
+            <aside class="kd-toc-sidebar" aria-label="Mục lục bài học">
+                <div class="kd-toc-head">
+                    <span class="kd-toc-title">📑 Mục lục</span>
+                    <span class="kd-toc-count">${total}</span>
+                </div>
+                <div class="kd-toc-list">
+                    ${tocItemsHtml}
+                </div>
+            </aside>
 
-        <div class="kd-main-card">
-            ${heroContentHtml}
-            <div class="kd-nav-row">
-                <button type="button" class="kd-nav-btn kd-nav-prev" onclick="kanjiDictPrev()" ${(!isInspecting && kanjiDictState.index === 0) ? 'disabled' : ''}>
-                    ${isInspecting ? '↩ Quay lại' : '← Trước'}
-                </button>
-                <span class="kd-nav-index">${currentPos} / ${total}</span>
-                <button type="button" class="kd-nav-btn kd-nav-next" onclick="kanjiDictNext()">
-                    ${kanjiDictState.index === total - 1 ? 'Hoàn thành ✓' : 'Tiếp tục →'}
-                </button>
+            <div class="kd-main-column">
+                ${breadcrumbHtml}
+
+                <div class="kd-main-card">
+                    <div class="kd-card-body">
+                        ${heroContentHtml}
+                    </div>
+                    <div class="kd-nav-row">
+                        <button type="button" class="kd-nav-btn kd-nav-prev" onclick="kanjiDictPrev()" ${(!isInspecting && kanjiDictState.index === 0) ? 'disabled' : ''}>
+                            ${isInspecting ? '↩ Quay lại' : '← Trước'}
+                        </button>
+                        <span class="kd-nav-index">${currentPos} / ${total}</span>
+                        <button type="button" class="kd-nav-btn kd-nav-next" onclick="kanjiDictNext()">
+                            ${kanjiDictState.index === total - 1 ? 'Hoàn thành ✓' : 'Tiếp tục →'}
+                        </button>
+                    </div>
+                </div>
+
+                ${relatedSectionsHtml ? `<div class="kd-related-panel">${relatedSectionsHtml}</div>` : ''}
             </div>
         </div>
-
-        <div class="kd-related-panel">
-            ${relatedSectionsHtml}
-        </div>
     `;
+
+    const newTocList = container.querySelector('.kd-toc-list');
+    if (newTocList) {
+        newTocList.scrollTop = savedTocScrollTop;
+        const activeBtn = newTocList.querySelector('.kd-toc-item.active');
+        if (activeBtn && !renderOpts.preserveTocScroll) {
+            const top = activeBtn.offsetTop;
+            const bottom = top + activeBtn.offsetHeight;
+            if (top < newTocList.scrollTop || bottom > newTocList.scrollTop + newTocList.clientHeight) {
+                newTocList.scrollTop = Math.max(0, top - Math.floor(newTocList.clientHeight / 2) + Math.floor(activeBtn.offsetHeight / 2));
+            }
+        }
+    }
 }
 
 // ==========================================================================
@@ -1581,14 +1946,14 @@ function applyVocabCategoryView() {
     const thoigianPanel = document.getElementById('vocab-panel-thoigian');
     const titleEl = document.getElementById('vocab-stage-panel-title');
 
-    if (lessonsPanel) lessonsPanel.style.display = isLessonCat ? 'block' : 'none';
-    if (tdtPanel) tdtPanel.style.display = (activeVocabCategory === 'thadongtu') ? 'block' : 'none';
-    if (sodemPanel) sodemPanel.style.display = (activeVocabCategory === 'sodem') ? 'block' : 'none';
-    if (thoigianPanel) thoigianPanel.style.display = (activeVocabCategory === 'thoigian') ? 'block' : 'none';
+    if (lessonsPanel) lessonsPanel.style.display = isLessonCat ? 'flex' : 'none';
+    if (tdtPanel) tdtPanel.style.display = (activeVocabCategory === 'thadongtu') ? 'flex' : 'none';
+    if (sodemPanel) sodemPanel.style.display = (activeVocabCategory === 'sodem') ? 'flex' : 'none';
+    if (thoigianPanel) thoigianPanel.style.display = (activeVocabCategory === 'thoigian') ? 'flex' : 'none';
 
     if (isLessonCat) {
         if (activeVocabCategory === 'all') {
-            if (titleEl) titleEl.innerHTML = 'Tất cả 25 bài <span class="ws-jp-sub">N5 • N4</span>';
+            if (titleEl) titleEl.innerHTML = `Tất cả ${getVocabChaptersList().length} bài <span class="ws-jp-sub">N5 • N4</span>`;
         } else {
             const stg = VOCAB_STAGES_CONFIG.find(s => s.id === activeVocabCategory);
             if (stg && titleEl) {
@@ -1597,6 +1962,12 @@ function applyVocabCategoryView() {
             }
         }
         filterVocabStageLessons();
+        const chOpts = document.getElementById('chapter-options');
+        if (chOpts) chOpts.scrollTop = 0;
+    } else {
+        const activePanel = activeVocabCategory === 'thadongtu' ? tdtPanel : (activeVocabCategory === 'sodem' ? sodemPanel : thoigianPanel);
+        const scrollBox = activePanel?.querySelector('.phrase-strip-list, .counter-show-grid');
+        if (scrollBox) scrollBox.scrollTop = 0;
     }
 }
 
@@ -1671,7 +2042,13 @@ function applyKanjiCategoryView() {
         const panel = document.getElementById(`kanji-panel-${id}`);
         const isAct = (activeKanjiCategory === id);
         if (navItem) navItem.classList.toggle('active', isAct);
-        if (panel) panel.style.display = isAct ? 'block' : 'none';
+        if (panel) {
+            panel.style.display = isAct ? 'flex' : 'none';
+            if (isAct) {
+                const scrollBox = panel.querySelector('.kanji-sheet-grid, .lesson-sq-grid, .radical-matrix-grid');
+                if (scrollBox) scrollBox.scrollTop = 0;
+            }
+        }
     });
 
     if (activeKanjiCategory === 'radicals') {
@@ -1740,11 +2117,11 @@ function renderHomeRadicalCards() {
         const isChecked = selectedHomeRadicals.has(r.name);
         const safeName = escapeAppJsArg(r.name);
         const shortName = r.name.replace(/\s*\([^)]+\)\s*$/, '');
-        const countLabel = b.items.length > 0 ? `${b.items.length}` : `#${r.kangxi}`;
+        const countLabel = `${b.items.length}`;
         const countCls = b.items.length > 0 ? 'rmt-count' : 'rmt-count is-kangxi-only';
 
         return `
-            <div class="radical-matrix-tile ${isChecked ? 'active' : ''}" id="home-rad-card-${r.id}" onclick="toggleHomeRadical('${safeName}', event)" title="Bộ #${r.kangxi} (${r.strokes} nét) • ${escapeAppHtml(r.name)} — ${escapeAppHtml(r.meaning)}">
+            <div class="radical-matrix-tile ${isChecked ? 'active' : ''}" id="home-rad-card-${r.id}" onclick="toggleHomeRadical('${safeName}', event)" title="Bộ #${r.kangxi} (${r.strokes} nét) • ${escapeAppHtml(r.name)} — ${escapeAppHtml(r.meaning)} • ${b.items.length} chữ">
                 <input type="checkbox" id="chk-home-rad-${r.id}" class="hidden-item-chk" ${isChecked ? 'checked' : ''} onchange="onHomeRadicalChange('${safeName}', this.checked)">
                 <div class="rmt-top">
                     <span class="${countCls}">${countLabel}</span>
@@ -1780,6 +2157,17 @@ function setHomeRadicalStroke(range) {
 
 function toggleHomeRadical(radName, event) {
     if (event && event.target.closest('.rmt-actions')) return;
+    if (!selectedHomeRadicals.has(radName) && typeof getKanjiByRadical === 'function') {
+        const items = getKanjiByRadical(radName, {
+            includeComponents: homeRadicalIncludeComponents,
+            level: homeRadicalLevelFilter,
+            includeRadicalEntry: true
+        });
+        if (items.length === 0) {
+            showToast(`Bộ ${radName} hiện chưa có chữ Hán nào trong kho N5–N4!`);
+            return;
+        }
+    }
     const next = !selectedHomeRadicals.has(radName);
     onHomeRadicalChange(radName, next);
 }
@@ -1803,7 +2191,9 @@ function selectHomeVisibleRadicals(selectAll) {
         selectedHomeRadicals.clear();
     } else {
         const buckets = getHomeFilteredRadicalBuckets();
-        buckets.forEach(b => selectedHomeRadicals.add(b.radical.name));
+        buckets.forEach(b => {
+            if (b.items.length > 0) selectedHomeRadicals.add(b.radical.name);
+        });
     }
     renderHomeRadicalCards();
     updateSelectedCount();
@@ -2134,6 +2524,11 @@ function updateSelectedCount() {
     const countNum = document.getElementById('count-num');
     if (countNum) countNum.innerText = totalSelectedItems;
 
+    const headerCtaText = document.getElementById('header-cta-text');
+    if (headerCtaText) {
+        headerCtaText.textContent = totalSelectedItems > 0 ? `Ôn tập (${totalSelectedItems})` : 'Ôn nhanh';
+    }
+
     const headerBadge = document.getElementById('selected-count-badge');
     if (headerBadge) {
         headerBadge.style.display = totalSelectedItems > 0 ? 'flex' : 'none';
@@ -2224,7 +2619,7 @@ function studySingleVocabChapter(chapterId, event) {
         data,
         `${ch.label} • ${ch.title}`,
         () => studySingleVocabChapter(chapterId, null),
-        { allowKanjiDict: false }
+        { allowKanjiDict: true }
     );
 }
 
@@ -2238,17 +2633,7 @@ function studySingleHomeRadical(radicalName, event) {
         includeRadicalEntry: true
     });
     if (items.length === 0) {
-        if (rad && rad.char) {
-            const singleMap = {};
-            singleMap[`${rad.hanViet} (${rad.meaning})`] = rad.char;
-            startFlashcardSession(
-                singleMap,
-                `Bộ #${rad.kangxi} • ${radicalName}`,
-                () => studySingleHomeRadical(radicalName, null)
-            );
-            return;
-        }
-        alert('Không có chữ Hán nào khớp bộ lọc hiện tại!');
+        showToast(`Bộ ${radicalName} hiện chưa có chữ Hán nào trong kho N5–N4!`);
         return;
     }
 
@@ -2288,7 +2673,7 @@ function studySingleKataGroup(groupId, event) {
         g.getData(),
         `Katakana • ${g.title}`,
         () => studySingleKataGroup(groupId, null),
-        { allowKanjiDict: false }
+        { allowKanjiDict: true }
     );
 }
 
@@ -2300,7 +2685,7 @@ function studySingleThaDongTuGroup(groupId, event) {
         g.getData(),
         `Tha động từ • ${g.label}`,
         () => studySingleThaDongTuGroup(groupId, null),
-        { allowKanjiDict: false }
+        { allowKanjiDict: true }
     );
 }
 
@@ -2342,7 +2727,10 @@ function openItemPreviewModal({ icon, heading, subheading, entries, isKanji = fa
     if (subheadingEl) subheadingEl.textContent = subheading || `${entries.length} mục`;
 
     if (gridEl) {
-        gridEl.innerHTML = entries.map((entry, idx) => {
+        if (entries.length === 0) {
+            gridEl.innerHTML = `<div class="vocab-empty-view" style="grid-column: 1 / -1; padding: 28px;"><h4>Chưa có chữ Hán nào trong bộ này</h4><p>Bộ thủ này chưa có chữ nào xuất hiện trong tài liệu N5–N4 hiện tại.</p></div>`;
+        } else {
+            gridEl.innerHTML = entries.map((entry, idx) => {
             const safeSpeak = escapeAppHtml(entry.speakText || entry.jp);
             const radHtml = (isKanji && entry.primaryRadical) ? `<div class="pic-rad">📌 ${escapeAppHtml(entry.primaryRadical)}</div>` : '';
             const hvHtml = entry.hanViet ? `<span class="pic-hv">${escapeAppHtml(entry.hanViet)}</span>` : '';
@@ -2363,7 +2751,8 @@ function openItemPreviewModal({ icon, heading, subheading, entries, isKanji = fa
                     ${radHtml}
                 </div>
             `;
-        }).join('');
+            }).join('');
+        }
 
         if (!gridEl._hasAudioBound) {
             gridEl._hasAudioBound = true;
@@ -2379,6 +2768,7 @@ function openItemPreviewModal({ icon, heading, subheading, entries, isKanji = fa
     }
 
     if (startBtn) {
+        startBtn.style.display = entries.length > 0 ? '' : 'none';
         startBtn.onclick = () => {
             closeItemPreviewModal();
             if (typeof onStart === 'function') onStart();
@@ -2481,27 +2871,19 @@ function previewHomeRadical(radicalName, event) {
         level: homeRadicalLevelFilter,
         includeRadicalEntry: true
     });
-    const entries = items.length > 0
-        ? items.map(it => ({
-            jpDisplay: it.char,
-            vnDisplay: it.label,
-            speakText: it.char,
-            primaryRadical: it.primaryRadical
-        }))
-        : (rad ? [{
-            jpDisplay: rad.char,
-            hanViet: rad.hanViet,
-            vnDisplay: `Bộ #${rad.kangxi} (${rad.strokes} nét) — ${rad.meaning}`,
-            speakText: rad.char,
-            primaryRadical: rad.name
-        }] : []);
+    const entries = items.map(it => ({
+        jpDisplay: it.char,
+        vnDisplay: it.label,
+        speakText: it.char,
+        primaryRadical: it.primaryRadical
+    }));
 
     openItemPreviewModal({
         icon: rad ? rad.char : '🧩',
         heading: `Bộ ${radicalName}`,
         subheading: items.length > 0
             ? `${items.length} chữ Hán (N5–N4)`
-            : (rad ? `Bộ Khang Hi #${rad.kangxi} • ${rad.strokes} nét • ${rad.meaning}` : '0 chữ'),
+            : (rad ? `Bộ Khang Hi #${rad.kangxi} • ${rad.strokes} nét • ${rad.meaning} • 0 chữ` : '0 chữ'),
         entries,
         isKanji: true,
         onStart: () => studySingleHomeRadical(radicalName, null)
@@ -2677,4 +3059,5 @@ document.addEventListener('DOMContentLoaded', () => {
     renderChapterCards();
     renderChapterSelectOptions();
     updateSelectedCount();
+    initSmartAutoHideHeader();
 });

@@ -156,7 +156,7 @@ const KANJI_800_PAGES_CONFIG = [
         label: 'Trang 1',
         shortName: 'K800 T.1',
         title: 'Đông Du HT800 - Trang 1',
-        desc: '38 chữ & bộ mới ngoài HT400 (Nhân đứng, Đao, Băng)',
+        desc: '38 chữ & bộ mới ngoài HT400 (Nhân đứng, Mịch, Băng, Khảm, Đao, Lực)',
         range: '久 (Cửu) ➔ 加 (Gia)',
         samples: ['久', '代', '優', '加'],
         count: 38,
@@ -168,10 +168,10 @@ const KANJI_800_PAGES_CONFIG = [
         label: 'Trang 2',
         shortName: 'K800 T.2',
         title: 'Đông Du HT800 - Trang 2',
-        desc: '48 chữ & bộ mới ngoài HT400 (Lực, Khẩu, Vi, Thổ)',
+        desc: '46 chữ & bộ mới ngoài HT400 (Lực, Bao, Tiết, Hán, Khẩu, Vi, Thổ)',
         range: '助 (Trợ) ➔ 壁 (Bích)',
-        samples: ['助', '団', '和', '壁'],
-        count: 48,
+        samples: ['助', '和', '団', '壁'],
+        count: 46,
         getData: () => (typeof vocabKanji800Trang2 !== 'undefined' ? vocabKanji800Trang2 : null)
     },
     {
@@ -180,10 +180,10 @@ const KANJI_800_PAGES_CONFIG = [
         label: 'Trang 3',
         shortName: 'K800 T.3',
         title: 'Đông Du HT800 - Trang 3',
-        desc: '50 chữ mới ngoài HT400 (Nữ, Tử, Miên, Thi, Sơn, Cân, Nghiễm, Tâm)',
-        range: '夢 (Mộng) ➔ 怖 (Bố)',
+        desc: '46 chữ & bộ mới ngoài HT400 (Tịch, Nữ, Tử, Miên, Thốn, Thi, Sơn, Cân, Nghiễm, Củng, Dặc)',
+        range: '夢 (Mộng) ➔ 弋 (Dặc)',
         samples: ['夢', '定', '島', '常'],
-        count: 50,
+        count: 46,
         getData: () => (typeof vocabKanji800Trang3 !== 'undefined' ? vocabKanji800Trang3 : null)
     },
     {
@@ -192,10 +192,10 @@ const KANJI_800_PAGES_CONFIG = [
         label: 'Trang 4',
         shortName: 'K800 T.4',
         title: 'Đông Du HT800 - Trang 4',
-        desc: '50 chữ & bộ mới ngoài HT400 (Tâm, Qua, Thủ, Phộc, Nhật, Nguyệt)',
-        range: '急 (Cấp) ➔ 材 (Tài)',
-        samples: ['急', '愛', '戦', '星'],
-        count: 50,
+        desc: '51 chữ & bộ mới ngoài HT400 (Cung, Sách, Thảo, Sước, Ấp, Phụ, Tâm, Qua, Hộ)',
+        range: '弾 (Đàn) ➔ 房 (Phòng)',
+        samples: ['弾', '葉', '進', '愛'],
+        count: 51,
         getData: () => (typeof vocabKanji800Trang4 !== 'undefined' ? vocabKanji800Trang4 : null)
     },
     {
@@ -204,10 +204,10 @@ const KANJI_800_PAGES_CONFIG = [
         label: 'Trang 5',
         shortName: 'K800 T.5',
         title: 'Đông Du HT800 - Trang 5',
-        desc: '50 chữ mới ngoài HT400 (Mộc, Chỉ, Ngạt, Thù, Thị, Thủy)',
-        range: '杯 (Bôi) ➔ 湯 (Thang)',
-        samples: ['板', '橋', '機', '流'],
-        count: 50,
+        desc: '45 chữ & bộ mới ngoài HT400 (Thủ, Phộc, Đẩu, Nhật, Viết, Nguyệt, Mộc)',
+        range: '打 (Đả) ➔ 機 (Cơ)',
+        samples: ['打', '星', '望', '機'],
+        count: 45,
         getData: () => (typeof vocabKanji800Trang5 !== 'undefined' ? vocabKanji800Trang5 : null)
     },
     {
@@ -216,10 +216,10 @@ const KANJI_800_PAGES_CONFIG = [
         label: 'Trang 6',
         shortName: 'K800 T.6',
         title: 'Đông Du HT800 - Trang 6',
-        desc: '50 chữ & bộ mới ngoài HT400 (Thủy, Hỏa, Khuyển, Ngọc, Nạch, Mục, Thạch, Thị)',
-        range: '湾 (Loan) ➔ 科 (Khoa)',
-        samples: ['満', '無', '猫', '神'],
-        count: 50,
+        desc: '47 chữ & bộ mới ngoài HT400 (Khiếm, Ngạt, Thù, Vô, Thủy, Hỏa, Khuyển, Ngọc, Điền)',
+        range: '橋 (Kiều) ➔ 申 (Thân)',
+        samples: ['橋', '流', '無', '猫'],
+        count: 47,
         getData: () => (typeof vocabKanji800Trang6 !== 'undefined' ? vocabKanji800Trang6 : null)
     },
     {
@@ -228,10 +228,10 @@ const KANJI_800_PAGES_CONFIG = [
         label: 'Trang 7',
         shortName: 'K800 T.7',
         title: 'Đông Du HT800 - Trang 7',
-        desc: '50 chữ & bộ mới ngoài HT400 (Hòa, Huyệt, Trúc, Mễ, Ty, Võng, Nhục)',
-        range: '程 (Trình) ➔ 腹 (Phúc)',
-        samples: ['究', '算', '絵', '育'],
-        count: 50,
+        desc: '57 chữ & bộ mới ngoài HT400 (Nạch, Bát, Mục, Thạch, Thị, Hòa, Huyệt, Võng, Trúc, Ty, Dương, Nhục, Chu)',
+        range: '疲 (Bì) ➔ 船 (Thuyền)',
+        samples: ['発', '神', '算', '船'],
+        count: 57,
         getData: () => (typeof vocabKanji800Trang7 !== 'undefined' ? vocabKanji800Trang7 : null)
     },
     {
@@ -240,10 +240,10 @@ const KANJI_800_PAGES_CONFIG = [
         label: 'Trang 8',
         shortName: 'K800 T.8',
         title: 'Đông Du HT800 - Trang 8',
-        desc: '50 chữ & bộ mới ngoài HT400 (Chu, Thảo, Y, Kiến, Giác, Ngôn, Đậu)',
-        range: '船 (Thuyền) ➔ 豚 (Đồn)',
-        samples: ['船', '葉', '覚', '調'],
-        count: 50,
+        desc: '59 chữ & bộ mới ngoài HT400 (Cấn, Y, Tây, Kiến, Giác, Ngôn, Thỉ, Bối, Tẩu, Túc, Xa, Thần, Dậu, Kim, Môn)',
+        range: '艮 (Cấn) ➔ 関 (Quan)',
+        samples: ['覚', '調', '質', '鉄'],
+        count: 59,
         getData: () => (typeof vocabKanji800Trang8 !== 'undefined' ? vocabKanji800Trang8 : null)
     },
     {
@@ -252,23 +252,11 @@ const KANJI_800_PAGES_CONFIG = [
         label: 'Trang 9',
         shortName: 'K800 T.9',
         title: 'Đông Du HT800 - Trang 9',
-        desc: '50 chữ mới ngoài HT400 (Bối, Tẩu, Túc, Xa, Sước, Kim, Môn, Phụ)',
-        range: '負 (Phụ) ➔ 際 (Tế)',
-        samples: ['費', '質', '達', '鉄'],
-        count: 50,
+        desc: '19 chữ mới ngoài HT400 (Chuy, Vũ, Phi, Diện, Hiệt, Phi bay, Thực, Mã, Bưu, Hoàng, Xỉ)',
+        range: '集 (Tập) ➔ 齢 (Linh)',
+        samples: ['集', '雲', '願', '齢'],
+        count: 19,
         getData: () => (typeof vocabKanji800Trang9 !== 'undefined' ? vocabKanji800Trang9 : null)
-    },
-    {
-        id: 'kanji800_10',
-        page: 10,
-        label: 'Trang 10',
-        shortName: 'K800 T.10',
-        title: 'Đông Du HT800 - Trang 10',
-        desc: '41 chữ & bộ mới ngoài HT400 (Chuy, Vũ, Cách, Hiệt, Mã, Tỵ, Xỉ & Mở rộng Bộ 1–32)',
-        range: '隣 (Lân) ➔ 韓 (Hàn)',
-        samples: ['集', '靴', '願', '保'],
-        count: 41,
-        getData: () => (typeof vocabKanji800Trang10 !== 'undefined' ? vocabKanji800Trang10 : null)
     }
 ];
 
@@ -306,8 +294,8 @@ const KANJI_PARTS_CONFIG = [
         shortName: 'Kanji P2',
         title: 'Part 2 • N4 — Đông Du HT800 Mở Rộng',
         modalTitle: 'Kanji Part 2 — N4 (Đông Du HT800)',
-        desc: '477 chữ & bộ mới ngoài HT400 (10 trang: Trang 1 ➔ 10)',
-        allSelectedLabel: '477 chữ & bộ mới N4 (HT800)',
+        desc: '408 chữ & bộ mới ngoài HT400 (9 trang: Trang 1 ➔ 9)',
+        allSelectedLabel: '408 chữ & bộ mới N4 (HT800)',
         icon: '🈯',
         tagClass: 'tag-emerald',
         isSpecial: true,
@@ -354,14 +342,7 @@ function getSelectedHomeRadicalsVocabData() {
             level: homeRadicalLevelFilter,
             includeRadicalEntry: true
         });
-        if (items.length === 0 && typeof KANJI_RADICAL_BY_NAME !== 'undefined' && KANJI_RADICAL_BY_NAME[radName]) {
-            const rad = KANJI_RADICAL_BY_NAME[radName];
-            if (rad && rad.char && !seenChars.has(rad.char)) {
-                seenChars.add(rad.char);
-                const key = `${rad.hanViet} (${rad.meaning})`;
-                usedKeys.add(key);
-                vocabMap[key] = rad.char;
-            }
+        if (items.length === 0) {
             return;
         }
         items.forEach(item => {
@@ -768,7 +749,7 @@ function getSelectedCountersVocabData(amount = 5) {
 }
 
 // ==========================================================================
-// 2. CẤU HÌNH 3 CHẶNG TỪ VỰNG N5 & N4 (BÀI 01 -> BÀI 26)
+// 2. CẤU HÌNH 3 CHẶNG TỪ VỰNG N5 & N4 (BÀI 01 -> BÀI 29)
 // ==========================================================================
 
 const VOCAB_STAGES_CONFIG = [
@@ -795,12 +776,12 @@ const VOCAB_STAGES_CONFIG = [
     {
         id: 'stage_3',
         level: 'N4',
-        badge: 'BÀI 25 – 26',
-        shortLabel: 'Bài 25–26',
-        title: 'Từ Vựng Bài 25 – 26',
-        desc: 'Thử thách, Sức khỏe, Di chuyển, Thắng thua & Hoạt động',
+        badge: 'BÀI 25 – 29',
+        shortLabel: 'Bài 25–29',
+        title: 'Từ Vựng Bài 25 – 29',
+        desc: 'Thử thách, Di chuyển, Chuẩn bị, Khả năng, Giác quan & Sự cố',
         icon: '🌳',
-        chapterIds: ['chuong25', 'chuong26']
+        chapterIds: ['chuong25', 'chuong26', 'chuong27', 'chuong28', 'chuong29']
     }
 ];
 
@@ -1109,6 +1090,42 @@ const CHAPTERS_CONFIG = [
         tagClass: '',
         getData: () => (typeof vocabChuong26 !== 'undefined' ? vocabChuong26 : null)
     },
+    {
+        id: 'chuong27',
+        stageId: 'stage_3',
+        label: 'Bài 27',
+        shortName: 'Ch.27',
+        title: 'Chuẩn bị, Sắp xếp & Đồ dùng',
+        desc: 'Động từ chuẩn bị, sắp xếp, cất đặt & vật dụng trong nhà',
+        icon: '🛋️',
+        tag: 'Bài 27',
+        tagClass: '',
+        getData: () => (typeof vocabChuong27 !== 'undefined' ? vocabChuong27 : null)
+    },
+    {
+        id: 'chuong28',
+        stageId: 'stage_3',
+        label: 'Bài 28',
+        shortName: 'Ch.28',
+        title: 'Khả năng, Giác quan & Đời sống',
+        desc: 'Động từ nghe nhìn, khả năng, âm thanh, gia đình & thói quen',
+        icon: '🎹',
+        tag: 'Bài 28',
+        tagClass: '',
+        getData: () => (typeof vocabChuong28 !== 'undefined' ? vocabChuong28 : null)
+    },
+    {
+        id: 'chuong29',
+        stageId: 'stage_3',
+        label: 'Bài 29',
+        shortName: 'Ch.29',
+        title: 'Trạng thái, Sự cố & Thiên tai',
+        desc: 'Trạng thái cơ thể, sự cố, thời tiết, cảm xúc & thao tác',
+        icon: '🌪️',
+        tag: 'Bài 29',
+        tagClass: '',
+        getData: () => (typeof vocabChuong29 !== 'undefined' ? vocabChuong29 : null)
+    },
     ...KANJI_PARTS_CONFIG,
     {
         id: 'kanji_radicals_group',
@@ -1129,13 +1146,13 @@ const CHAPTERS_CONFIG = [
     },
     {
         id: 'kanji_lessons',
-        partBadge: 'TỪ VỰNG • BÀI 1–26',
+        partBadge: 'TỪ VỰNG • BÀI 1–29',
         label: 'Kanji Bài',
         shortName: 'Kanji Bài',
         title: 'Từ Vựng Kanji Theo Bài',
-        desc: '612 từ vựng Hán tự từ Bài 1 ➔ Bài 26 (18 bài chuyên đề)',
+        desc: '702 từ vựng Hán tự từ Bài 1 ➔ Bài 29 (21 bài chuyên đề)',
         icon: '📗',
-        tag: '18 Bài (612 từ)',
+        tag: '21 Bài (702 từ)',
         tagClass: 'tag-emerald',
         isSpecial: true,
         isKanjiLessonGroup: true,

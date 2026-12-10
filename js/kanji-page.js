@@ -94,7 +94,7 @@ function renderHeroStats() {
             <div class="khs-item">
                 <div class="khs-label">Part 2 • N4 (HT800)</div>
                 <div class="khs-value">${n4TotalEntries} mục</div>
-                <div class="khs-sub">${n4PagesCount} trang (Trang 1 ➔ 10)</div>
+                <div class="khs-sub">${n4PagesCount} trang (Trang 1 ➔ ${n4PagesCount})</div>
             </div>
             <div class="khs-item">
                 <div class="khs-label">Kho Bộ Chữ Đông Du</div>
@@ -145,7 +145,10 @@ function toggleStudioPartAccordion(partKey, event) {
     grid.style.display = isHidden ? 'grid' : 'none';
     if (btn) {
         const label = partKey.toUpperCase();
-        btn.textContent = isHidden ? '▴ Thu gọn' : `▾ Mở 10 trang ${label}`;
+        const total = partKey === 'n4'
+            ? (typeof KANJI_800_PAGES_CONFIG !== 'undefined' ? KANJI_800_PAGES_CONFIG.length : 9)
+            : (typeof KANJI_PAGES_CONFIG !== 'undefined' ? KANJI_PAGES_CONFIG.length : 10);
+        btn.textContent = isHidden ? '▴ Thu gọn' : `▾ Mở ${total} trang ${label}`;
     }
 }
 
@@ -422,7 +425,7 @@ function updatePartStatusLabels() {
     };
 
     updateOne(KANJI_PAGES_CONFIG, 'n5-pages-status', 'Trang 0 ➔ 9');
-    updateOne(KANJI_800_PAGES_CONFIG, 'n4-pages-status', 'Trang 1 ➔ 10');
+    updateOne(KANJI_800_PAGES_CONFIG, 'n4-pages-status', `Trang 1 ➔ ${KANJI_800_PAGES_CONFIG.length}`);
 }
 
 function studySingleStudioPage(pageId, event) {
@@ -548,7 +551,8 @@ function getFilteredRadicalBuckets() {
     const buckets = [];
     KANJI_RADICALS_CONFIG.forEach(rad => {
         const bucket = statsMap.get(rad.name);
-        if (!bucket || bucket.items.length === 0) return;
+        if (!bucket) return;
+        if (radicalLevelFilter !== 'all' && bucket.items.length === 0) return;
         if (!matchesStrokeFilter(rad.strokes, radicalStrokeFilter)) return;
 
         if (queryRaw) {
@@ -666,7 +670,9 @@ function selectVisibleRadicals(selectAll) {
     }
 
     const buckets = getFilteredRadicalBuckets();
-    buckets.forEach(b => selectedStudioRadicals.add(b.radical.name));
+    buckets.forEach(b => {
+        if (b.items.length > 0) selectedStudioRadicals.add(b.radical.name);
+    });
     renderRadicalCards();
     updateStudioSelectedTotals();
 }
@@ -992,7 +998,7 @@ function handleExplorerFilterChange() {
     const pageVal = document.getElementById('explorer-page-filter')?.value || 'all';
     const radVal = document.getElementById('explorer-radical-filter')?.value || 'all';
     const matchVal = document.getElementById('explorer-match-filter')?.value || 'all';
-    const sortVal = document.getElementById('explorer-sort-filter')?.value || 'hv_az';
+    const sortVal = document.getElementById('explorer-sort-filter')?.value || 'page';
 
     const queryRaw = searchInput ? searchInput.value.trim() : '';
     if (clearBtn) clearBtn.style.display = queryRaw ? 'inline-flex' : 'none';
@@ -1205,7 +1211,10 @@ function openKanjiDetailModal({ icon, heading, subheading, items, onStart }) {
 
     const grid = document.getElementById('kdm-grid');
     if (grid) {
-        grid.innerHTML = items.map(item => {
+        if (!items || items.length === 0) {
+            grid.innerHTML = `<div class="vocab-empty-view" style="grid-column: 1 / -1; padding: 28px;"><h4>Chưa có chữ Hán nào trong bộ này</h4><p>Bộ thủ này chưa có chữ nào xuất hiện trong tài liệu N5–N4 hiện tại.</p></div>`;
+        } else {
+            grid.innerHTML = items.map(item => {
             const comps = (item.radicals || []).filter(r => r !== item.primaryRadical);
             const safeChar = escapeJsArg(item.char);
             return `
@@ -1224,11 +1233,13 @@ function openKanjiDetailModal({ icon, heading, subheading, items, onStart }) {
                     </div>
                 </div>
             `;
-        }).join('');
+            }).join('');
+        }
     }
 
     const startBtn = document.getElementById('kdm-start-btn');
     if (startBtn) {
+        startBtn.style.display = (items && items.length > 0) ? '' : 'none';
         startBtn.onclick = onStart || null;
     }
 

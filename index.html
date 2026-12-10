@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Klee+One:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=20261206i">
+    <link rel="stylesheet" href="css/style.css?v=20261210s">
 
     <!-- Vocabulary & Kanji Data Files -->
     <script src="js/data/chuong1.js?v=20260903"></script>
@@ -39,6 +39,9 @@
     <script src="js/data/chuong24.js?v=20261023"></script>
     <script src="js/data/chuong25.js?v=20261113"></script>
     <script src="js/data/chuong26.js?v=20261113"></script>
+    <script src="js/data/chuong27.js?v=20261210"></script>
+    <script src="js/data/chuong28.js?v=20261210"></script>
+    <script src="js/data/chuong29.js?v=20261210"></script>
     <script src="js/data/dem.js?v=20260903"></script>
     <script src="js/data/kanji0.js?v=20260903"></script>
     <script src="js/data/kanji1.js?v=20260903"></script>
@@ -50,22 +53,21 @@
     <script src="js/data/kanji7.js?v=20260903"></script>
     <script src="js/data/kanji8.js?v=20260903"></script>
     <script src="js/data/kanji9.js?v=20260923"></script>
-    <script src="js/data/kanji_lessons.js?v=20261121"></script>
-    <script src="js/data/kanji800_1.js?v=20261113b"></script>
-    <script src="js/data/kanji800_2.js?v=20261113b"></script>
-    <script src="js/data/kanji800_3.js?v=20261118"></script>
-    <script src="js/data/kanji800_4.js?v=20261118"></script>
-    <script src="js/data/kanji800_5.js?v=20261118"></script>
-    <script src="js/data/kanji800_6.js?v=20261118"></script>
-    <script src="js/data/kanji800_7.js?v=20261118"></script>
-    <script src="js/data/kanji800_8.js?v=20261118"></script>
-    <script src="js/data/kanji800_9.js?v=20261118"></script>
-    <script src="js/data/kanji800_10.js?v=20261118"></script>
+    <script src="js/data/kanji_lessons.js?v=20261210"></script>
+    <script src="js/data/kanji800_1.js?v=20261210"></script>
+    <script src="js/data/kanji800_2.js?v=20261210"></script>
+    <script src="js/data/kanji800_3.js?v=20261210"></script>
+    <script src="js/data/kanji800_4.js?v=20261210"></script>
+    <script src="js/data/kanji800_5.js?v=20261210"></script>
+    <script src="js/data/kanji800_6.js?v=20261210"></script>
+    <script src="js/data/kanji800_7.js?v=20261210"></script>
+    <script src="js/data/kanji800_8.js?v=20261210"></script>
+    <script src="js/data/kanji800_9.js?v=20261210"></script>
     <script src="js/data/kata.js?v=20261113"></script>
     <script src="js/data/tha_dong_tu.js?v=20261116"></script>
-    <script src="js/data/chapters.js?v=20261206h"></script>
-    <script src="js/data/kanji_network.js?v=20261206h"></script>
-    <script src="js/data/kanji_radicals.js?v=20261206h"></script>
+    <script src="js/data/chapters.js?v=20261210b"></script>
+    <script src="js/data/kanji_network.js?v=20261210"></script>
+    <script src="js/data/kanji_radicals.js?v=20261210"></script>
     <script src="js/kanji-hub.js?v=20261119b"></script>
     <script src="js/kanji-lesson-hub.js?v=20261119b"></script>
 </head>
@@ -74,14 +76,55 @@
 <!-- Header Navigation -->
 <header class="app-header">
     <div class="header-container">
-        <div class="brand brand-home-link" onclick="navigateToPage('home')" title="Về Trang chủ Japanese-Vocab">
+        <div class="brand brand-home-link" onclick="navigateToPage('home')" title="Trang chủ">
             <span class="brand-logo">🇯🇵</span>
             <h1 class="brand-name">Japanese-Vocab</h1>
         </div>
+
+        <nav class="header-nav" aria-label="Điều hướng chính">
+            <button type="button" class="header-nav-link active" data-nav-page="home" onclick="navigateToPage('home')">Trang chủ</button>
+
+            <div class="header-nav-dropdown">
+                <button type="button" class="header-nav-link has-chevron" data-nav-page="vocab" onclick="navigateToPage('vocab')">
+                    <span>Từ vựng</span>
+                    <svg class="hnl-chevron" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+                </button>
+                <div class="header-dropdown-menu">
+                    <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'stage_1' })">Bài 1–12 (N5)</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'stage_2' })">Bài 13–24 (N5)</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'stage_3' })">Bài 25–29 (N4)</button>
+                    <div class="hdm-divider"></div>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'thadongtu' })">Tha động từ</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'sodem' })">Số đếm</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'thoigian' })">Thời gian</button>
+                </div>
+            </div>
+
+            <div class="header-nav-dropdown">
+                <button type="button" class="header-nav-link has-chevron" data-nav-page="kanji" onclick="navigateToPage('kanji')">
+                    <span>Kanji</span>
+                    <svg class="hnl-chevron" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+                </button>
+                <div class="header-dropdown-menu">
+                    <button type="button" class="hdm-item" onclick="navigateToPage('kanji', { subCategory: 'n5' })">Kanji N5 (HT400)</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('kanji', { subCategory: 'n4' })">Kanji N4 (HT800)</button>
+                    <div class="hdm-divider"></div>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('kanji', { subCategory: 'lessons' })">Kanji Từ vựng</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('kanji', { subCategory: 'radicals' })">Theo Bộ thủ</button>
+                </div>
+            </div>
+
+            <button type="button" class="header-nav-link" data-nav-page="katakana" onclick="navigateToPage('katakana')">Katakana</button>
+        </nav>
+
         <div class="header-right">
-            <button type="button" class="header-status" id="selected-count-badge" style="display: none;" onclick="handleHeaderSelectedClick()" title="Bấm để bắt đầu ôn các mục đã chọn">
-                <span class="status-dot"></span> Đã chọn: <strong id="count-num">0</strong> mục
+            <button type="button" class="header-search-icon-btn" onmousedown="if (typeof captureVocabSearchSelection === 'function') captureVocabSearchSelection()" onclick="openVocabSummaryModal(event)" title="Tra cứu (Ctrl + K)" aria-label="Tra cứu">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/>
+                    <line x1="20" y1="20" x2="16.2" y2="16.2"/>
+                </svg>
             </button>
+            <span id="count-num" style="display: none;">0</span>
         </div>
     </div>
 </header>
@@ -113,36 +156,6 @@
                 <button type="button" class="srd-clear-btn" id="dock-clear-btn" onclick="toggleSelectAll(false)" style="display: none;" title="Bỏ chọn tất cả">✕ Bỏ chọn</button>
             </div>
 
-            <!-- Phương án 1: Cụm chuyển Từ điển / Flashcard Kanji gọn ngay trên Thanh Dock -->
-            <div class="dock-kanji-mode-wrap" id="dock-kanji-mode-wrap" style="display: none;">
-                <div class="dock-kanji-popover" id="dock-kanji-dir-popover" style="display: none;" onclick="event.stopPropagation()">
-                    <div class="dkp-title">Chiều thẻ Flashcard Kanji</div>
-                    <button type="button" class="dkp-item kanji-dir-pill" data-dir="kanji_to_all" onclick="pickKanjiDockDirection('kanji_to_all', event)">
-                        <span class="dkp-ic">漢</span>
-                        <span class="dkp-text">Kanji ➔ Hán-Việt • Hira • Nghĩa</span>
-                    </button>
-                    <button type="button" class="dkp-item kanji-dir-pill" data-dir="hira_to_kanji" onclick="pickKanjiDockDirection('hira_to_kanji', event)">
-                        <span class="dkp-ic">あ</span>
-                        <span class="dkp-text">Hiragana ➔ Kanji • Hán-Việt</span>
-                    </button>
-                    <button type="button" class="dkp-item kanji-dir-pill" data-dir="vn_to_kanji" onclick="pickKanjiDockDirection('vn_to_kanji', event)">
-                        <span class="dkp-ic">VN</span>
-                        <span class="dkp-text">Nghĩa Việt ➔ Kanji • Hira</span>
-                    </button>
-                </div>
-
-                <div class="dock-kmode-switch" role="tablist" aria-label="Chế độ học Kanji">
-                    <button type="button" class="dock-kmode-btn active" id="dock-kmode-dict" onclick="setKanjiMainExperience('dict', event)">
-                        📖 Từ điển
-                    </button>
-                    <button type="button" class="dock-kmode-btn" id="dock-kmode-flashcard" onclick="toggleKanjiDockPopover(event)">
-                        <span>🃏 Flashcard</span>
-                        <span class="dock-kmode-dir-tag" id="dock-kmode-dir-tag" style="display: none;">Kanji➔Nghĩa</span>
-                        <span class="dock-kmode-caret">▴</span>
-                    </button>
-                </div>
-            </div>
-
             <div class="srd-right">
                 <button type="button" class="srd-start-btn" id="dock-start-btn" onclick="startReview()">
                     <span id="dock-start-label">✨ Bắt đầu ôn tập</span>
@@ -163,12 +176,14 @@
         <!-- Top Header & Progress -->
         <div class="sc-fc-header" id="flashcard-header">
             <div class="sc-fc-header-left">
-                <span class="sc-fc-step-pill" id="progress">Thẻ 0 / 0</span>
+                <button type="button" class="sc-fc-exit-btn" id="flashcard-back-btn" onclick="returnToMenu(event)" title="Thoát (Esc)">✕ Thoát</button>
+            </div>
+            <div class="sc-fc-header-center">
                 <span class="sc-fc-chapter-label" id="fc-chapter-label"></span>
+                <span class="sc-fc-step-pill" id="progress">Thẻ 0 / 0</span>
             </div>
             <div class="sc-fc-header-right">
                 <button type="button" id="star-btn" class="sc-fc-icon-btn" onclick="toggleMark(event)" title="Đánh dấu (M)">☆</button>
-                <button type="button" class="sc-fc-exit-btn" id="flashcard-back-btn" onclick="returnToMenu(event)" title="Thoát (Esc)">✕ Thoát</button>
             </div>
         </div>
 
@@ -331,7 +346,7 @@
                 <div class="modal-title-icon kanji-header-icon">🈴</div>
                 <div>
                     <h2 class="modal-heading">Từ Vựng Kanji Theo Bài (Đông Du)</h2>
-                    <p class="modal-subheading">18 bài chuyên đề (612 từ vựng Hán tự)</p>
+                    <p class="modal-subheading">21 bài chuyên đề (702 từ vựng Hán tự)</p>
                 </div>
             </div>
             <button type="button" class="modal-close-btn" onclick="closeKanjiLessonModal()">✕</button>
@@ -340,10 +355,10 @@
         <div class="kanji-modal-toolbar">
             <div class="kanji-modal-stats">
                 <span class="km-stat-icon">📌</span>
-                <span>Đã chọn: <b id="kanji-lesson-modal-selected-count">0 / 18 bài (0 từ Hán tự)</b></span>
+                <span>Đã chọn: <b id="kanji-lesson-modal-selected-count">0 / 21 bài (0 từ Hán tự)</b></span>
             </div>
             <div class="kanji-modal-quick-actions">
-                <button type="button" class="km-btn km-btn-select-all" onclick="selectAllKanjiLessonCards(true)">✓ Chọn tất cả 18 bài</button>
+                <button type="button" class="km-btn km-btn-select-all" onclick="selectAllKanjiLessonCards(true)">✓ Chọn tất cả 21 bài</button>
                 <button type="button" class="km-btn km-btn-deselect" onclick="selectAllKanjiLessonCards(false)">✕ Bỏ chọn</button>
             </div>
         </div>
@@ -362,10 +377,10 @@
 
 <!-- Application Core Scripts -->
 <script src="js/audio.js?v=20260908"></script>
-<script src="js/study.js?v=20261206i"></script>
-<script src="js/summary.js?v=20261206d"></script>
+<script src="js/study.js?v=20261210b"></script>
+<script src="js/summary.js?v=20261210e"></script>
 <script src="js/home-daily.js?v=20261206i"></script>
-<script src="js/app.js?v=20261206i"></script>
+<script src="js/app.js?v=20261210o"></script>
 
 </body>
 </html>
