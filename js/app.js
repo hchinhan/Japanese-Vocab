@@ -9,7 +9,7 @@
 
 // Trạng thái điều hướng & chế độ học
 let currentPage = 'home';              // 'home' | 'vocab' | 'kanji' | 'katakana'
-let activeVocabCategory = 'stage_1';   // 'stage_1' | 'stage_2' | 'stage_3' | 'all' | 'thadongtu' | 'sodem' | 'thoigian'
+let activeVocabCategory = 'stage_1';   // 'stage_1' | 'stage_2' | 'stage_3' | 'all' | 'thadongtu' | 'sodem' | 'thoigian' | 'khac'
 let activeKanjiCategory = 'n5';        // 'n5' | 'n4' | 'lessons' | 'radicals'
 let selectedVocabMode = 'jp_to_vn';    // Mặc định: Mặt trước từ gốc -> Mặt sau nghĩa & ví dụ
 let selectedKanjiMode = 'kanji_dict';  // Mặc định: Học Kanji Từ điển & liên kết bộ/thành phần
@@ -79,6 +79,7 @@ function getAppDatasetStats() {
     const vocabChapters = getVocabChaptersList();
     const minnaWords = vocabChapters.reduce((sum, ch) => sum + getChapterWordCount(ch), 0);
     const tdtPhrases = typeof vocabThaDongTu !== 'undefined' ? Object.keys(vocabThaDongTu).length : 34;
+    const khacWords = typeof vocabKhac !== 'undefined' ? Object.keys(vocabKhac).length : 0;
     const n5Pages = KANJI_PARTS_CONFIG[0].pagesConfig;
     const n4Pages = KANJI_PARTS_CONFIG[1].pagesConfig;
     const n5Chars = n5Pages.reduce((s, p) => s + p.count, 0);
@@ -99,6 +100,8 @@ function getAppDatasetStats() {
         minnaWords,
         tdtPhrases,
         tdtPartsCount: THA_DONG_TU_GROUPS_CONFIG.length,
+        khacWords,
+        khacPartsCount: typeof KHAC_GROUPS_CONFIG !== 'undefined' ? KHAC_GROUPS_CONFIG.length : 0,
         numberCount,
         timeCount,
         n5PagesCount: n5Pages.length,
@@ -511,6 +514,7 @@ function renderChapterCards() {
             <input type="checkbox" id="chk-kanji_lessons">
             <input type="checkbox" id="chk-kata">
             <input type="checkbox" id="chk-tha_dong_tu">
+            <input type="checkbox" id="chk-khac">
             <input type="checkbox" id="chk-dem">
         `;
     }
@@ -555,7 +559,7 @@ function renderHomeViewHtml() {
                     <h2 class="home-hero-title">Không gian học Tiếng Nhật</h2>
                     <div class="home-hero-stats">
                         <div class="hh-stat">
-                            <span class="hh-stat-num">${stats.minnaWords + stats.tdtPhrases}+</span>
+                            <span class="hh-stat-num">${stats.minnaWords + stats.tdtPhrases + stats.khacWords}+</span>
                             <span class="hh-stat-label">Từ vựng</span>
                         </div>
                         <div class="hh-stat">
@@ -601,10 +605,11 @@ function renderHomeViewHtml() {
                             <span class="hpc-tag">Tha động từ</span>
                             <span class="hpc-tag">Số đếm</span>
                             <span class="hpc-tag">Thời gian</span>
+                            <span class="hpc-tag">Khác</span>
                         </div>
                     </div>
                     <div class="hpc-footer">
-                        <span class="hpc-status" id="home-status-vocab">6 nhóm</span>
+                        <span class="hpc-status" id="home-status-vocab">7 nhóm</span>
                         <span class="hpc-cta">Vào học <span class="hpc-arrow">➔</span></span>
                     </div>
                 </article>
@@ -802,6 +807,30 @@ function renderVocabPageHtml() {
         `;
     }).join('');
 
+    // 2B. Khác (Phó từ & Từ vựng quen thuộc) -> Dải ngang trực quan đồng bộ với Tha động từ
+    const khacStripsHtml = (typeof KHAC_GROUPS_CONFIG !== 'undefined' ? KHAC_GROUPS_CONFIG : []).map(g => {
+        const isChecked = typeof selectedKhacGroups !== 'undefined' && selectedKhacGroups.has(g.id);
+        return `
+            <div class="phrase-strip-card ${isChecked ? 'active' : ''}" id="khac-card-${g.id}" onclick="toggleKhacGroupItem('${g.id}', event)">
+                <input type="checkbox" id="chk-khac-${g.id}" class="hidden-item-chk" ${isChecked ? 'checked' : ''} onchange="onKhacGroupCheckboxChange('${g.id}', this.checked)">
+                <div class="psc-left">
+                    <span class="psc-part-pill">${escapeAppHtml(g.label)}</span>
+                    <div>
+                        <div class="psc-title">${escapeAppHtml(g.title)}</div>
+                        <div class="psc-count">${g.count} từ</div>
+                    </div>
+                </div>
+                <div class="psc-samples">
+                    ${g.samples.map(s => `<span class="psc-jp-chip">${escapeAppHtml(s)}</span>`).join('')}
+                </div>
+                <div class="psc-actions" onclick="event.stopPropagation()">
+                    <button type="button" class="lnt-icon-btn" onclick="previewKhacGroup('${g.id}', event)" title="Xem danh sách">👁️</button>
+                    <button type="button" class="lnt-play-btn" onclick="studySingleKhacGroup('${g.id}', event)" title="Học ngay">▶</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
     // 3. Số đếm & Thời gian -> Showcase Tiles, chọn là glow (bỏ tick box)
     const renderCounterShowcaseTiles = (groups) => groups.map(g => {
         const isChecked = selectedCounterGroups.has(g.id);
@@ -890,6 +919,11 @@ function renderVocabPageHtml() {
                                 <span class="ws-nav-label">Thời gian</span>
                                 <span class="ws-nav-count" id="vocab-status-thoigian">${timeCounters.length}</span>
                             </div>
+                            <div class="ws-nav-item ${activeVocabCategory === 'khac' ? 'active' : ''}" id="vocab-cat-card-khac" onclick="switchVocabCategory('khac')">
+                                <span class="ws-nav-icon">✨</span>
+                                <span class="ws-nav-label">Khác</span>
+                                <span class="ws-nav-count" id="vocab-status-khac">${stats.khacPartsCount}</span>
+                            </div>
                         </div>
                     </div>
                 </aside>
@@ -949,6 +983,20 @@ function renderVocabPageHtml() {
                         </div>
                         <div class="counter-show-grid counter-grid-3">
                             ${renderCounterShowcaseTiles(timeCounters)}
+                        </div>
+                    </div>
+
+                    <!-- Panel Khác (Phó từ & Từ vựng quen thuộc) -->
+                    <div class="ws-stage-panel" id="vocab-panel-khac" style="display: none;">
+                        <div class="ws-stage-bar">
+                            <h3 class="ws-stage-title">Khác <span class="ws-jp-sub">${stats.khacWords} từ</span></h3>
+                            <div class="ws-stage-actions">
+                                <button type="button" class="mini-pill-btn" onclick="toggleEntireKhacSession(true)">${stats.khacPartsCount > 1 ? `✓ Chọn cả ${stats.khacPartsCount}` : '✓ Chọn tất cả'}</button>
+                                <button type="button" class="mini-pill-btn" onclick="toggleEntireKhacSession(false)">✕ Bỏ chọn</button>
+                            </div>
+                        </div>
+                        <div class="phrase-strip-list">
+                            ${khacStripsHtml}
                         </div>
                     </div>
                 </div>
@@ -1841,6 +1889,13 @@ function buildSpotlightPool() {
         });
     }
 
+    if (typeof vocabKhac !== 'undefined' && vocabKhac) {
+        const khacCards = typeof buildUnifiedStudyCards === 'function' ? buildUnifiedStudyCards(vocabKhac) : [];
+        khacCards.forEach(c => {
+            pool.push({ vn: c.meaning, jp: c.jpFull, source: 'Khác', hanViet: '', speakText: c.speakText });
+        });
+    }
+
     spotlightPoolCache = pool;
     return pool;
 }
@@ -1932,7 +1987,7 @@ function switchVocabCategory(catId) {
 }
 
 function applyVocabCategoryView() {
-    const allCategories = ['stage_1', 'stage_2', 'stage_3', 'all', 'thadongtu', 'sodem', 'thoigian'];
+    const allCategories = ['stage_1', 'stage_2', 'stage_3', 'all', 'thadongtu', 'sodem', 'thoigian', 'khac'];
     const isLessonCat = ['stage_1', 'stage_2', 'stage_3', 'all'].includes(activeVocabCategory);
 
     allCategories.forEach(cat => {
@@ -1944,12 +1999,14 @@ function applyVocabCategoryView() {
     const tdtPanel = document.getElementById('vocab-panel-thadongtu');
     const sodemPanel = document.getElementById('vocab-panel-sodem');
     const thoigianPanel = document.getElementById('vocab-panel-thoigian');
+    const khacPanel = document.getElementById('vocab-panel-khac');
     const titleEl = document.getElementById('vocab-stage-panel-title');
 
     if (lessonsPanel) lessonsPanel.style.display = isLessonCat ? 'flex' : 'none';
     if (tdtPanel) tdtPanel.style.display = (activeVocabCategory === 'thadongtu') ? 'flex' : 'none';
     if (sodemPanel) sodemPanel.style.display = (activeVocabCategory === 'sodem') ? 'flex' : 'none';
     if (thoigianPanel) thoigianPanel.style.display = (activeVocabCategory === 'thoigian') ? 'flex' : 'none';
+    if (khacPanel) khacPanel.style.display = (activeVocabCategory === 'khac') ? 'flex' : 'none';
 
     if (isLessonCat) {
         if (activeVocabCategory === 'all') {
@@ -1965,7 +2022,11 @@ function applyVocabCategoryView() {
         const chOpts = document.getElementById('chapter-options');
         if (chOpts) chOpts.scrollTop = 0;
     } else {
-        const activePanel = activeVocabCategory === 'thadongtu' ? tdtPanel : (activeVocabCategory === 'sodem' ? sodemPanel : thoigianPanel);
+        const activePanel = activeVocabCategory === 'thadongtu'
+            ? tdtPanel
+            : (activeVocabCategory === 'sodem'
+                ? sodemPanel
+                : (activeVocabCategory === 'khac' ? khacPanel : thoigianPanel));
         const scrollBox = activePanel?.querySelector('.phrase-strip-list, .counter-show-grid');
         if (scrollBox) scrollBox.scrollTop = 0;
     }
@@ -2340,6 +2401,38 @@ function toggleEntireThaDongTuSession(selectAll) {
     updateSelectedCount();
 }
 
+function toggleKhacGroupItem(groupId, event) {
+    if (event && event.target.closest('.psc-actions')) return;
+    const next = !selectedKhacGroups.has(groupId);
+    onKhacGroupCheckboxChange(groupId, next);
+}
+
+function onKhacGroupCheckboxChange(groupId, isChecked) {
+    if (isChecked) selectedKhacGroups.add(groupId);
+    else selectedKhacGroups.delete(groupId);
+
+    const card = document.getElementById(`khac-card-${groupId}`);
+    const chk = document.getElementById(`chk-khac-${groupId}`);
+    if (card) card.classList.toggle('active', isChecked);
+    if (chk) chk.checked = isChecked;
+
+    updateSelectedCount();
+}
+
+function toggleEntireKhacSession(selectAll) {
+    if (typeof KHAC_GROUPS_CONFIG === 'undefined') return;
+    KHAC_GROUPS_CONFIG.forEach(g => {
+        if (selectAll) selectedKhacGroups.add(g.id);
+        else selectedKhacGroups.delete(g.id);
+
+        const card = document.getElementById(`khac-card-${g.id}`);
+        const chk = document.getElementById(`chk-khac-${g.id}`);
+        if (card) card.classList.toggle('active', selectAll);
+        if (chk) chk.checked = selectAll;
+    });
+    updateSelectedCount();
+}
+
 function toggleCounterGroupItem(groupId, event) {
     if (event && event.target.closest('.cst-foot')) return;
     const next = !selectedCounterGroups.has(groupId);
@@ -2414,6 +2507,18 @@ function updateSelectedCount() {
     if (tdtStatus) {
         tdtStatus.textContent = tdtSelected > 0 ? `${tdtSelected}/${tdtTotal}` : `${tdtTotal}`;
         tdtStatus.classList.toggle('has-selected', tdtSelected > 0);
+    }
+
+    // 2B. Khác (Phó từ & Từ vựng quen thuộc)
+    const khacSelected = typeof selectedKhacGroups !== 'undefined' ? selectedKhacGroups.size : 0;
+    const khacTotal = typeof KHAC_GROUPS_CONFIG !== 'undefined' ? KHAC_GROUPS_CONFIG.length : 0;
+    const legacyKhac = document.getElementById('chk-khac');
+    if (legacyKhac) legacyKhac.checked = khacSelected > 0;
+
+    const khacStatus = document.getElementById('vocab-status-khac');
+    if (khacStatus) {
+        khacStatus.textContent = khacSelected > 0 ? `${khacSelected}/${khacTotal}` : `${khacTotal}`;
+        khacStatus.classList.toggle('has-selected', khacSelected > 0);
     }
 
     // 3. Số đếm & Thời gian
@@ -2498,7 +2603,7 @@ function updateSelectedCount() {
     if (legacyKata) legacyKata.checked = kataSelected > 0;
 
     // 6. Badge trên 3 thẻ Trang chủ
-    const vocabTotalUnits = selectedVocabCount + tdtSelected + demSelected;
+    const vocabTotalUnits = selectedVocabCount + tdtSelected + khacSelected + demSelected;
     const kanjiTotalUnits = p1Selected + p2Selected + lessonSelected + radSelected;
 
     const homeVocabStatus = document.getElementById('home-status-vocab');
@@ -2506,7 +2611,7 @@ function updateSelectedCount() {
     const homeKataStatus = document.getElementById('home-status-katakana');
 
     if (homeVocabStatus) {
-        homeVocabStatus.textContent = vocabTotalUnits > 0 ? `✓ ${vocabTotalUnits} mục` : '6 nhóm';
+        homeVocabStatus.textContent = vocabTotalUnits > 0 ? `✓ ${vocabTotalUnits} mục` : '7 nhóm';
         homeVocabStatus.classList.toggle('is-active', vocabTotalUnits > 0);
     }
     if (homeKanjiStatus) {
@@ -2548,6 +2653,7 @@ function updateSelectedCount() {
             const parts = [];
             if (selectedVocabCount > 0) parts.push(`${selectedVocabCount} bài TV`);
             if (tdtSelected > 0) parts.push(`${tdtSelected} Tha ĐT`);
+            if (khacSelected > 0) parts.push(`${khacSelected} Khác`);
             if (demSelected > 0) parts.push(`${demSelected} Đếm/TG`);
             if (p1Selected > 0) parts.push(`${p1Selected} trang N5`);
             if (p2Selected > 0) parts.push(`${p2Selected} trang N4`);
@@ -2562,10 +2668,10 @@ function updateSelectedCount() {
         dockClearBtn.style.display = totalSelectedItems > 0 ? 'inline-flex' : 'none';
     }
 
-    renderActiveSelectionStrip(selectedVocabCount, radSelected, lessonSelected, p1Selected, p2Selected, kataSelected, tdtSelected, numberSelected, timeSelected);
+    renderActiveSelectionStrip(selectedVocabCount, radSelected, lessonSelected, p1Selected, p2Selected, kataSelected, tdtSelected, numberSelected, timeSelected, khacSelected);
 }
 
-function renderActiveSelectionStrip(vocabCount, radCount, kLessonCount, p1Count, p2Count, kataCount, tdtCount, numberCount, timeCount) {
+function renderActiveSelectionStrip(vocabCount, radCount, kLessonCount, p1Count, p2Count, kataCount, tdtCount, numberCount, timeCount, khacCount = 0) {
     const bar = document.getElementById('active-selection-bar');
     const chipsContainer = document.getElementById('active-selection-chips');
     if (!bar || !chipsContainer) return;
@@ -2575,6 +2681,7 @@ function renderActiveSelectionStrip(vocabCount, radCount, kLessonCount, p1Count,
     if (tdtCount > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('vocab', { subCategory: 'thadongtu' })">Tha ĐT: <b>${tdtCount}</b> <button type="button" onclick="event.stopPropagation(); toggleEntireThaDongTuSession(false)">✕</button></span>`);
     if (numberCount > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('vocab', { subCategory: 'sodem' })">Số đếm: <b>${numberCount}</b> <button type="button" onclick="event.stopPropagation(); toggleCounterCategory('number', false)">✕</button></span>`);
     if (timeCount > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('vocab', { subCategory: 'thoigian' })">Thời gian: <b>${timeCount}</b> <button type="button" onclick="event.stopPropagation(); toggleCounterCategory('time', false)">✕</button></span>`);
+    if (khacCount > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('vocab', { subCategory: 'khac' })">Khác: <b>${khacCount}</b> <button type="button" onclick="event.stopPropagation(); toggleEntireKhacSession(false)">✕</button></span>`);
     if (p1Count > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('kanji', { subCategory: 'n5' })">Kanji N5: <b>${p1Count}</b> <button type="button" onclick="event.stopPropagation(); toggleHomeKanjiPartAllPages('kanji', false)">✕</button></span>`);
     if (p2Count > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('kanji', { subCategory: 'n4' })">Kanji N4: <b>${p2Count}</b> <button type="button" onclick="event.stopPropagation(); toggleHomeKanjiPartAllPages('kanji800', false)">✕</button></span>`);
     if (kLessonCount > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('kanji', { subCategory: 'lessons' })">Kanji Bài: <b>${kLessonCount}</b> <button type="button" onclick="event.stopPropagation(); toggleAllHomeKanjiLessons(false)">✕</button></span>`);
@@ -2600,6 +2707,7 @@ function toggleSelectAll(selectAll) {
     toggleAllHomeKanjiPages(selectAll);
     toggleEntireKataSession(selectAll);
     toggleEntireThaDongTuSession(selectAll);
+    toggleEntireKhacSession(selectAll);
     toggleEntireCounterSession(selectAll);
     updateSelectedCount();
 }
@@ -2685,6 +2793,19 @@ function studySingleThaDongTuGroup(groupId, event) {
         g.getData(),
         `Tha động từ • ${g.label}`,
         () => studySingleThaDongTuGroup(groupId, null),
+        { allowKanjiDict: true }
+    );
+}
+
+function studySingleKhacGroup(groupId, event) {
+    if (event) { event.stopPropagation(); event.preventDefault(); }
+    if (typeof KHAC_GROUPS_CONFIG === 'undefined') return;
+    const g = KHAC_GROUPS_CONFIG.find(item => item.id === groupId);
+    if (!g) return;
+    startFlashcardSession(
+        g.getData(),
+        `Khác • ${g.title}`,
+        () => studySingleKhacGroup(groupId, null),
         { allowKanjiDict: true }
     );
 }
@@ -2919,6 +3040,29 @@ function previewThaDongTuGroup(groupId, event) {
         subheading: `${entries.length} cụm`,
         entries,
         onStart: () => studySingleThaDongTuGroup(groupId, null)
+    });
+}
+
+function previewKhacGroup(groupId, event) {
+    if (event) event.stopPropagation();
+    if (typeof KHAC_GROUPS_CONFIG === 'undefined') return;
+    const g = KHAC_GROUPS_CONFIG.find(item => item.id === groupId);
+    if (!g) return;
+    const data = g.getData() || {};
+    const cards = typeof buildUnifiedStudyCards === 'function' ? buildUnifiedStudyCards(data) : [];
+    const entries = cards.map(c => ({
+        jpDisplay: c.jpFull,
+        vnDisplay: c.meaning,
+        speakText: c.speakText,
+        examples: c.examples
+    }));
+
+    openItemPreviewModal({
+        icon: '✨',
+        heading: `Khác — ${g.title}`,
+        subheading: `${entries.length} từ`,
+        entries,
+        onStart: () => studySingleKhacGroup(groupId, null)
     });
 }
 

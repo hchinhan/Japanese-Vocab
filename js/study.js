@@ -246,6 +246,7 @@ function startReview() {
             (chapter.isKanjiLessonGroup && typeof selectedKanjiLessons !== 'undefined' && selectedKanjiLessons.size > 0) ||
             (chapter.isKataGroup && chapter.selectedGroups && chapter.selectedGroups.size > 0) ||
             (chapter.isThaDongTuGroup && chapter.selectedGroups && chapter.selectedGroups.size > 0) ||
+            (chapter.isKhacGroup && chapter.selectedGroups && chapter.selectedGroups.size > 0) ||
             (chapter.isCounterGroup && chapter.selectedGroups && chapter.selectedGroups.size > 0);
 
         if ((chk && chk.checked) || hasGroupSelection) {
@@ -297,6 +298,16 @@ function startReview() {
                             if (chapter.selectedGroups.has(g.id)) partLabels.push(g.label);
                         });
                         selectedNames.push(`Tha động từ (${partLabels.join(', ')})`);
+                    }
+                } else if (chapter.isKhacGroup && Array.isArray(chapter.groupsConfig) && chapter.selectedGroups) {
+                    if (chapter.selectedGroups.size === chapter.groupsConfig.length) {
+                        selectedNames.push(chapter.groupsConfig.length === 1 ? `Khác (${chapter.groupsConfig[0].label})` : `Khác`);
+                    } else {
+                        const partLabels = [];
+                        chapter.groupsConfig.forEach(g => {
+                            if (chapter.selectedGroups.has(g.id)) partLabels.push(g.label);
+                        });
+                        selectedNames.push(`Khác (${partLabels.join(', ')})`);
                     }
                 } else if (chapter.isCounterGroup && Array.isArray(chapter.groupsConfig) && chapter.selectedGroups) {
                     if (chapter.selectedGroups.size === chapter.groupsConfig.length) {

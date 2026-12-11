@@ -604,6 +604,42 @@ function getSelectedThaDongTuVocabData() {
 }
 
 // ==========================================================================
+// 1F-B. CẤU HÌNH MỤC KHÁC (PHÓ TỪ QUEN THUỘC & TỪ VỰNG MỞ RỘNG)
+// ==========================================================================
+
+const selectedKhacGroups = new Set();
+
+const KHAC_GROUPS_CONFIG = [
+    {
+        id: 'khac_pho_tu',
+        page: 1,
+        label: 'Phó từ',
+        shortName: 'Phó từ',
+        title: 'Phó từ quen thuộc (副詞)',
+        desc: 'Tổng hợp 74 phó từ thông dụng trong giao tiếp & N5–N4',
+        samples: ['すぐ', 'さっき', 'ずっと', '最近', 'もうすぐ', 'よく'],
+        get count() {
+            return Object.keys(this.getData()).length;
+        },
+        getData() {
+            return typeof vocabKhacPhoTu !== 'undefined' && vocabKhacPhoTu
+                ? vocabKhacPhoTu
+                : {};
+        }
+    }
+];
+
+function getSelectedKhacVocabData() {
+    const combined = {};
+    KHAC_GROUPS_CONFIG.forEach(g => {
+        if (selectedKhacGroups.has(g.id)) {
+            Object.assign(combined, g.getData());
+        }
+    });
+    return combined;
+}
+
+// ==========================================================================
 // 1G. CẤU HÌNH ĐẾM SỐ TÁCH THEO 7 CHUYÊN MỤC ĐẾM
 // ==========================================================================
 
@@ -1207,5 +1243,22 @@ const CHAPTERS_CONFIG = [
         selectedGroups: selectedCounterGroups,
         getData: (count = 5) => getSelectedCountersVocabData(count),
         getAllData: (count = 5) => (typeof generateMixedCounters === 'function' ? generateMixedCounters(count) : null)
+    },
+    {
+        id: 'khac',
+        label: 'Khác',
+        shortName: 'Khác',
+        title: 'Khác — Phó Từ & Từ Vựng Quen Thuộc',
+        desc: 'Tổng hợp 74 phó từ quen thuộc & từ vựng mở rộng',
+        icon: '✨',
+        tag: '74 từ',
+        tagClass: 'tag-emerald',
+        isSpecial: true,
+        isKhacSection: true,
+        isKhacGroup: true,
+        groupsConfig: KHAC_GROUPS_CONFIG,
+        selectedGroups: selectedKhacGroups,
+        getData: () => getSelectedKhacVocabData(),
+        getAllData: () => (typeof vocabKhac !== 'undefined' ? vocabKhac : null)
     }
 ];
