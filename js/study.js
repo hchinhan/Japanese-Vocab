@@ -236,6 +236,8 @@ function startReview() {
     const selectedModeInput = document.querySelector('input[name="studyMode"]:checked');
     if (selectedModeInput) {
         currentMode = selectedModeInput.value;
+    } else {
+        currentMode = 'jp_to_vn';
     }
 
     CHAPTERS_CONFIG.forEach(chapter => {
@@ -372,14 +374,22 @@ function startFlashcardSession(vocabMap, sessionTitle, restartFn = null, opts = 
     const selectedModeInput = document.querySelector('input[name="studyMode"]:checked');
     if (selectedModeInput) {
         currentMode = selectedModeInput.value;
+    } else {
+        currentMode = 'jp_to_vn';
     }
 
-    // Nếu đang chọn chế độ Học Kanji Từ điển
-    if (currentMode === 'kanji_dict' && typeof openKanjiDictionarySession === 'function' && (!opts || opts.allowKanjiDict !== false)) {
-        openKanjiDictionarySession(vocabMap, sessionTitle, {
-            isKanjiLesson: !!(opts && opts.isKanjiLesson)
-        });
-        return;
+    // Nếu đang chọn chế độ Từ điển
+    if (currentMode === 'kanji_dict') {
+        if (typeof openKanjiDictionarySession === 'function' && (!opts || opts.allowKanjiDict !== false)) {
+            openKanjiDictionarySession(vocabMap, sessionTitle, {
+                isKanjiLesson: !!(opts && opts.isKanjiLesson)
+            });
+            return;
+        }
+        const fallbackScope = typeof resolveModeScope === 'function' ? resolveModeScope() : 'vocab';
+        currentMode = typeof getFlashcardDirForScope === 'function'
+            ? getFlashcardDirForScope(fallbackScope)
+            : 'jp_to_vn';
     }
 
     studyCards = buildUnifiedStudyCards(currentVocab, kanjiLessonQuestionKeys);
@@ -462,7 +472,12 @@ function showQuestion() {
     if (fillEl) fillEl.style.width = `${Math.round(((currentIndex + 1) / total) * 100)}%`;
 
     const card3d = document.getElementById('sc-fc-3d-card');
-    if (card3d) card3d.classList.remove('is-flipped');
+    if (card3d && card3d.classList.contains('is-flipped')) {
+        card3d.style.transition = 'none';
+        card3d.classList.remove('is-flipped');
+        void card3d.offsetWidth;
+        card3d.style.transition = '';
+    }
 
     const frontBadge = document.getElementById('fc-front-badge');
     const backBadge = document.getElementById('fc-back-badge');
@@ -621,14 +636,14 @@ function syncFlashcardDockButtons() {
     const nextBtn = document.getElementById('next-btn');
 
     if (prevBtn) {
-        prevBtn.disabled = (currentIndex === 0);
+        prevBtn.disabled = (currentIndex === 0 && !isShowingAnswer);
     }
     if (actionBtn) {
         actionBtn.textContent = isShowingAnswer ? 'Lật lại' : 'Hiện nghĩa';
         actionBtn.classList.toggle('is-flipped', isShowingAnswer);
     }
     if (nextBtn) {
-        nextBtn.textContent = (currentIndex === studyCards.length - 1) ? 'Hoàn thành ✓' : 'Sau →';
+        nextBtn.textContent = (currentIndex === studyCards.length - 1 && isShowingAnswer) ? 'Hoàn thành ✓' : 'Sau →';
     }
 }
 
@@ -656,6 +671,17 @@ function showAnswer() {
     syncFlashcardDockButtons();
 }
 
+function hideAnswer() {
+    if (!is3DFlashcardUI()) {
+        showQuestion();
+        return;
+    }
+    const card3d = document.getElementById('sc-fc-3d-card');
+    isShowingAnswer = false;
+    if (card3d) card3d.classList.remove('is-flipped');
+    syncFlashcardDockButtons();
+}
+
 function playAudio(event) {
     if (event) event.stopPropagation();
     const card = getCurrentCard();
@@ -678,6 +704,10 @@ function nextQuestion(event) {
         clearTimeout(wordClickTimeout);
         wordClickTimeout = null;
     }
+    if (!isShowingAnswer) {
+        showAnswer();
+        return;
+    }
     currentIndex++;
     if (currentIndex >= studyCards.length) {
         showEndScreen();
@@ -691,6 +721,10 @@ function prevQuestion(event) {
     if (wordClickTimeout) {
         clearTimeout(wordClickTimeout);
         wordClickTimeout = null;
+    }
+    if (isShowingAnswer) {
+        hideAnswer();
+        return;
     }
     if (currentIndex > 0) {
         currentIndex--;
@@ -956,6 +990,9 @@ function renderLegacyFlashcardAnswer() {
     if (lp) lp.style.display = 'none';
     if (sb) sb.style.display = 'flex';
     renderKanjiRadicalAnswerTags(card.term);
+
+    const prevBtn = document.getElementById('prev-btn');
+    if (prevBtn) prevBtn.style.display = 'block';
 
     const actionBtn = document.getElementById('action-btn');
     if (actionBtn) {

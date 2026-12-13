@@ -12,15 +12,37 @@ let allPhrasePool = [];       // Kho cụm từ / câu ví dụ thật (cũng d�
 let allCounterList = [];      // Kho đếm số (chỉ hiện khi chọn lọc Đếm số)
 let currentFilteredList = [];
 let currentDictFlashcardIndex = -1;
-let isDictFlashcardQuizHidden = false;
+let dictInspectState = {
+    baseItem: null,
+    activeCharIdx: 0,
+    inspectStack: []
+};
 
-// Trạng thái bộ lọc Từ điển & Tìm kiếm
-let currentDictCategory = 'vocab';        // 'vocab' | 'grammar' | 'kanji' | 'all'
+// Trạng thái bộ lọc Tra nhanh (Quick Search Modal)
+let currentDictCategory = 'all';          // 'all' | 'vocab' | 'grammar' | 'kanji'
 let currentDictOrderMode = 'chapter';     // 'chapter' | 'vn_az' | 'jp_50' | 'hv_az'
 let currentDictLetter = 'all';            // 'all' | 'A'..'Y' | 'あ'..'わ'
 let currentDictSubKana = 'all';           // 'all' | 'か'..'こ'...
 let searchPrecisionMode = 'exact';        // 'exact' | 'broad'
 let isDictionaryFullscreen = false;
+
+// Trạng thái Trang Từ điển độc lập (#page-dictionary)
+let dictPageState = {
+    query: '',
+    category: 'all',        // 'all' | 'vocab' | 'kanji' | 'grammar'
+    chapter: 'all',
+    orderMode: 'chapter',   // 'chapter' | 'vn_az' | 'jp_50' | 'hv_az'
+    letter: 'all',
+    subKana: 'all',
+    precision: 'exact',     // 'exact' | 'broad'
+    items: [],
+    renderedCount: 0,
+    selectedIndex: 0,
+    activeCharIdx: 0,
+    inspectStack: [],
+    debounceTimer: null
+};
+const DICT_PAGE_BATCH_SIZE = 60;
 
 // ==========================================================================
 // 1. BẢNG MÃ CHUYỂN ĐỔI KANA <-> ROMAJI & CHUẨN HÓA NGÔN NGỮ
@@ -477,11 +499,22 @@ function classifyRawDictEntry(chapterId, vnKey, jpVal, options = {}) {
     return 'vocab';
 }
 
+function normalizeHanVietSortKey(hvText) {
+    if (!hvText) return '';
+    return String(hvText)
+        .toLowerCase()
+        .trim()
+        .replace(/^bộ\s+/i, '')
+        .replace(/^(?:3|4|hai|ba)\s+chấm\s+/i, '')
+        .trim();
+}
+
 function buildSearchMetricsOnItem(item) {
     const vnParsed = tokenizeVietnameseText(item.meaningText);
     const vnNoToneParsed = tokenizeVietnameseText(removeVietnameseTones(item.meaningText));
 
     const hanVietLower = (item.hanVietText || '').toLowerCase().trim();
+    const hanVietSortKey = normalizeHanVietSortKey(item.hanVietText);
     const hanVietNoTone = removeVietnameseTones(hanVietLower);
     const hanVietTokens = hanVietNoTone.split(/[\s,;/・\-]+/).filter(Boolean);
 
@@ -502,9 +535,10 @@ function buildSearchMetricsOnItem(item) {
 
     item.jpSurfaceLower = (item.jpSurface || '').toLowerCase();
     item.hanVietLower = hanVietLower;
+    item.hanVietSortKey = hanVietSortKey;
     item.hanVietNoTone = hanVietNoTone;
     item.hanVietTokens = hanVietTokens;
-    item.hanVietInitial = item.hanVietText ? extractVietnameseInitial(item.hanVietText) : '';
+    item.hanVietInitial = hanVietSortKey ? extractVietnameseInitial(hanVietSortKey) : '';
     item.vnMainLower = vnParsed.clean;
     item.vnMainNoTone = vnNoToneParsed.clean;
     item.vnSegmentsLower = vnParsed.segments;
@@ -776,6 +810,16 @@ function buildUnifiedDictionaryIndex() {
         if (targetMap.has(dedupeKey)) {
             const existing = targetMap.get(dedupeKey);
             addSourceToItem(existing, srcObj);
+            if (!existing.pageOrderMap) existing.pageOrderMap = {};
+            if (typeof options.entrySeq === 'number' && existing.pageOrderMap[chapterId] === undefined) {
+                existing.pageOrderMap[chapterId] = options.entrySeq;
+            }
+            if (options.kanjiGroupId && typeof options.groupSeq === 'number' && existing.pageOrderMap[options.kanjiGroupId] === undefined) {
+                existing.pageOrderMap[options.kanjiGroupId] = options.groupSeq;
+            }
+            if (isKanjiLesson && typeof options.groupSeq === 'number' && existing.pageOrderMap.kanji_lessons === undefined) {
+                existing.pageOrderMap.kanji_lessons = options.groupSeq;
+            }
             mergeVietnameseMeanings(existing.meaningList, cleanMeaning);
             existing.meaningText = existing.meaningList.join(' • ');
             existing.vn = existing.meaningText;
@@ -798,6 +842,16 @@ function buildUnifiedDictionaryIndex() {
             const readingDisplay = (hiraReading && hiraReading !== jpSurface && containsKanjiChar(jpSurface))
                 ? hiraReading
                 : '';
+            const pageOrderMap = {};
+            if (typeof options.entrySeq === 'number') {
+                pageOrderMap[chapterId] = options.entrySeq;
+            }
+            if (options.kanjiGroupId && typeof options.groupSeq === 'number') {
+                pageOrderMap[options.kanjiGroupId] = options.groupSeq;
+            }
+            if (isKanjiLesson && typeof options.groupSeq === 'number') {
+                pageOrderMap.kanji_lessons = options.groupSeq;
+            }
             const item = {
                 entryType,
                 chapterId,
@@ -805,6 +859,7 @@ function buildUnifiedDictionaryIndex() {
                 chapterTitle,
                 sources: [srcObj],
                 kanjiGroupIds: options.kanjiGroupId ? [options.kanjiGroupId] : [],
+                pageOrderMap,
                 hasKanjiLessonSource: isKanjiLesson,
                 hasKanjiPageSource: isKanji,
                 hasKanji: containsKanjiChar(jpSurface),
@@ -833,29 +888,38 @@ function buildUnifiedDictionaryIndex() {
             if (chapter.id === 'dem') {
                 if (typeof generateMixedCounters === 'function') {
                     const cData = generateMixedCounters(10);
+                    let seq = 0;
                     for (const vnKey in cData) {
-                        ingestEntry('dem', 'Đếm số', 'Luyện đếm số', vnKey, cData[vnKey]);
+                        ingestEntry('dem', 'Đếm số', 'Luyện đếm số', vnKey, cData[vnKey], { entrySeq: seq++ });
                     }
                 }
             } else if (chapter.isKanjiPageGroup && Array.isArray(chapter.pagesConfig)) {
+                let groupSeq = 0;
                 chapter.pagesConfig.forEach(p => {
                     const pData = p.getData ? p.getData() : null;
                     if (pData) {
+                        let pageSeq = 0;
                         for (const vnKey in pData) {
                             ingestEntry(p.id, p.shortName, `${p.shortName} - ${p.title}`, vnKey, pData[vnKey], {
                                 isKanji: true,
-                                kanjiGroupId: chapter.id
+                                kanjiGroupId: chapter.id,
+                                entrySeq: pageSeq++,
+                                groupSeq: groupSeq++
                             });
                         }
                     }
                 });
             } else if (chapter.isKanjiLessonGroup && typeof KANJI_LESSONS_CONFIG !== 'undefined') {
+                let groupSeq = 0;
                 KANJI_LESSONS_CONFIG.forEach(l => {
                     const lData = l.getData ? l.getData() : null;
                     if (lData) {
+                        let lessonSeq = 0;
                         for (const vnKey in lData) {
                             ingestEntry(l.id, l.shortName, `${l.shortName} - ${l.title}`, vnKey, lData[vnKey], {
-                                isKanjiLesson: true
+                                isKanjiLesson: true,
+                                entrySeq: lessonSeq++,
+                                groupSeq: groupSeq++
                             });
                         }
                     }
@@ -868,8 +932,11 @@ function buildUnifiedDictionaryIndex() {
                     const chapterTitle = chapter.title.toLowerCase().startsWith(chapter.label.toLowerCase())
                         ? chapter.title
                         : `${chapter.label} - ${chapter.title}`;
+                    let entrySeq = 0;
                     for (const vnKey in data) {
-                        ingestEntry(chapter.id, chapter.label, chapterTitle, vnKey, data[vnKey]);
+                        ingestEntry(chapter.id, chapter.label, chapterTitle, vnKey, data[vnKey], {
+                            entrySeq: entrySeq++
+                        });
                     }
                 }
             }
@@ -995,6 +1062,11 @@ function updateDictCategoryCountsUI() {
     setC('dict-cat-count-grammar', grammarCount);
     setC('dict-cat-count-kanji', kanjiCount);
     setC('dict-cat-count-all', allCount);
+
+    setC('dp-cat-count-vocab', vocabCount);
+    setC('dp-cat-count-grammar', grammarCount);
+    setC('dp-cat-count-kanji', kanjiCount);
+    setC('dp-cat-count-all', allCount);
 }
 
 // ==========================================================================
@@ -1214,11 +1286,11 @@ function renderDictionaryIndexBar() {
     }
 }
 
-function compareItemsByDictionaryOrder(a, b) {
-    if (currentDictOrderMode === 'vn_az') {
+function compareItemsByOrderMode(a, b, orderMode) {
+    if (orderMode === 'vn_az') {
         return a.vnSortKey.localeCompare(b.vnSortKey, 'vi');
     }
-    if (currentDictOrderMode === 'jp_50') {
+    if (orderMode === 'jp_50') {
         if (a.hiraReading && b.hiraReading) {
             return a.hiraReading.localeCompare(b.hiraReading, 'ja');
         }
@@ -1226,14 +1298,18 @@ function compareItemsByDictionaryOrder(a, b) {
         if (b.hiraReading) return 1;
         return a.jpSurface.localeCompare(b.jpSurface, 'ja');
     }
-    if (currentDictOrderMode === 'hv_az') {
-        const hvA = a.hanVietLower || a.vnSortKey;
-        const hvB = b.hanVietLower || b.vnSortKey;
+    if (orderMode === 'hv_az') {
+        const hvA = a.hanVietSortKey || a.hanVietLower || a.vnSortKey;
+        const hvB = b.hanVietSortKey || b.hanVietLower || b.vnSortKey;
         const cmp = hvA.localeCompare(hvB, 'vi');
         if (cmp !== 0) return cmp;
         return a.vnSortKey.localeCompare(b.vnSortKey, 'vi');
     }
     return 0;
+}
+
+function compareItemsByDictionaryOrder(a, b) {
+    return compareItemsByOrderMode(a, b, currentDictOrderMode);
 }
 
 // ==========================================================================
@@ -1326,16 +1402,21 @@ function consumePendingSelectionQuery() {
     return '';
 }
 
-function populateVocabChapterFilterOptions() {
-    const select = document.getElementById('vocab-chapter-filter');
-    if (!select || typeof CHAPTERS_CONFIG === 'undefined') return;
+function buildChapterFilterOptionsHtml(category = 'all') {
+    if (typeof CHAPTERS_CONFIG === 'undefined') {
+        return '<option value="all">📚 Tất cả bài học</option>';
+    }
 
-    const prevVal = select.value || 'all';
-    let optionsHtml = '<option value="all">📚 Tất cả bài học</option>';
+    const isKanjiOnly = (category === 'kanji');
+    const isVocabOrGrammar = (category === 'vocab' || category === 'grammar');
+    let optionsHtml = isKanjiOnly
+        ? '<option value="all">📄 Tất cả trang Đông Du (N5 + N4)</option>'
+        : '<option value="all">📚 Tất cả bài &amp; trang Đông Du</option>';
 
     CHAPTERS_CONFIG.forEach(chapter => {
         if (chapter.skipInSummary) return;
         if (chapter.isKanjiPageGroup && Array.isArray(chapter.pagesConfig)) {
+            if (isVocabOrGrammar) return;
             const totalChars = chapter.pagesConfig.reduce((acc, p) => acc + p.count, 0);
             const totalPages = chapter.pagesConfig.length;
             optionsHtml += `<optgroup label="${escapeHtml(chapter.icon)} ${escapeHtml(chapter.title)} (${totalChars} chữ)">`;
@@ -1345,6 +1426,7 @@ function populateVocabChapterFilterOptions() {
             });
             optionsHtml += `</optgroup>`;
         } else if (chapter.isKanjiLessonGroup) {
+            if (isKanjiOnly) return;
             const totalLessonWords = typeof KANJI_LESSONS_CONFIG !== 'undefined'
                 ? KANJI_LESSONS_CONFIG.reduce((acc, l) => acc + l.count, 0)
                 : 702;
@@ -1360,6 +1442,7 @@ function populateVocabChapterFilterOptions() {
             }
             optionsHtml += `</optgroup>`;
         } else {
+            if (isKanjiOnly) return;
             const hasData = (chapter.id === 'dem')
                 ? (typeof generateMixedCounters === 'function')
                 : !!(chapter.getAllData ? chapter.getAllData() : (chapter.getData ? chapter.getData() : null));
@@ -1369,10 +1452,123 @@ function populateVocabChapterFilterOptions() {
         }
     });
 
-    select.innerHTML = optionsHtml;
-    if (select.querySelector(`option[value="${prevVal}"]`)) {
-        select.value = prevVal;
+    return optionsHtml;
+}
+
+function populateVocabChapterFilterOptions() {
+    const legacySelect = document.getElementById('vocab-chapter-filter');
+    if (legacySelect) {
+        const prevVal = legacySelect.value || 'all';
+        legacySelect.innerHTML = buildChapterFilterOptionsHtml('all');
+        if (legacySelect.querySelector(`option[value="${prevVal}"]`)) {
+            legacySelect.value = prevVal;
+        }
     }
+    syncDictPageChapterOptions();
+}
+
+function syncDictPageChapterOptions() {
+    const select = document.getElementById('dict-page-chapter-filter');
+    if (!select) return;
+    select.innerHTML = buildChapterFilterOptionsHtml(dictPageState.category);
+    if (select.querySelector(`option[value="${dictPageState.chapter}"]`)) {
+        select.value = dictPageState.chapter;
+    } else {
+        dictPageState.chapter = 'all';
+        select.value = 'all';
+    }
+}
+
+function escapeDictJsArg(str) {
+    return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function extractDictInspectKanjiChars(str) {
+    if (!str) return [];
+    const matches = String(str).match(/[\u4E00-\u9FFF\u3400-\u4DBF]/g) || [];
+    return Array.from(new Set(matches));
+}
+
+function buildDictInspectKanjiCard(char, fallbackItem = null) {
+    const catalog = typeof getUnifiedKanjiCatalog === 'function' ? getUnifiedKanjiCatalog() : [];
+    const found = catalog.find(it => it.char === char) || null;
+    const radObj = typeof KANJI_RADICALS_CONFIG !== 'undefined'
+        ? KANJI_RADICALS_CONFIG.find(r => r.char === char)
+        : null;
+    const tags = typeof getKanjiRadicalTagInfo === 'function' ? getKanjiRadicalTagInfo(char) : null;
+
+    const fbRad = fallbackItem && fallbackItem.radicalInfo ? fallbackItem.radicalInfo : null;
+    const pages = (found && Array.isArray(found.pages) && found.pages.length > 0)
+        ? found.pages
+        : ((fallbackItem && Array.isArray(fallbackItem.sources))
+            ? fallbackItem.sources.map(s => ({ shortName: s.label }))
+            : []);
+
+    return {
+        kind: 'single',
+        char,
+        hanViet: (found && found.hanViet) || (radObj && radObj.hanViet) || (fallbackItem && fallbackItem.hanVietText) || char,
+        meaning: (found && found.meaning) || (radObj && radObj.meaning) || (fallbackItem && fallbackItem.meaningText) || '',
+        level: (found && found.level) || '',
+        pages,
+        primaryRadical: (tags && tags.primaryRadical) || (found && found.primaryRadical) || (fbRad && fbRad.primaryRadical) || (radObj ? radObj.name : ''),
+        radicals: (tags && tags.radicals) || (found && found.radicals) || (fbRad && fbRad.radicals) || (radObj ? [radObj.name] : []),
+        speakText: char
+    };
+}
+
+function getDictInspectVocabForKanji(char, fallbackExamples = [], limit = 8) {
+    if (!char) return [];
+    const results = [];
+    const seen = new Set();
+
+    if (typeof getVocabExamplesForKanji === 'function') {
+        getVocabExamplesForKanji(char, limit).forEach(v => {
+            if (!v || !v.word || seen.has(v.word)) return;
+            seen.add(v.word);
+            results.push({
+                word: v.word,
+                reading: v.reading || '',
+                meaning: v.meaning || v.hanViet || '',
+                speakText: v.reading || v.word
+            });
+        });
+    }
+
+    if (results.length < limit && Array.isArray(fallbackExamples)) {
+        for (let i = 0; i < fallbackExamples.length && results.length < limit; i++) {
+            const ex = fallbackExamples[i];
+            if (!ex || !ex.jp) continue;
+            const m = String(ex.jp).trim().match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+            const word = m ? m[1].trim() : String(ex.jp).trim();
+            const reading = m ? m[2].trim() : '';
+            if (seen.has(word)) continue;
+            seen.add(word);
+            results.push({
+                word,
+                reading,
+                meaning: ex.vi || '',
+                speakText: reading || word
+            });
+        }
+    }
+
+    if (results.length < limit && Array.isArray(allVocabList)) {
+        for (let i = 0; i < allVocabList.length && results.length < limit; i++) {
+            const it = allVocabList[i];
+            if (!it || it.entryType !== 'vocab' || !it.jpSurface || it.jpSurface.length < 2) continue;
+            if (!it.jpSurface.includes(char) || seen.has(it.jpSurface)) continue;
+            seen.add(it.jpSurface);
+            results.push({
+                word: it.jpSurface,
+                reading: it.readingDisplay || '',
+                meaning: it.meaningText || it.hanVietText || '',
+                speakText: it.speakText || it.jpSurface
+            });
+        }
+    }
+
+    return results;
 }
 
 function ensureDictWordFlashcardMounted() {
@@ -1387,26 +1583,15 @@ function ensureDictWordFlashcardMounted() {
     modal.setAttribute('aria-modal', 'true');
 
     modal.innerHTML = `
-        <div class="dict-fc-shell" id="dict-fc-shell" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+        <div class="dict-fc-shell dict-inspect-shell" id="dict-fc-shell" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
             <div class="dict-fc-topbar">
                 <div class="dict-fc-badges" id="dict-fc-badges"></div>
                 <div class="dict-fc-top-actions">
-                    <button type="button" class="dict-fc-quiz-btn" id="dict-fc-quiz-btn" onclick="toggleDictFlashcardQuizMode()" title="Ẩn/hiện nghĩa để tự ôn">👁️ Ẩn nghĩa</button>
-                    <button type="button" class="modal-close-btn" onclick="closeDictWordFlashcard()" title="Đóng (Esc)">✕</button>
+                    <button type="button" class="modal-close-btn" onclick="closeDictWordFlashcard()" aria-label="Đóng">✕</button>
                 </div>
             </div>
 
-            <div class="dict-fc-card" id="dict-fc-card" onclick="onDictFlashcardBodyClick()">
-                <div class="dict-fc-word-block" id="dict-fc-word-block"></div>
-                <div class="dict-fc-meaning-block" id="dict-fc-meaning-block"></div>
-                <div class="dict-fc-examples-section" id="dict-fc-examples-section" style="display: none;"></div>
-            </div>
-
-            <div class="dict-fc-nav">
-                <button type="button" class="sc-dock-btn sc-dock-ghost" id="dict-fc-prev" onclick="stepDictWordFlashcard(-1)">← Trước</button>
-                <span class="dict-fc-counter" id="dict-fc-counter">1 / 1</span>
-                <button type="button" class="sc-dock-btn sc-dock-next" id="dict-fc-next" onclick="stepDictWordFlashcard(1)">Sau →</button>
-            </div>
+            <div class="dict-inspect-body" id="dict-fc-card"></div>
         </div>
     `;
 
@@ -1422,7 +1607,11 @@ function openDictWordFlashcard(index) {
     if (!currentFilteredList || index < 0 || index >= currentFilteredList.length) return;
     ensureDictWordFlashcardMounted();
     currentDictFlashcardIndex = index;
-    isDictFlashcardQuizHidden = false;
+    dictInspectState = {
+        baseItem: currentFilteredList[index],
+        activeCharIdx: 0,
+        inspectStack: []
+    };
     renderDictWordFlashcard();
     const modal = document.getElementById('dict-word-flashcard-modal');
     if (modal) modal.style.display = 'flex';
@@ -1432,28 +1621,41 @@ function closeDictWordFlashcard() {
     const modal = document.getElementById('dict-word-flashcard-modal');
     if (modal) modal.style.display = 'none';
     currentDictFlashcardIndex = -1;
-    isDictFlashcardQuizHidden = false;
+    dictInspectState = {
+        baseItem: null,
+        activeCharIdx: 0,
+        inspectStack: []
+    };
 }
 
-function stepDictWordFlashcard(delta) {
-    if (!currentFilteredList || currentFilteredList.length === 0) return;
-    const nextIdx = currentDictFlashcardIndex + delta;
-    if (nextIdx < 0 || nextIdx >= currentFilteredList.length) return;
-    currentDictFlashcardIndex = nextIdx;
-    isDictFlashcardQuizHidden = false;
+function selectDictModalWordChar(charIdx) {
+    dictInspectState.activeCharIdx = charIdx;
+    renderDictWordFlashcard({ preserveScroll: true });
+}
+
+function inspectDictModalKanji(char) {
+    if (!char || !isDictWordFlashcardOpen()) return;
+    const card = buildDictInspectKanjiCard(char, null);
+    const top = dictInspectState.inspectStack[dictInspectState.inspectStack.length - 1];
+    if (top && top.char === char) return;
+    dictInspectState.inspectStack.push(card);
     renderDictWordFlashcard();
 }
 
-function toggleDictFlashcardQuizMode() {
-    isDictFlashcardQuizHidden = !isDictFlashcardQuizHidden;
-    renderDictWordFlashcard();
+function inspectDictModalRadical(radicalName) {
+    if (!radicalName || typeof KANJI_RADICAL_BY_NAME === 'undefined') return;
+    const rad = KANJI_RADICAL_BY_NAME[radicalName];
+    if (!rad || !rad.char) return;
+    inspectDictModalKanji(rad.char);
 }
 
-function onDictFlashcardBodyClick() {
-    if (isDictFlashcardQuizHidden) {
-        isDictFlashcardQuizHidden = false;
-        renderDictWordFlashcard();
+function exitDictModalInspect(targetLevel = -1) {
+    if (targetLevel < 0) {
+        dictInspectState.inspectStack = [];
+    } else {
+        dictInspectState.inspectStack = dictInspectState.inspectStack.slice(0, targetLevel + 1);
     }
+    renderDictWordFlashcard();
 }
 
 function speakDictFlashcardText(text, event) {
@@ -1463,20 +1665,46 @@ function speakDictFlashcardText(text, event) {
     }
 }
 
-function renderDictWordFlashcard() {
-    const item = currentFilteredList[currentDictFlashcardIndex];
-    if (!item) return;
+function renderDictInspectRelatedTilesHtml(itemsList, showPct = false, inspectFnName = 'inspectDictModalKanji') {
+    return itemsList.map(entry => {
+        const it = entry.item;
+        const hvShort = (it.hanViet || it.char).split('/')[0].trim();
+        const pct = entry.similarityPct ? Math.round(entry.similarityPct) : 0;
+        const tooltip = `${it.char} • ${it.hanViet}${it.meaning ? ' — ' + it.meaning : ''}${pct ? ` • Giống ${pct}%` : ''} (${it.level})`;
+        const safeChar = escapeDictJsArg(it.char);
 
-    const badgesEl = document.getElementById('dict-fc-badges');
-    const wordEl = document.getElementById('dict-fc-word-block');
-    const meaningEl = document.getElementById('dict-fc-meaning-block');
-    const examplesEl = document.getElementById('dict-fc-examples-section');
-    const counterEl = document.getElementById('dict-fc-counter');
-    const prevBtn = document.getElementById('dict-fc-prev');
-    const nextBtn = document.getElementById('dict-fc-next');
-    const quizBtn = document.getElementById('dict-fc-quiz-btn');
+        return `
+            <button type="button" class="kd-rel-tile ${showPct ? 'has-pct' : ''}" onclick="${inspectFnName}('${safeChar}')" title="${escapeHtml(tooltip)}">
+                <span class="kdr-top">${escapeHtml(it.char)}</span>
+                <span class="kdr-bottom">
+                    <span class="kdr-hv">${escapeHtml(hvShort)}</span>
+                    ${showPct && pct ? `<span class="kdr-pct">Giống ${pct}%</span>` : ''}
+                </span>
+            </button>
+        `;
+    }).join('');
+}
 
-    // 1. Badges: Loại mục + các bài xuất hiện
+function buildDictionaryDetailViewHtml({
+    baseItem,
+    activeCharIdx = 0,
+    inspectStack = [],
+    selectCharFn = 'selectDictModalWordChar',
+    inspectKanjiFn = 'inspectDictModalKanji',
+    inspectRadicalFn = 'inspectDictModalRadical',
+    exitInspectFn = 'exitDictModalInspect',
+    showInlineHeaderBadges = false
+}) {
+    if (!baseItem) return { badgesHtml: '', bodyHtml: '' };
+
+    const isInspecting = inspectStack.length > 0;
+    const baseKanjiChars = extractDictInspectKanjiChars(baseItem.jpSurface);
+    const isBaseSingleKanji = (baseItem.entryType === 'kanji');
+    const displayKanjiCard = isInspecting
+        ? inspectStack[inspectStack.length - 1]
+        : (isBaseSingleKanji ? buildDictInspectKanjiCard(baseItem.jpSurface, baseItem) : null);
+
+    // 1. Badges
     const typeLabelMap = {
         vocab: { text: 'Từ vựng', cls: 'dfc-type-vocab' },
         grammar: { text: 'Ngữ pháp', cls: 'dfc-type-grammar' },
@@ -1484,117 +1712,270 @@ function renderDictWordFlashcard() {
         phrase: { text: 'Cụm từ', cls: 'dfc-type-vocab' },
         counter: { text: 'Đếm số', cls: 'dfc-type-vocab' }
     };
-    const typeInfo = typeLabelMap[item.entryType] || typeLabelMap.vocab;
-
-    const lessonPillsHtml = (item.sources || []).map(src =>
-        `<span class="dfc-lesson-pill">${escapeHtml(src.label)}</span>`
-    ).join('');
-
-    if (badgesEl) {
-        badgesEl.innerHTML = `<span class="dfc-type-pill ${typeInfo.cls}">${typeInfo.text}</span>${lessonPillsHtml}`;
+    let badgesHtml = '';
+    if (isInspecting && displayKanjiCard) {
+        const pagePills = (displayKanjiCard.pages || []).slice(0, 4).map(p =>
+            `<span class="dfc-lesson-pill">${escapeHtml(p.shortName)}</span>`
+        ).join('');
+        const lvlPill = displayKanjiCard.level ? `<span class="dfc-lesson-pill">${escapeHtml(displayKanjiCard.level)}</span>` : '';
+        badgesHtml = `<span class="dfc-type-pill dfc-type-kanji">Kanji</span>${lvlPill}${pagePills}`;
+    } else {
+        const typeInfo = typeLabelMap[baseItem.entryType] || typeLabelMap.vocab;
+        const lessonPillsHtml = (baseItem.sources || []).map(src =>
+            `<span class="dfc-lesson-pill">${escapeHtml(src.label)}</span>`
+        ).join('');
+        badgesHtml = `<span class="dfc-type-pill ${typeInfo.cls}">${typeInfo.text}</span>${lessonPillsHtml}`;
     }
 
-    // 2. Mặt chữ (Kanji + Hiragana nếu có Kanji; chỉ Kana gọn gàng nếu không có Kanji)
-    const safeSpeak = escapeHtml(item.speakText || item.jpSurface).replace(/'/g, '&#39;');
-    const speakBtnHtml = `
-        <button type="button" class="sc-fc-audio-btn dfc-audio-btn" onclick="speakDictFlashcardText('${safeSpeak}', event)" title="Nghe phát âm">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
-            </svg>
-        </button>
-    `;
+    // 2. Xác định chữ Hán đang focus
+    let focusChar = '';
+    if (displayKanjiCard) {
+        focusChar = displayKanjiCard.char;
+    } else if (baseKanjiChars.length > 0) {
+        const idx = Math.min(activeCharIdx || 0, baseKanjiChars.length - 1);
+        focusChar = baseKanjiChars[idx] || baseKanjiChars[0];
+    }
 
-    let wordInnerHtml = '';
-    if (item.hasKanji) {
-        const hvHtml = item.hanVietText ? `<span class="dfc-hanviet">${escapeHtml(item.hanVietText)}</span>` : '';
-        const hiraHtml = item.readingDisplay ? `<div class="dfc-hira">${escapeHtml(item.readingDisplay)}</div>` : '';
-        const tagHtml = item.wordTag ? `<span class="dfc-tag-pill">${escapeHtml(item.wordTag)}</span>` : '';
-        let radicalHtml = '';
-        if (item.radicalInfo && item.radicalInfo.primaryRadical) {
-            const comps = (item.radicalInfo.radicals || []).filter(r => r !== item.radicalInfo.primaryRadical);
-            radicalHtml = `
-                <div class="dfc-radicals">
-                    <span class="td-rad-badge td-rad-primary">📌 ${escapeHtml(item.radicalInfo.primaryRadical)}</span>
-                    ${comps.map(r => `<span class="td-rad-badge td-rad-comp">${escapeHtml(r)}</span>`).join('')}
+    const focusInfo = focusChar ? buildDictInspectKanjiCard(focusChar, isBaseSingleKanji && !isInspecting ? baseItem : null) : null;
+    const relatedData = (focusChar && typeof getRelatedKanjiForChar === 'function')
+        ? getRelatedKanjiForChar(focusChar)
+        : { containedIn: [], similar: [] };
+
+    // 3. Breadcrumb khi đào sâu
+    let breadcrumbHtml = '';
+    if (isInspecting) {
+        const baseLabel = isBaseSingleKanji
+            ? `${baseItem.jpSurface}${baseItem.hanVietText ? ` (${baseItem.hanVietText})` : ''}`
+            : baseItem.jpSurface;
+        const trail = inspectStack.map((item, idx) => {
+            const isLast = idx === inspectStack.length - 1;
+            if (isLast) {
+                return `<span class="kdb-sep">➔</span><span class="kdb-current">${escapeHtml(item.char)} (${escapeHtml(item.hanViet)})</span>`;
+            }
+            return `<span class="kdb-sep">➔</span><button type="button" class="kdb-link" onclick="${exitInspectFn}(${idx})">${escapeHtml(item.char)}</button>`;
+        }).join('');
+
+        breadcrumbHtml = `
+            <div class="kd-breadcrumb-bar">
+                <div class="kdb-trail">
+                    <button type="button" class="kdb-link kdb-origin" onclick="${exitInspectFn}(-1)">↩ ${escapeHtml(baseLabel)}</button>
+                    ${trail}
                 </div>
-            `;
-        }
-        wordInnerHtml = `
-            <div class="dfc-word-head">
-                <div class="dfc-word-main-col">
-                    <div class="dfc-kanji">${escapeHtml(item.jpSurface)}</div>
-                    ${hiraHtml}
-                    <div class="dfc-meta-pills">${hvHtml}${tagHtml}</div>
-                    ${radicalHtml}
+                <button type="button" class="kdb-reset-btn" onclick="${exitInspectFn}(-1)">Quay lại</button>
+            </div>
+        `;
+    }
+
+    // 4. Bộ thủ
+    const primaryRad = (focusInfo && focusInfo.primaryRadical) || '';
+    const secondaryRads = (focusInfo && Array.isArray(focusInfo.radicals) ? focusInfo.radicals : []).filter(r => r !== primaryRad);
+    const radicalsHtml = (primaryRad || secondaryRads.length > 0) ? `
+        <div class="kd-meta-section">
+            <div class="kd-meta-label">Bộ thủ</div>
+            <div class="kd-radicals-row">
+                ${primaryRad ? `<button type="button" class="kd-rad-chip kd-rad-primary" onclick="${inspectRadicalFn}('${escapeDictJsArg(primaryRad)}')">📌 ${escapeHtml(primaryRad)}</button>` : ''}
+                ${secondaryRads.map(r => `<button type="button" class="kd-rad-chip kd-rad-comp" onclick="${inspectRadicalFn}('${escapeDictJsArg(r)}')">🧩 ${escapeHtml(r)}</button>`).join('')}
+            </div>
+        </div>
+    ` : '';
+
+    // 5. Hero section
+    let heroHtml = '';
+    if (displayKanjiCard) {
+        const pageBadges = (displayKanjiCard.pages || []).slice(0, 4).map(p =>
+            `<span class="kd-page-pill">${escapeHtml(p.shortName)}</span>`
+        ).join('');
+        const vocabExamples = getDictInspectVocabForKanji(
+            displayKanjiCard.char,
+            !isInspecting ? (baseItem.examples || []) : [],
+            8
+        );
+        const vocabHtml = vocabExamples.length > 0 ? `
+            <div class="kd-meta-section">
+                <div class="kd-meta-label">Từ vựng chứa「${escapeHtml(displayKanjiCard.char)}」</div>
+                <div class="kd-vocab-chips">
+                    ${vocabExamples.map(v => `
+                        <button type="button" class="kd-vocab-chip" onclick="speakDictFlashcardText('${escapeDictJsArg(v.speakText)}', event)">
+                            <span class="kdv-jp">${escapeHtml(v.word)}</span>
+                            ${v.reading && v.reading !== v.word ? `<span class="kdv-hira">${escapeHtml(v.reading)}</span>` : ''}
+                            ${v.meaning ? `<span class="kdv-vn">${escapeHtml(v.meaning)}</span>` : ''}
+                            <span class="kdv-audio">🔊</span>
+                        </button>
+                    `).join('')}
                 </div>
-                ${speakBtnHtml}
+            </div>
+        ` : '';
+
+        heroHtml = `
+            <div class="kd-hero-layout">
+                <div class="kd-char-col">
+                    <div class="kd-char-box">
+                        ${displayKanjiCard.level ? `<span class="kd-level-badge">${escapeHtml(displayKanjiCard.level)}</span>` : ''}
+                        <span class="kd-char-glyph">${escapeHtml(displayKanjiCard.char)}</span>
+                    </div>
+                    <button type="button" class="kd-speak-btn" onclick="speakDictFlashcardText('${escapeDictJsArg(displayKanjiCard.speakText)}', event)">🔊 Phát âm</button>
+                </div>
+
+                <div class="kd-info-col">
+                    <div class="kd-hv-row">
+                        <span class="kd-hv-badge">${escapeHtml(displayKanjiCard.hanViet)}</span>
+                        ${pageBadges}
+                    </div>
+                    <div class="kd-meaning">${escapeHtml(displayKanjiCard.meaning || displayKanjiCard.hanViet)}</div>
+                    ${radicalsHtml}
+                    ${vocabHtml}
+                </div>
             </div>
         `;
     } else {
-        // Từ không có Kanji (thuần Hiragana / Katakana / Ngữ pháp): không hiển thị ô Kanji trống
-        const tagHtml = item.wordTag ? `<span class="dfc-tag-pill">${escapeHtml(item.wordTag)}</span>` : '';
-        wordInnerHtml = `
-            <div class="dfc-word-head">
-                <div class="dfc-word-main-col">
-                    <div class="dfc-kana-only">${escapeHtml(item.jpSurface)}</div>
-                    ${tagHtml ? `<div class="dfc-meta-pills">${tagHtml}</div>` : ''}
+        const charTabsHtml = baseKanjiChars.map((ch, idx) => {
+            const chInfo = buildDictInspectKanjiCard(ch, null);
+            const isAct = idx === (activeCharIdx || 0);
+            return `
+                <button type="button" class="kd-word-char-tab ${isAct ? 'active' : ''}" onclick="${selectCharFn}(${idx})">
+                    <span class="kdw-ch">${escapeHtml(ch)}</span>
+                    <span class="kdw-hv">${escapeHtml(chInfo.hanViet)}</span>
+                </button>
+            `;
+        }).join('');
+
+        const exHtml = (baseItem.examples && baseItem.examples.length > 0) ? `
+            <div class="kd-meta-section">
+                <div class="kd-meta-label">Cụm từ &amp; Ví dụ</div>
+                <div class="kd-vocab-chips">
+                    ${baseItem.examples.map(ex => `
+                        <button type="button" class="kd-vocab-chip" onclick="speakDictFlashcardText('${escapeDictJsArg(ex.jp)}', event)">
+                            <span class="kdv-jp">${escapeHtml(ex.jp)}</span>
+                            ${ex.vi ? `<span class="kdv-vn">${escapeHtml(ex.vi)}</span>` : ''}
+                            <span class="kdv-audio">🔊</span>
+                        </button>
+                    `).join('')}
                 </div>
-                ${speakBtnHtml}
+            </div>
+        ` : '';
+
+        const hvBadgeHtml = baseItem.hanVietText ? `<span class="kd-hv-badge">${escapeHtml(baseItem.hanVietText)}</span>` : '';
+        const tagPillHtml = baseItem.wordTag ? `<span class="kd-page-pill">${escapeHtml(baseItem.wordTag)}</span>` : '';
+        const safeSpeak = escapeDictJsArg(baseItem.speakText || baseItem.jpSurface);
+
+        heroHtml = `
+            <div class="kd-hero-layout kd-hero-word">
+                <div class="kd-word-col">
+                    <div class="kd-word-box">
+                        <div class="kd-word-main">${escapeHtml(baseItem.jpSurface)}</div>
+                        ${baseItem.readingDisplay ? `<div class="kd-word-reading">${escapeHtml(baseItem.readingDisplay)}</div>` : ''}
+                    </div>
+                    <button type="button" class="kd-speak-btn" onclick="speakDictFlashcardText('${safeSpeak}', event)">🔊 Phát âm</button>
+                </div>
+
+                <div class="kd-info-col">
+                    ${(hvBadgeHtml || tagPillHtml) ? `<div class="kd-hv-row">${hvBadgeHtml}${tagPillHtml}</div>` : ''}
+                    <div class="kd-meaning">${escapeHtml(baseItem.meaningText)}</div>
+                    ${exHtml}
+                    ${baseKanjiChars.length > 0 ? `
+                        <div class="kd-meta-section">
+                            <div class="kd-meta-label">Phân tích chữ Hán</div>
+                            <div class="kd-word-chars-bar">${charTabsHtml}</div>
+                        </div>
+                    ` : ''}
+                    ${radicalsHtml}
+                </div>
             </div>
         `;
     }
-    if (wordEl) wordEl.innerHTML = wordInnerHtml;
 
-    // 3. Nghĩa (có thể ẩn để tự ôn nếu bật quiz toggle)
-    if (meaningEl) {
-        if (isDictFlashcardQuizHidden) {
-            meaningEl.innerHTML = `<div class="dfc-meaning-hidden">Bấm vào thẻ để hiện nghĩa</div>`;
-        } else {
-            meaningEl.innerHTML = `<div class="dfc-meaning-text">${escapeHtml(item.meaningText)}</div>`;
-        }
+    // 6. Related Kanji Panel
+    const containedList = relatedData.containedIn || [];
+    const similarList = relatedData.similar || [];
+    let relatedSectionsHtml = '';
+
+    if (containedList.length > 0) {
+        const focusHv = focusInfo ? focusInfo.hanViet : '';
+        relatedSectionsHtml += `
+            <div class="kd-related-block">
+                <div class="kd-related-heading">
+                    <span class="kdr-accent-bar"></span>
+                    <h4>Chữ Hán chứa thành phần「${escapeHtml(focusChar)}」${focusHv ? `(${escapeHtml(focusHv)})` : ''}</h4>
+                    <span class="kdr-count-pill">${containedList.length}</span>
+                </div>
+                <div class="kd-related-grid">
+                    ${renderDictInspectRelatedTilesHtml(containedList, false, inspectKanjiFn)}
+                </div>
+            </div>
+        `;
     }
 
-    // 4. Cụm từ & Câu ví dụ thật (chỉ hiển thị nếu có trong dữ liệu!)
-    if (examplesEl) {
-        if (!isDictFlashcardQuizHidden && item.examples && item.examples.length > 0) {
-            const labelTitle = item.entryType === 'kanji' ? 'Từ vựng chứa chữ này' : 'Cụm từ & Câu ví dụ';
-            const listHtml = item.examples.map(ex => {
-                const exSpeak = escapeHtml(ex.jp).replace(/'/g, '&#39;');
-                return `
-                    <div class="dfc-example-row">
-                        <div class="dfc-ex-content">
-                            <div class="dfc-ex-jp">${escapeHtml(ex.jp)}</div>
-                            ${ex.vi ? `<div class="dfc-ex-vi">${escapeHtml(ex.vi)}</div>` : ''}
-                        </div>
-                        <div class="dfc-ex-right">
-                            ${ex.sourceLabel ? `<span class="dfc-ex-src">${escapeHtml(ex.sourceLabel)}</span>` : ''}
-                            <button type="button" class="sc-fc-ex-audio-btn" onclick="speakDictFlashcardText('${exSpeak}', event)" title="Nghe phát âm">
-                                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            examplesEl.innerHTML = `
-                <div class="dfc-ex-heading">${labelTitle} <span>${item.examples.length}</span></div>
-                <div class="dfc-ex-list">${listHtml}</div>
-            `;
-            examplesEl.style.display = 'block';
-        } else {
-            examplesEl.innerHTML = '';
-            examplesEl.style.display = 'none';
-        }
+    if (similarList.length > 0) {
+        const headingText = relatedData.isVisualEnsemble
+            ? 'Hán tự có nét tương đồng'
+            : (primaryRad ? `Hán tự cùng bộ「${escapeHtml(primaryRad)}」& tương đồng` : 'Hán tự tương đồng');
+        relatedSectionsHtml += `
+            <div class="kd-related-block">
+                <div class="kd-related-heading">
+                    <span class="kdr-accent-bar"></span>
+                    <h4>${headingText}</h4>
+                    <span class="kdr-count-pill">${similarList.length}</span>
+                </div>
+                <div class="kd-related-grid">
+                    ${renderDictInspectRelatedTilesHtml(similarList, true, inspectKanjiFn)}
+                </div>
+            </div>
+        `;
     }
 
-    if (counterEl) counterEl.textContent = `${currentDictFlashcardIndex + 1} / ${currentFilteredList.length}`;
-    if (prevBtn) prevBtn.disabled = currentDictFlashcardIndex <= 0;
-    if (nextBtn) nextBtn.disabled = currentDictFlashcardIndex >= currentFilteredList.length - 1;
-    if (quizBtn) quizBtn.textContent = isDictFlashcardQuizHidden ? '👁️ Hiện nghĩa' : '🙈 Ẩn nghĩa';
+    if (!relatedSectionsHtml && focusChar) {
+        relatedSectionsHtml = `<div class="kd-related-empty">Chữ「${escapeHtml(focusChar)}」chưa có chữ liên quan trong kho N5–N4.</div>`;
+    }
+
+    const inlineBadgesBlock = showInlineHeaderBadges
+        ? `<div class="dp-detail-badges">${badgesHtml}</div>`
+        : '';
+
+    const bodyHtml = `
+        ${breadcrumbHtml}
+        <div class="dict-inspect-hero">
+            ${inlineBadgesBlock}
+            ${heroHtml}
+        </div>
+        ${relatedSectionsHtml ? `<div class="kd-related-panel dict-inspect-related">${relatedSectionsHtml}</div>` : ''}
+    `;
+
+    return { badgesHtml, bodyHtml };
+}
+
+function renderDictWordFlashcard(renderOpts = {}) {
+    const baseItem = dictInspectState.baseItem || currentFilteredList[currentDictFlashcardIndex];
+    if (!baseItem) return;
+
+    const badgesEl = document.getElementById('dict-fc-badges');
+    const bodyEl = document.getElementById('dict-fc-card');
+    if (!bodyEl) return;
+
+    const prevScrollTop = bodyEl.scrollTop;
+    const { badgesHtml, bodyHtml } = buildDictionaryDetailViewHtml({
+        baseItem,
+        activeCharIdx: dictInspectState.activeCharIdx,
+        inspectStack: dictInspectState.inspectStack,
+        selectCharFn: 'selectDictModalWordChar',
+        inspectKanjiFn: 'inspectDictModalKanji',
+        inspectRadicalFn: 'inspectDictModalRadical',
+        exitInspectFn: 'exitDictModalInspect',
+        showInlineHeaderBadges: false
+    });
+
+    if (badgesEl) badgesEl.innerHTML = badgesHtml;
+    bodyEl.innerHTML = bodyHtml;
+    bodyEl.scrollTop = renderOpts.preserveScroll ? prevScrollTop : 0;
+}
+
+function openFullDictionaryFromQuickSearch() {
+    const searchInput = document.getElementById('vocab-search-input');
+    const q = searchInput ? searchInput.value.trim() : '';
+    const cat = currentDictCategory || 'all';
+    closeVocabSummaryModal();
+    if (typeof navigateToPage === 'function') {
+        navigateToPage('dictionary', { subCategory: cat, query: q });
+    }
 }
 
 function ensureVocabSearchModalMounted() {
@@ -1609,33 +1990,30 @@ function ensureVocabSearchModalMounted() {
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'vocab-popup-heading');
 
+    const hasFullDictPage = (typeof navigateToPage === 'function');
+
     modal.innerHTML = `
-        <div class="modal-card vocab-popup-card" id="dictionary-workspace" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
-            <!-- Header gọn gàng -->
+        <div class="modal-card vocab-popup-card quick-search-card" id="dictionary-workspace" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
             <div class="vocab-popup-header">
                 <div class="modal-title-group">
-                    <div class="modal-title-icon vocab-popup-icon">📖</div>
+                    <div class="modal-title-icon vocab-popup-icon">🔍</div>
                     <div>
-                        <h2 class="modal-heading" id="vocab-popup-heading">Từ điển &amp; Tra cứu</h2>
-                        <p class="modal-subheading" id="vocab-popup-subtitle">Nhấn vào từ để xem Flashcard chi tiết</p>
+                        <h2 class="modal-heading" id="vocab-popup-heading">Tra nhanh</h2>
+                        <p class="modal-subheading" id="vocab-popup-subtitle"></p>
                     </div>
                 </div>
                 <div class="vocab-popup-header-actions">
-                    <button type="button" class="dict-fs-btn" id="dict-fullscreen-btn" onclick="toggleDictionaryFullscreen()" title="Mở rộng toàn màn hình" aria-label="Mở rộng toàn màn hình">
-                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                    </button>
-                    <button type="button" class="modal-close-btn" onclick="closeVocabSummaryModal()" title="Đóng (Esc)">✕</button>
+                    ${hasFullDictPage ? `<button type="button" class="qs-open-dict-btn" onclick="openFullDictionaryFromQuickSearch()">📖 Từ điển</button>` : ''}
+                    <button type="button" class="modal-close-btn" onclick="closeVocabSummaryModal()" aria-label="Đóng">✕</button>
                 </div>
             </div>
 
-            <!-- Khu vực tìm kiếm & bộ lọc -->
             <div class="vocab-popup-controls">
-                <!-- Hàng 1: Ô nhập tìm kiếm + Chính xác / Mở rộng -->
                 <div class="dict-top-bar">
                     <div class="search-input-box dict-search-box" onclick="document.getElementById('vocab-search-input').focus()">
                         <span class="search-icon">🔍</span>
                         <input type="text" id="vocab-search-input" placeholder="Tìm từ vựng, Kanji, Hiragana, Romaji hoặc Ngữ pháp..." autocomplete="off" autocapitalize="off" spellcheck="false" oninput="handleVocabSearchInput()" onkeydown="handleVocabSearchKeydown(event)">
-                        <button type="button" class="search-clear-btn" id="search-clear-btn" onclick="clearVocabSearch(event)" style="display: none;" title="Xóa từ khóa">✕</button>
+                        <button type="button" class="search-clear-btn" id="search-clear-btn" onclick="clearVocabSearch(event)" style="display: none;" aria-label="Xóa">✕</button>
                     </div>
 
                     <div class="dict-precision-switch">
@@ -1644,46 +2022,25 @@ function ensureVocabSearchModalMounted() {
                     </div>
                 </div>
 
-                <!-- Hàng 2: Phân loại Từ vựng / Ngữ pháp / Kanji / Tất cả + Thứ tự + Lọc bài -->
-                <div class="dict-order-tabs-bar">
-                    <div class="dict-cat-pills" role="tablist" aria-label="Phân loại từ điển">
-                        <button type="button" class="dict-cat-pill active" id="dict-cat-btn-vocab" onclick="setDictionaryCategory('vocab')">
-                            Từ vựng <span class="dict-cat-cnt" id="dict-cat-count-vocab">0</span>
+                <div class="dict-order-tabs-bar qs-filter-row">
+                    <div class="dict-cat-pills" role="tablist" aria-label="Phân loại">
+                        <button type="button" class="dict-cat-pill active" id="dict-cat-btn-all" onclick="setDictionaryCategory('all')">
+                            Tất cả <span class="dict-cat-cnt" id="dict-cat-count-all">0</span>
                         </button>
-                        <button type="button" class="dict-cat-pill" id="dict-cat-btn-grammar" onclick="setDictionaryCategory('grammar')">
-                            Ngữ pháp <span class="dict-cat-cnt" id="dict-cat-count-grammar">0</span>
+                        <button type="button" class="dict-cat-pill" id="dict-cat-btn-vocab" onclick="setDictionaryCategory('vocab')">
+                            Từ vựng <span class="dict-cat-cnt" id="dict-cat-count-vocab">0</span>
                         </button>
                         <button type="button" class="dict-cat-pill" id="dict-cat-btn-kanji" onclick="setDictionaryCategory('kanji')">
                             Kanji <span class="dict-cat-cnt" id="dict-cat-count-kanji">0</span>
                         </button>
-                        <button type="button" class="dict-cat-pill" id="dict-cat-btn-all" onclick="setDictionaryCategory('all')">
-                            Tất cả <span class="dict-cat-cnt" id="dict-cat-count-all">0</span>
+                        <button type="button" class="dict-cat-pill" id="dict-cat-btn-grammar" onclick="setDictionaryCategory('grammar')">
+                            Ngữ pháp <span class="dict-cat-cnt" id="dict-cat-count-grammar">0</span>
                         </button>
                     </div>
-
-                    <div class="dict-order-tabs">
-                        <button type="button" class="dict-order-tab active" id="dict-mode-btn-chapter" onclick="setDictionaryOrderMode('chapter')">📚 Bài</button>
-                        <button type="button" class="dict-order-tab" id="dict-mode-btn-vn_az" onclick="setDictionaryOrderMode('vn_az')">🔤 Việt</button>
-                        <button type="button" class="dict-order-tab" id="dict-mode-btn-jp_50" onclick="setDictionaryOrderMode('jp_50')">🇯🇵 50 Âm</button>
-                        <button type="button" class="dict-order-tab" id="dict-mode-btn-hv_az" onclick="setDictionaryOrderMode('hv_az')">🈴 Hán-Việt</button>
-                    </div>
-
-                    <div class="dict-chapter-select-wrap">
-                        <select id="vocab-chapter-filter" onchange="filterVocabTable(true)"></select>
-                    </div>
-                </div>
-
-                <!-- Hàng 3: Thanh Chỉ Mục Chữ Cái A-Y / Hàng 50 Âm あ-わ -->
-                <div class="dict-alphabet-bar" id="dict-alphabet-bar"></div>
-                <div class="dict-subkana-bar" id="dict-subkana-bar" style="display: none;"></div>
-
-                <!-- Hàng 4: Thống kê kết quả -->
-                <div class="dict-actions-strip">
-                    <span id="vocab-count-info" class="count-badge-text">Đang tải dữ liệu...</span>
+                    <span id="vocab-count-info" class="count-badge-text">Đang tải...</span>
                 </div>
             </div>
 
-            <!-- Bảng dữ liệu Từ điển -->
             <div class="vocab-table-wrapper vocab-popup-table-wrap">
                 <table class="vocab-data-table">
                     <thead>
@@ -1701,7 +2058,7 @@ function ensureVocabSearchModalMounted() {
                 <div class="vocab-empty-view" id="vocab-empty-state" style="display: none;">
                     <div class="empty-emoji">🔍</div>
                     <h4>Không tìm thấy mục từ phù hợp</h4>
-                    <p id="vocab-empty-desc">Thử chuyển sang mục Ngữ pháp / Tất cả hoặc bật chế độ Mở rộng.</p>
+                    <p id="vocab-empty-desc"></p>
                     <button type="button" class="mini-pill-btn vocab-reset-filter-btn" id="vocab-reset-filter-btn" onclick="resetVocabDictionaryFilters(true)" style="display: none;">
                         🔄 Tìm trên toàn bộ từ điển
                     </button>
@@ -1719,8 +2076,6 @@ function ensureVocabSearchModalMounted() {
     modal.addEventListener('click', closeVocabSummaryModalOnOverlay);
 
     document.body.appendChild(modal);
-    populateVocabChapterFilterOptions();
-    renderDictionaryIndexBar();
     initVocabTableListeners();
     return modal;
 }
@@ -1815,7 +2170,7 @@ function openVocabSummaryModal(arg = null) {
     if (subtitleEl && allVocabList.length > 0) {
         const vocabCnt = allVocabList.filter(i => i.entryType === 'vocab').length;
         const gramCnt = allVocabList.filter(i => i.entryType === 'grammar').length;
-        subtitleEl.textContent = `${vocabCnt.toLocaleString('vi-VN')} từ vựng • ${gramCnt} ngữ pháp • Nhấn vào từng dòng để xem Flashcard`;
+        subtitleEl.textContent = `${vocabCnt.toLocaleString('vi-VN')} từ vựng • ${gramCnt} ngữ pháp`;
     }
 
     const autoQuery = initialQuery !== null ? initialQuery.trim() : consumePendingSelectionQuery();
@@ -1934,24 +2289,17 @@ function closeVocabSummaryModalOnOverlay(event) {
 window.addEventListener('keydown', function(event) {
     const keyLower = (event.key || '').toLowerCase();
 
-    // Khi Word Flashcard trong Từ điển đang mở
+    // Khi cửa sổ chi tiết từ điển đang mở
     if (isDictWordFlashcardOpen()) {
         if (event.key === 'Escape') {
             event.preventDefault();
             event.stopImmediatePropagation();
-            closeDictWordFlashcard();
-            return;
-        }
-        if (event.key === 'ArrowLeft') {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            stepDictWordFlashcard(-1);
-            return;
-        }
-        if (event.key === 'ArrowRight') {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            stepDictWordFlashcard(1);
+            if (dictInspectState.inspectStack.length > 0) {
+                dictInspectState.inspectStack.pop();
+                renderDictWordFlashcard();
+            } else {
+                closeDictWordFlashcard();
+            }
             return;
         }
         return;
@@ -1979,7 +2327,7 @@ window.addEventListener('keydown', function(event) {
         return;
     }
 
-    // Phím '/' mở nhanh Popup Từ điển
+    // Phím '/' focus ô tìm kiếm của Trang Từ điển nếu đang ở trang đó, hoặc mở Tra nhanh
     if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
         const target = event.target;
         const tag = target ? target.tagName : '';
@@ -1988,6 +2336,14 @@ window.addEventListener('keydown', function(event) {
         }
         event.preventDefault();
         event.stopImmediatePropagation();
+        if (typeof currentPage !== 'undefined' && currentPage === 'dictionary') {
+            const dpInput = document.getElementById('dict-page-search-input');
+            if (dpInput) {
+                dpInput.focus();
+                dpInput.select();
+                return;
+            }
+        }
         openVocabSummaryModal();
     }
 }, true);
@@ -2026,52 +2382,173 @@ function itemMatchesSelectedChapter(item, selectedChapter) {
     return (item.sources || []).some(s => s.chapterId === selectedChapter);
 }
 
-function collectBaseCandidates(selectedChapter, categoryOverride = null) {
-    const cat = categoryOverride || currentDictCategory;
-
-    // Nếu người dùng chủ động chọn lọc riêng "Tha động từ" hoặc "Đếm số"
-    if (selectedChapter === 'tha_dong_tu') {
+function collectBaseCandidatesWithOpts({
+    chapter = 'all',
+    category = 'all',
+    orderMode = 'chapter',
+    letter = 'all',
+    subKana = 'all'
+}) {
+    if (chapter === 'tha_dong_tu') {
         return allPhrasePool.filter(p => p.chapterId === 'tha_dong_tu');
     }
-    if (selectedChapter === 'dem') {
+    if (chapter === 'dem') {
         return allCounterList.slice();
     }
 
-    // Nếu người dùng chủ động lọc 1 trang Kanji cụ thể (kanji0..kanji9 / kanji800_1..9) -> lấy cả chữ Kanji của trang đó
-    const isKanjiPageSelected = selectedChapter === 'kanji' || selectedChapter === 'kanji800' || /^kanji\d|^kanji800_/.test(selectedChapter);
+    const isKanjiPageSelected = chapter === 'kanji' || chapter === 'kanji800' || /^kanji\d|^kanji800_/.test(chapter);
 
     return allVocabList.filter(item => {
-        if (!itemMatchesSelectedChapter(item, selectedChapter)) return false;
+        if (!itemMatchesSelectedChapter(item, chapter)) return false;
 
         if (!isKanjiPageSelected) {
-            if (cat === 'vocab' && item.entryType !== 'vocab') return false;
-            if (cat === 'grammar' && item.entryType !== 'grammar') return false;
-            if (cat === 'kanji' && item.entryType !== 'kanji') return false;
-            if (cat === 'all' && item.mergedIntoSingleVocab) return false;
+            if (category === 'vocab' && item.entryType !== 'vocab') return false;
+            if (category === 'grammar' && item.entryType !== 'grammar') return false;
+            if (category === 'kanji' && item.entryType !== 'kanji') return false;
+            if (category === 'all' && item.mergedIntoSingleVocab) return false;
         } else {
             if (item.entryType !== 'kanji') return false;
         }
 
-        if (currentDictOrderMode === 'hv_az' && !item.hanVietText) {
+        if (orderMode === 'hv_az' && !item.hanVietText) {
             return false;
         }
-        if (currentDictOrderMode === 'jp_50' && !item.jpGojuonRow) {
+        if (orderMode === 'jp_50' && !item.jpGojuonRow) {
             return false;
         }
 
-        if (currentDictLetter !== 'all') {
-            if (currentDictOrderMode === 'vn_az' && item.vnInitial !== currentDictLetter) {
+        if (letter !== 'all') {
+            if (orderMode === 'vn_az' && item.vnInitial !== letter) {
                 return false;
             }
-            if (currentDictOrderMode === 'hv_az' && item.hanVietInitial !== currentDictLetter) {
+            if (orderMode === 'hv_az' && item.hanVietInitial !== letter) {
                 return false;
             }
-            if (currentDictOrderMode === 'jp_50') {
-                if (item.jpGojuonRow !== currentDictLetter) return false;
-                if (currentDictSubKana !== 'all' && item.jpGojuonCol !== currentDictSubKana) return false;
+            if (orderMode === 'jp_50') {
+                if (item.jpGojuonRow !== letter) return false;
+                if (subKana !== 'all' && item.jpGojuonCol !== subKana) return false;
             }
         }
         return true;
+    });
+}
+
+function queryDictionaryEntries({
+    query = '',
+    category = 'all',
+    chapter = 'all',
+    orderMode = 'chapter',
+    letter = 'all',
+    subKana = 'all',
+    precision = 'exact'
+}) {
+    ensureDictionaryIndexed();
+    const baseCandidates = collectBaseCandidatesWithOpts({ chapter, category, orderMode, letter, subKana });
+    const q = (query || '').trim();
+
+    if (!q) {
+        const items = baseCandidates.slice();
+        if (orderMode === 'chapter') {
+            if (chapter !== 'all') {
+                items.sort((a, b) => {
+                    const ordA = a.pageOrderMap && a.pageOrderMap[chapter] !== undefined ? a.pageOrderMap[chapter] : 999999;
+                    const ordB = b.pageOrderMap && b.pageOrderMap[chapter] !== undefined ? b.pageOrderMap[chapter] : 999999;
+                    return ordA - ordB;
+                });
+            }
+        } else {
+            items.sort((a, b) => compareItemsByOrderMode(a, b, orderMode));
+        }
+        return { items, autoExpandedNote: '' };
+    }
+
+    const qLower = q.toLowerCase();
+    const qNoSpaces = qLower.replace(/\s+/g, '');
+    const qNoTone = removeVietnameseTones(qLower);
+    const qWords = qLower.split(/\s+/).filter(Boolean);
+    const qNoToneWords = qNoTone.split(/\s+/).filter(Boolean);
+    const hasDiacritics = hasVietnameseDiacritics(qLower);
+    const isJapanese = hasJapaneseCharacters(q);
+    const qHira = !hasDiacritics && !isJapanese ? romajiToHiragana(qNoSpaces) : '';
+    const qKata = qHira ? hiraganaToKatakana(qHira) : '';
+    const qRomajiNorm = !hasDiacritics && !isJapanese ? normalizeFuzzyRomaji(qLower) : '';
+
+    const qCtx = {
+        qRaw: q,
+        qLower,
+        qNoSpaces,
+        qNoTone,
+        qWords,
+        qNoToneWords,
+        hasDiacritics,
+        isJapanese,
+        qHira,
+        qKata,
+        qRomajiNorm,
+        isBroad: precision === 'broad'
+    };
+
+    const runScoring = (pool, ctx) => {
+        const res = [];
+        let maxScore = 0;
+        for (let i = 0; i < pool.length; i++) {
+            const item = pool[i];
+            const score = scoreVocabSearchMatch(item, ctx);
+            if (score > 0) {
+                if (score > maxScore) maxScore = score;
+                res.push({ item, score });
+            }
+        }
+        return { res, maxScore };
+    };
+
+    let { res: scoredResults, maxScore: maxTierScore } = runScoring(baseCandidates, qCtx);
+
+    if (scoredResults.length === 0 && !qCtx.isBroad) {
+        const broadRes = runScoring(baseCandidates, { ...qCtx, isBroad: true });
+        scoredResults = broadRes.res;
+        maxTierScore = broadRes.maxScore;
+    }
+
+    let autoExpandedNote = '';
+    if (scoredResults.length === 0 && category !== 'all' && chapter === 'all') {
+        const allPool = collectBaseCandidatesWithOpts({ chapter: 'all', category: 'all', orderMode, letter, subKana });
+        let allRes = runScoring(allPool, qCtx);
+        if (allRes.res.length === 0 && !qCtx.isBroad) {
+            allRes = runScoring(allPool, { ...qCtx, isBroad: true });
+        }
+        if (allRes.res.length > 0) {
+            scoredResults = allRes.res;
+            maxTierScore = allRes.maxScore;
+            autoExpandedNote = ' (mở rộng toàn bộ)';
+        }
+    }
+
+    if (precision === 'exact' && maxTierScore >= 900) {
+        const highPrecision = scoredResults.filter(r => r.score >= 620);
+        if (highPrecision.length > 0) {
+            scoredResults = highPrecision;
+        }
+    }
+
+    scoredResults.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return compareItemsByOrderMode(a.item, b.item, orderMode);
+    });
+
+    return {
+        items: scoredResults.map(r => r.item),
+        autoExpandedNote
+    };
+}
+
+function collectBaseCandidates(selectedChapter, categoryOverride = null) {
+    return collectBaseCandidatesWithOpts({
+        chapter: selectedChapter,
+        category: categoryOverride || currentDictCategory,
+        orderMode: currentDictOrderMode,
+        letter: currentDictLetter,
+        subKana: currentDictSubKana
     });
 }
 
@@ -2092,96 +2569,17 @@ function filterVocabTable(immediate = false) {
 
     if (clearBtn) clearBtn.style.display = query ? 'inline-flex' : 'none';
 
-    const baseCandidates = collectBaseCandidates(selectedChapter);
-
-    // Không có từ khóa tìm kiếm -> Sắp xếp theo Thứ tự Từ điển đang chọn
-    if (!query) {
-        currentFilteredList = baseCandidates.slice();
-        if (currentDictOrderMode !== 'chapter') {
-            currentFilteredList.sort(compareItemsByDictionaryOrder);
-        }
-        renderVocabTable(currentFilteredList, false);
-        return;
-    }
-
-    // Có từ khóa tìm kiếm -> Chấm điểm Độ khớp 5 Bậc
-    const qLower = query.toLowerCase();
-    const qNoSpaces = qLower.replace(/\s+/g, '');
-    const qNoTone = removeVietnameseTones(qLower);
-    const qWords = qLower.split(/\s+/).filter(Boolean);
-    const qNoToneWords = qNoTone.split(/\s+/).filter(Boolean);
-    const hasDiacritics = hasVietnameseDiacritics(qLower);
-    const isJapanese = hasJapaneseCharacters(query);
-    const qHira = !hasDiacritics && !isJapanese ? romajiToHiragana(qNoSpaces) : '';
-    const qKata = qHira ? hiraganaToKatakana(qHira) : '';
-    const qRomajiNorm = !hasDiacritics && !isJapanese ? normalizeFuzzyRomaji(qLower) : '';
-
-    const qCtx = {
-        qRaw: query,
-        qLower,
-        qNoSpaces,
-        qNoTone,
-        qWords,
-        qNoToneWords,
-        hasDiacritics,
-        isJapanese,
-        qHira,
-        qKata,
-        qRomajiNorm,
-        isBroad: searchPrecisionMode === 'broad'
-    };
-
-    const runScoring = (pool, ctx) => {
-        const res = [];
-        let maxScore = 0;
-        for (let i = 0; i < pool.length; i++) {
-            const item = pool[i];
-            const score = scoreVocabSearchMatch(item, ctx);
-            if (score > 0) {
-                if (score > maxScore) maxScore = score;
-                res.push({ item, score });
-            }
-        }
-        return { res, maxScore };
-    };
-
-    let { res: scoredResults, maxScore: maxTierScore } = runScoring(baseCandidates, qCtx);
-
-    // Fallback 1: Nếu chế độ Chính xác ra 0 kết quả -> tự thử Mở rộng trong cùng danh mục
-    if (scoredResults.length === 0 && !qCtx.isBroad) {
-        const broadRes = runScoring(baseCandidates, { ...qCtx, isBroad: true });
-        scoredResults = broadRes.res;
-        maxTierScore = broadRes.maxScore;
-    }
-
-    // Fallback 2: Nếu đang ở tab Từ vựng mà người dùng gõ mẫu Ngữ pháp (VD: かった, đuôi đã...) hoặc chữ Kanji đơn -> tự tìm mở rộng sang Tất cả!
-    let autoExpandedNote = '';
-    if (scoredResults.length === 0 && currentDictCategory === 'vocab' && selectedChapter === 'all') {
-        const allPool = collectBaseCandidates('all', 'all');
-        let allRes = runScoring(allPool, qCtx);
-        if (allRes.res.length === 0 && !qCtx.isBroad) {
-            allRes = runScoring(allPool, { ...qCtx, isBroad: true });
-        }
-        if (allRes.res.length > 0) {
-            scoredResults = allRes.res;
-            maxTierScore = allRes.maxScore;
-            autoExpandedNote = ' (mở rộng sang Ngữ pháp & Kanji)';
-        }
-    }
-
-    if (searchPrecisionMode === 'exact' && maxTierScore >= 900) {
-        const highPrecision = scoredResults.filter(r => r.score >= 620);
-        if (highPrecision.length > 0) {
-            scoredResults = highPrecision;
-        }
-    }
-
-    scoredResults.sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score;
-        return compareItemsByDictionaryOrder(a.item, b.item);
+    const { items, autoExpandedNote } = queryDictionaryEntries({
+        query,
+        category: currentDictCategory,
+        chapter: selectedChapter,
+        orderMode: currentDictOrderMode,
+        letter: currentDictLetter,
+        subKana: currentDictSubKana,
+        precision: searchPrecisionMode
     });
 
-    currentFilteredList = scoredResults.map(r => r.item);
+    currentFilteredList = items;
     renderVocabTable(currentFilteredList, false, autoExpandedNote);
 }
 
@@ -2286,7 +2684,7 @@ function renderVocabTable(list, append = false, extraNote = '') {
         }
         vnCellHtml += `<span class="td-meaning-text">${escapeHtml(item.meaningText)}</span>`;
         if (item.examples && item.examples.length > 0) {
-            vnCellHtml += `<span class="td-ex-count-pill" title="Nhấn để xem Flashcard & cụm từ ví dụ">${item.examples.length} ví dụ</span>`;
+            vnCellHtml += `<span class="td-ex-count-pill">${item.examples.length} ví dụ</span>`;
         }
         if (item.entryType === 'kanji' && item.radicalInfo && item.radicalInfo.primaryRadical) {
             const comps = (item.radicalInfo.radicals || []).filter(r => r !== item.radicalInfo.primaryRadical);
@@ -2296,7 +2694,7 @@ function renderVocabTable(list, append = false, extraNote = '') {
 
         const speakText = (item.speakText || item.jpSurface || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
-        rowsHtml += `<tr class="dict-clickable-row" data-dict-idx="${listIdx}" title="Nhấn để mở Flashcard chi tiết">
+        rowsHtml += `<tr class="dict-clickable-row" data-dict-idx="${listIdx}">
             <td class="td-index">${index}</td>
             <td class="td-chapters">${chapterBadgesHtml}</td>
             <td class="td-jp">${currentDictOrderMode === 'jp_50' ? dictBadge : ''}${jpCellHtml}</td>
@@ -2484,4 +2882,560 @@ function fallbackCopy(text) {
     document.execCommand('copy');
     document.body.removeChild(ta);
     showDictToast("📋 Đã sao chép bảng Markdown vào bộ nhớ tạm!");
+}
+
+
+// ==========================================================================
+// 7. TRANG SESSION TỪ ĐIỂN ĐỘC LẬP (#page-dictionary)
+// ==========================================================================
+
+function renderDictionaryPageHtml() {
+    return `
+        <section class="session-page" id="page-dictionary" style="display: none;">
+            <div class="session-top-shell">
+                <div class="session-page-header">
+                    <div class="sph-left">
+                        <button type="button" class="sp-back-btn" onclick="navigateToPage('home')" title="Về Trang chủ">⬅ Trang chủ</button>
+                        <div class="sph-title-block">
+                            <div class="sph-emblem sph-emblem-dict">辞</div>
+                            <h2 class="sph-title">Từ Điển</h2>
+                        </div>
+                    </div>
+                    <div class="sph-right">
+                        <div class="dict-cat-pills dp-cat-pills" role="tablist" aria-label="Phân loại từ điển">
+                            <button type="button" class="dict-cat-pill active" id="dp-cat-btn-all" onclick="setDictPageCategory('all')">
+                                Tất cả <span class="dict-cat-cnt" id="dp-cat-count-all">0</span>
+                            </button>
+                            <button type="button" class="dict-cat-pill" id="dp-cat-btn-vocab" onclick="setDictPageCategory('vocab')">
+                                Từ vựng <span class="dict-cat-cnt" id="dp-cat-count-vocab">0</span>
+                            </button>
+                            <button type="button" class="dict-cat-pill" id="dp-cat-btn-kanji" onclick="setDictPageCategory('kanji')">
+                                Kanji <span class="dict-cat-cnt" id="dp-cat-count-kanji">0</span>
+                            </button>
+                            <button type="button" class="dict-cat-pill" id="dp-cat-btn-grammar" onclick="setDictPageCategory('grammar')">
+                                Ngữ pháp <span class="dict-cat-cnt" id="dp-cat-count-grammar">0</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dp-workspace">
+                <aside class="dp-sidebar" aria-label="Tìm kiếm và danh sách từ điển">
+                    <div class="dp-controls">
+                        <div class="dp-search-box" onclick="document.getElementById('dict-page-search-input')?.focus()">
+                            <span class="search-icon">🔍</span>
+                            <input type="text"
+                                   id="dict-page-search-input"
+                                   placeholder="Tìm từ vựng, Kanji, Kana, Romaji..."
+                                   autocomplete="off"
+                                   autocapitalize="off"
+                                   spellcheck="false"
+                                   oninput="handleDictPageSearchInput(this.value)"
+                                   onkeydown="handleDictPageSearchKeydown(event)">
+                            <button type="button" class="search-clear-btn" id="dp-search-clear" onclick="clearDictPageSearch(event)" style="display: none;" aria-label="Xóa">✕</button>
+                        </div>
+
+                        <div class="dp-filter-row">
+                            <div class="dict-precision-switch dp-prec-switch">
+                                <button type="button" class="dict-prec-btn active" id="dp-prec-exact" onclick="setDictPagePrecision('exact')">🎯 Chính xác</button>
+                                <button type="button" class="dict-prec-btn" id="dp-prec-broad" onclick="setDictPagePrecision('broad')">🔎 Mở rộng</button>
+                            </div>
+                            <select id="dict-page-chapter-filter" class="dp-chapter-select" onchange="setDictPageChapter(this.value)"></select>
+                        </div>
+
+                        <div class="dict-order-tabs dp-order-tabs">
+                            <button type="button" class="dict-order-tab active" id="dp-order-chapter" onclick="setDictPageOrderMode('chapter')">📚 Bài</button>
+                            <button type="button" class="dict-order-tab" id="dp-order-jp_50" onclick="setDictPageOrderMode('jp_50')">🇯🇵 50 Âm</button>
+                            <button type="button" class="dict-order-tab" id="dp-order-hv_az" onclick="setDictPageOrderMode('hv_az')">🈴 Hán-Việt</button>
+                        </div>
+
+                        <div class="dict-alphabet-bar dp-alpha-bar" id="dp-alphabet-bar" style="display: none;"></div>
+                        <div class="dict-subkana-bar dp-subkana-bar" id="dp-subkana-bar" style="display: none;"></div>
+
+                        <div class="dp-status-bar">
+                            <span id="dp-count-info" class="count-badge-text">0 mục</span>
+                            <button type="button" class="dp-reset-link" id="dp-reset-btn" onclick="resetDictPageFilters(false)" style="display: none;">↺ Đặt lại</button>
+                        </div>
+                    </div>
+
+                    <div class="dp-list" id="dp-list"></div>
+                </aside>
+
+                <div class="dp-detail-pane" id="dp-detail-pane"></div>
+            </div>
+        </section>
+    `;
+}
+
+function initDictionarySessionPage(opts = {}) {
+    ensureDictionaryIndexed();
+    populateVocabChapterFilterOptions();
+
+    if (opts && typeof opts.subCategory === 'string' && ['all', 'vocab', 'kanji', 'grammar'].includes(opts.subCategory)) {
+        dictPageState.category = opts.subCategory;
+    }
+    if (opts && typeof opts.query === 'string') {
+        dictPageState.query = opts.query;
+    }
+    if (opts && typeof opts.chapter === 'string') {
+        dictPageState.chapter = opts.chapter;
+    }
+
+    syncDictPageControlsUI();
+    initDictPageListListeners();
+    filterDictionaryPage(true);
+}
+
+function isDictPageKanjiContext() {
+    const ch = dictPageState.chapter || 'all';
+    const isKanjiChapter = ch === 'kanji' || ch === 'kanji800' || /^kanji\d|^kanji800_/.test(ch);
+    return dictPageState.category === 'kanji' || isKanjiChapter;
+}
+
+function syncDictPageControlsUI() {
+    const isKanjiCtx = isDictPageKanjiContext();
+
+    if (isKanjiCtx && dictPageState.orderMode === 'jp_50') {
+        dictPageState.orderMode = 'hv_az';
+        dictPageState.letter = 'all';
+        dictPageState.subKana = 'all';
+    }
+
+    ['all', 'vocab', 'kanji', 'grammar'].forEach(c => {
+        document.getElementById(`dp-cat-btn-${c}`)?.classList.toggle('active', dictPageState.category === c);
+    });
+    ['chapter', 'jp_50', 'hv_az'].forEach(m => {
+        document.getElementById(`dp-order-${m}`)?.classList.toggle('active', dictPageState.orderMode === m);
+    });
+
+    const orderWrap = document.querySelector('.dp-order-tabs');
+    const chapterOrderBtn = document.getElementById('dp-order-chapter');
+    const jp50Btn = document.getElementById('dp-order-jp_50');
+    const hvBtn = document.getElementById('dp-order-hv_az');
+    if (orderWrap) orderWrap.classList.toggle('is-kanji-orders', isKanjiCtx);
+    if (chapterOrderBtn) chapterOrderBtn.textContent = isKanjiCtx ? '📄 Trang ĐD' : '📚 Bài';
+    if (jp50Btn) jp50Btn.style.display = isKanjiCtx ? 'none' : '';
+    if (hvBtn) hvBtn.textContent = isKanjiCtx ? '🈴 Hán-Việt A–Y' : '🈴 Hán-Việt';
+
+    document.getElementById('dp-prec-exact')?.classList.toggle('active', dictPageState.precision === 'exact');
+    document.getElementById('dp-prec-broad')?.classList.toggle('active', dictPageState.precision === 'broad');
+
+    const input = document.getElementById('dict-page-search-input');
+    if (input && input.value !== dictPageState.query) {
+        input.value = dictPageState.query;
+    }
+    const clearBtn = document.getElementById('dp-search-clear');
+    if (clearBtn) {
+        clearBtn.style.display = dictPageState.query ? 'inline-flex' : 'none';
+    }
+    syncDictPageChapterOptions();
+    renderDictPageIndexBar();
+}
+
+function renderDictPageIndexBar() {
+    const bar = document.getElementById('dp-alphabet-bar');
+    const subBar = document.getElementById('dp-subkana-bar');
+    if (!bar) return;
+
+    if (dictPageState.orderMode === 'chapter') {
+        bar.style.display = 'none';
+        if (subBar) subBar.style.display = 'none';
+        return;
+    }
+
+    bar.style.display = 'flex';
+
+    if (dictPageState.orderMode === 'hv_az') {
+        if (subBar) subBar.style.display = 'none';
+        let html = `<button type="button" class="dict-idx-pill ${dictPageState.letter === 'all' ? 'active' : ''}" onclick="setDictPageLetter('all')">Tất cả</button>`;
+        VN_ALPHABET_LIST.forEach(ch => {
+            html += `<button type="button" class="dict-idx-pill ${dictPageState.letter === ch ? 'active' : ''}" onclick="setDictPageLetter('${ch}')">${ch}</button>`;
+        });
+        bar.innerHTML = html;
+        return;
+    }
+
+    if (dictPageState.orderMode === 'jp_50') {
+        let html = `<button type="button" class="dict-idx-pill ${dictPageState.letter === 'all' ? 'active' : ''}" onclick="setDictPageLetter('all')">Tất cả</button>`;
+        GOJUON_ROWS_CONFIG.forEach(r => {
+            html += `<button type="button" class="dict-idx-pill dict-idx-kana ${dictPageState.letter === r.row ? 'active' : ''}" onclick="setDictPageLetter('${r.row}')">${r.label}</button>`;
+        });
+        bar.innerHTML = html;
+
+        if (subBar) {
+            const activeRowObj = GOJUON_ROWS_CONFIG.find(r => r.row === dictPageState.letter);
+            if (activeRowObj) {
+                subBar.style.display = 'flex';
+                let subHtml = `<button type="button" class="dict-idx-pill ${dictPageState.subKana === 'all' ? 'active' : ''}" onclick="setDictPageSubKana('all')">Hàng ${activeRowObj.row}</button>`;
+                activeRowObj.cols.forEach(c => {
+                    const roma = KANA_TO_ROMAJI_MAP[c] || '';
+                    subHtml += `<button type="button" class="dict-idx-pill dict-idx-kana ${dictPageState.subKana === c ? 'active' : ''}" onclick="setDictPageSubKana('${c}')">${c} (${roma})</button>`;
+                });
+                subBar.innerHTML = subHtml;
+            } else {
+                subBar.style.display = 'none';
+            }
+        }
+    }
+}
+
+function setDictPageCategory(cat) {
+    dictPageState.category = cat;
+    if (cat === 'kanji' && dictPageState.orderMode === 'jp_50') {
+        dictPageState.orderMode = 'hv_az';
+        dictPageState.letter = 'all';
+        dictPageState.subKana = 'all';
+    }
+    syncDictPageControlsUI();
+    filterDictionaryPage(true);
+}
+
+function setDictPageOrderMode(mode) {
+    dictPageState.orderMode = mode;
+    dictPageState.letter = 'all';
+    dictPageState.subKana = 'all';
+    syncDictPageControlsUI();
+    filterDictionaryPage(true);
+}
+
+function setDictPageLetter(letter) {
+    dictPageState.letter = letter;
+    dictPageState.subKana = 'all';
+    renderDictPageIndexBar();
+    filterDictionaryPage(true);
+}
+
+function setDictPageSubKana(colKana) {
+    dictPageState.subKana = colKana;
+    renderDictPageIndexBar();
+    filterDictionaryPage(true);
+}
+
+function setDictPagePrecision(mode) {
+    dictPageState.precision = mode;
+    syncDictPageControlsUI();
+    filterDictionaryPage(true);
+}
+
+function setDictPageChapter(chapterId) {
+    dictPageState.chapter = chapterId || 'all';
+    syncDictPageControlsUI();
+    filterDictionaryPage(true);
+}
+
+function handleDictPageSearchInput(val) {
+    dictPageState.query = val || '';
+    const clearBtn = document.getElementById('dp-search-clear');
+    if (clearBtn) clearBtn.style.display = dictPageState.query ? 'inline-flex' : 'none';
+
+    if (dictPageState.debounceTimer) clearTimeout(dictPageState.debounceTimer);
+    dictPageState.debounceTimer = setTimeout(() => {
+        filterDictionaryPage(false);
+    }, 80);
+}
+
+function clearDictPageSearch(event) {
+    if (event) {
+        event.stopPropagation();
+        event.preventDefault();
+    }
+    dictPageState.query = '';
+    const input = document.getElementById('dict-page-search-input');
+    if (input) {
+        input.value = '';
+        input.focus();
+    }
+    const clearBtn = document.getElementById('dp-search-clear');
+    if (clearBtn) clearBtn.style.display = 'none';
+    filterDictionaryPage(true);
+}
+
+function handleDictPageSearchKeydown(event) {
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        if (dictPageState.query) {
+            clearDictPageSearch(null);
+        } else {
+            event.target?.blur();
+        }
+        return;
+    }
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        filterDictionaryPage(true);
+    }
+}
+
+function resetDictPageFilters(keepQuery = false) {
+    dictPageState.category = 'all';
+    dictPageState.chapter = 'all';
+    dictPageState.orderMode = 'chapter';
+    dictPageState.letter = 'all';
+    dictPageState.subKana = 'all';
+    dictPageState.precision = 'exact';
+    if (!keepQuery) dictPageState.query = '';
+    syncDictPageControlsUI();
+    filterDictionaryPage(true);
+}
+
+function filterDictionaryPage(immediate = false) {
+    if (immediate && dictPageState.debounceTimer) {
+        clearTimeout(dictPageState.debounceTimer);
+        dictPageState.debounceTimer = null;
+    }
+
+    const { items, autoExpandedNote } = queryDictionaryEntries({
+        query: dictPageState.query,
+        category: dictPageState.category,
+        chapter: dictPageState.chapter,
+        orderMode: dictPageState.orderMode,
+        letter: dictPageState.letter,
+        subKana: dictPageState.subKana,
+        precision: dictPageState.precision
+    });
+
+    dictPageState.items = items;
+    dictPageState.selectedIndex = items.length > 0 ? 0 : -1;
+    dictPageState.activeCharIdx = 0;
+    dictPageState.inspectStack = [];
+
+    const countEl = document.getElementById('dp-count-info');
+    if (countEl) {
+        const letterInfo = dictPageState.letter !== 'all'
+            ? ` • ${dictPageState.letter}${dictPageState.subKana !== 'all' ? '/' + dictPageState.subKana : ''}`
+            : '';
+        countEl.textContent = `${items.length.toLocaleString('vi-VN')} mục${letterInfo}${autoExpandedNote || ''}`;
+    }
+
+    const resetBtn = document.getElementById('dp-reset-btn');
+    if (resetBtn) {
+        const hasFilters = !!(
+            dictPageState.query ||
+            dictPageState.category !== 'all' ||
+            dictPageState.chapter !== 'all' ||
+            dictPageState.orderMode !== 'chapter' ||
+            dictPageState.letter !== 'all' ||
+            dictPageState.precision !== 'exact'
+        );
+        resetBtn.style.display = hasFilters ? 'inline-flex' : 'none';
+    }
+
+    renderDictPageList(false);
+    renderDictPageDetail();
+}
+
+function renderDictPageList(append = false) {
+    const listEl = document.getElementById('dp-list');
+    if (!listEl) return;
+
+    const items = dictPageState.items;
+    if (!append) {
+        dictPageState.renderedCount = 0;
+        listEl.innerHTML = '';
+        listEl.scrollTop = 0;
+
+        if (items.length === 0) {
+            listEl.innerHTML = `
+                <div class="dp-list-empty">
+                    <div class="empty-emoji">🔍</div>
+                    <p>Không tìm thấy mục từ phù hợp</p>
+                    <button type="button" class="mini-pill-btn" onclick="resetDictPageFilters(true)">🔄 Mở rộng toàn bộ</button>
+                </div>
+            `;
+            return;
+        }
+    }
+
+    const start = dictPageState.renderedCount;
+    const end = Math.min(start + DICT_PAGE_BATCH_SIZE, items.length);
+    if (start >= end) return;
+
+    let html = '';
+    for (let i = start; i < end; i++) {
+        const item = items[i];
+        const isAct = (i === dictPageState.selectedIndex);
+        const matchedSrc = dictPageState.chapter !== 'all'
+            ? (item.sources || []).find(s => s.chapterId === dictPageState.chapter)
+            : null;
+        const srcTag = matchedSrc ? matchedSrc.label : (item.sources && item.sources[0] ? item.sources[0].label : '');
+        const speakText = escapeHtml(item.speakText || item.jpSurface || '');
+        let cleanSub = item.meaningText || '';
+        if (item.hanVietText && cleanSub) {
+            const hvNorm = removeVietnameseTones(item.hanVietText).trim();
+            const parts = cleanSub.split(/\s*•\s*/).filter(p => removeVietnameseTones(p).trim() !== hvNorm);
+            cleanSub = parts.join(' • ');
+        }
+        const subMeaning = item.hanVietText
+            ? (cleanSub ? `${item.hanVietText} — ${cleanSub}` : item.hanVietText)
+            : (item.meaningText || '');
+        let orderBadgeHtml = '';
+        if (dictPageState.orderMode === 'hv_az' && item.hanVietInitial) {
+            orderBadgeHtml = `<span class="dp-item-alpha">${escapeHtml(item.hanVietInitial)}</span>`;
+        } else if (dictPageState.orderMode === 'vn_az' && item.vnInitial) {
+            orderBadgeHtml = `<span class="dp-item-alpha">${escapeHtml(item.vnInitial)}</span>`;
+        } else if (dictPageState.orderMode === 'jp_50' && item.jpGojuonCol) {
+            orderBadgeHtml = `<span class="dp-item-alpha">${escapeHtml(item.jpGojuonCol)}</span>`;
+        }
+
+        html += `
+            <div class="dp-item ${isAct ? 'active' : ''}" data-dp-idx="${i}" role="button" tabindex="0">
+                <span class="dp-item-num">${i + 1}</span>
+                ${orderBadgeHtml}
+                <div class="dp-item-main">
+                    <div class="dp-item-top">
+                        <span class="dp-item-jp">${escapeHtml(item.jpSurface)}</span>
+                        ${item.hasKanji && item.readingDisplay ? `<span class="dp-item-hira">${escapeHtml(item.readingDisplay)}</span>` : ''}
+                    </div>
+                    <div class="dp-item-vn">${escapeHtml(subMeaning)}</div>
+                </div>
+                <div class="dp-item-right">
+                    ${srcTag ? `<span class="dp-item-src">${escapeHtml(srcTag)}</span>` : ''}
+                    <button type="button" class="dp-item-speak" data-speak="${speakText}" aria-label="Nghe phát âm">🔊</button>
+                </div>
+            </div>
+        `;
+    }
+
+    listEl.insertAdjacentHTML('beforeend', html);
+    dictPageState.renderedCount = end;
+}
+
+function initDictPageListListeners() {
+    const listEl = document.getElementById('dp-list');
+    if (!listEl || listEl._hasDictPageBound) return;
+    listEl._hasDictPageBound = true;
+
+    listEl.addEventListener('click', (e) => {
+        const speakBtn = e.target.closest('.dp-item-speak');
+        if (speakBtn) {
+            e.stopPropagation();
+            const txt = speakBtn.getAttribute('data-speak');
+            if (txt && typeof speakJapanese === 'function') speakJapanese(txt);
+            return;
+        }
+        const row = e.target.closest('.dp-item');
+        if (row) {
+            const idx = parseInt(row.getAttribute('data-dp-idx'), 10);
+            if (!Number.isNaN(idx)) selectDictPageItem(idx);
+        }
+    });
+
+    listEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            const row = e.target.closest('.dp-item');
+            if (row) {
+                e.preventDefault();
+                const idx = parseInt(row.getAttribute('data-dp-idx'), 10);
+                if (!Number.isNaN(idx)) selectDictPageItem(idx);
+            }
+        }
+    });
+
+    listEl.addEventListener('scroll', () => {
+        if (listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 240) {
+            if (dictPageState.renderedCount < dictPageState.items.length) {
+                renderDictPageList(true);
+            }
+        }
+    }, { passive: true });
+}
+
+function selectDictPageItem(idx) {
+    if (idx < 0 || idx >= dictPageState.items.length) return;
+    dictPageState.selectedIndex = idx;
+    dictPageState.activeCharIdx = 0;
+    dictPageState.inspectStack = [];
+
+    const listEl = document.getElementById('dp-list');
+    if (listEl) {
+        listEl.querySelector('.dp-item.active')?.classList.remove('active');
+        const nextRow = listEl.querySelector(`.dp-item[data-dp-idx="${idx}"]`);
+        if (nextRow) {
+            nextRow.classList.add('active');
+            const top = nextRow.offsetTop;
+            const bottom = top + nextRow.offsetHeight;
+            if (top < listEl.scrollTop || bottom > listEl.scrollTop + listEl.clientHeight) {
+                listEl.scrollTop = Math.max(0, top - Math.floor(listEl.clientHeight / 2) + Math.floor(nextRow.offsetHeight / 2));
+            }
+        }
+    }
+
+    renderDictPageDetail();
+
+    if (window.innerWidth <= 900) {
+        document.getElementById('dp-detail-pane')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+function stepDictPageSelection(delta) {
+    if (!dictPageState.items.length) return;
+    const nextIdx = Math.max(0, Math.min(dictPageState.items.length - 1, dictPageState.selectedIndex + delta));
+    if (nextIdx === dictPageState.selectedIndex) return;
+    while (dictPageState.renderedCount <= nextIdx && dictPageState.renderedCount < dictPageState.items.length) {
+        renderDictPageList(true);
+    }
+    selectDictPageItem(nextIdx);
+}
+
+function selectDictPageWordChar(charIdx) {
+    dictPageState.activeCharIdx = charIdx;
+    renderDictPageDetail({ preserveScroll: true });
+}
+
+function inspectDictPageKanji(char) {
+    if (!char) return;
+    const card = buildDictInspectKanjiCard(char, null);
+    const top = dictPageState.inspectStack[dictPageState.inspectStack.length - 1];
+    if (top && top.char === char) return;
+    dictPageState.inspectStack.push(card);
+    renderDictPageDetail();
+}
+
+function inspectDictPageRadical(radicalName) {
+    if (!radicalName || typeof KANJI_RADICAL_BY_NAME === 'undefined') return;
+    const rad = KANJI_RADICAL_BY_NAME[radicalName];
+    if (!rad || !rad.char) return;
+    inspectDictPageKanji(rad.char);
+}
+
+function exitDictPageInspect(targetLevel = -1) {
+    if (targetLevel < 0) {
+        dictPageState.inspectStack = [];
+    } else {
+        dictPageState.inspectStack = dictPageState.inspectStack.slice(0, targetLevel + 1);
+    }
+    renderDictPageDetail();
+}
+
+function renderDictPageDetail(renderOpts = {}) {
+    const pane = document.getElementById('dp-detail-pane');
+    if (!pane) return;
+
+    const baseItem = dictPageState.items[dictPageState.selectedIndex];
+    if (!baseItem) {
+        pane.innerHTML = `
+            <div class="dp-detail-empty">
+                <div class="empty-emoji">📖</div>
+                <h4>Không có mục nào để hiển thị</h4>
+            </div>
+        `;
+        return;
+    }
+
+    const prevScroll = pane.scrollTop;
+    const { bodyHtml } = buildDictionaryDetailViewHtml({
+        baseItem,
+        activeCharIdx: dictPageState.activeCharIdx,
+        inspectStack: dictPageState.inspectStack,
+        selectCharFn: 'selectDictPageWordChar',
+        inspectKanjiFn: 'inspectDictPageKanji',
+        inspectRadicalFn: 'inspectDictPageRadical',
+        exitInspectFn: 'exitDictPageInspect',
+        showInlineHeaderBadges: true
+    });
+
+    pane.innerHTML = bodyHtml;
+    pane.scrollTop = renderOpts.preserveScroll ? prevScroll : 0;
 }
