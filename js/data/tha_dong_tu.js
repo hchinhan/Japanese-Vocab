@@ -1,7 +1,7 @@
 // File: js/data/tha_dong_tu.js
-// Mục học: Tha động từ (他動詞 - Trang 1: 34 cụm tha động từ thông dụng)
+// Mục học: Tự động từ & Tha động từ (自動詞・他動詞 - 68 cụm: 34 Tha động từ + 34 Tự động từ)
 
-const vocabThaDongTu = {
+const vocabThaDongTuOnly = {
     "Làm nước chảy": "水を出す (みずをだす)",
     "Chữa bệnh": "病気を治す (びょうきをなおす)",
     "Làm đổ cây": "木を倒す (きをたおす)",
@@ -37,3 +37,42 @@ const vocabThaDongTu = {
     "Nấu cơm": "ご飯を作る (ごはんをつくる)",
     "Làm âm thanh lớn": "音を大きくする (おとをおおきくする)"
 };
+
+const vocabTuDongTu = {
+    "Nước chảy ra": "水が出る (みずがでる)",
+    "Khỏi bệnh": "病気が治る (びょうきがなおる)",
+    "Cây đổ": "木が倒れる (きがたおれる)",
+    "Máy ảnh hư": "カメラが壊れる (カメラがこわれる)",
+    "Áo bị dơ": "シャツが汚れる (シャツがよごれる)",
+    "Ví bị rớt": "財布が落ちる (さいふがおちる)",
+    "Bia lạnh": "ビールが冷える (ビールがひえる)",
+    "Hết xăng": "ガソリンが無くなる (ガソリンがなくなる)",
+    "Nước sôi": "お湯が沸く (おゆがわく)",
+    "Điện tắt": "電気が消える (でんきがきえる)",
+    "Cửa mở": "ドアが開く (ドアがあく)",
+    "Điện sáng": "電気が点く (でんきがつく)",
+    "Nhận ra": "気が付く (きがつく)",
+    "Phòng gọn gàng": "部屋が片付く (へやがかたづく)",
+    "Đồ tới nơi": "荷物が届く (にもつがとどく)",
+    "Ngày nóng kéo dài": "暑い日が続く (あついひがつづく)",
+    "Cửa khóa": "かぎがかかる",
+    "Thang máy đi lên": "エレベーターが上がる (エレベーターがあがる)",
+    "Giá giảm": "値段が下がる (ねだんがさがる)",
+    "Giờ học bắt đầu": "授業が始まる (じゅぎょうがはじまる)",
+    "Cửa đóng": "ドアが閉まる (ドアがしまる)",
+    "Xe đậu lại": "車が止まる (くるまがとまる)",
+    "Người tụ tập": "人が集まる (ひとがあつまる)",
+    "Dự định thay đổi": "予定が変わる (よていがかわる)",
+    "Côn trùng vào nhà": "虫が家の中に入る (むしがいえのなかにはいる)",
+    "Trẻ con xếp hàng": "子どもたちが並ぶ (こどもたちがならぶ)",
+    "Trứng bị bể": "卵が割れる (たまごがわれる)",
+    "Túi bị rách": "ふくろが破れる (ふくろがやぶれる)",
+    "Điện thoại bị ngắt": "電話が切れる (でんわがきれる)",
+    "Nhìn thấy tòa nhà": "ビルが見える (ビルがみえる)",
+    "Nghe thấy âm thanh": "声が聞こえる (こえがきこえる)",
+    "Bánh được nướng": "パンが焼ける (パンがやける)",
+    "Cơm nấu xong": "ご飯ができる (ごはんができる)",
+    "Âm thanh trở nên lớn": "音が大きくなる (おとがおおきくなる)"
+};
+
+const vocabThaDongTu = Object.assign({}, vocabThaDongTuOnly, vocabTuDongTu);

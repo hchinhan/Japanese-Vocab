@@ -387,6 +387,15 @@ function escapeHtml(str) {
         .replace(/"/g, '&quot;');
 }
 
+function formatDictJpSurfaceHtml(text) {
+    const raw = String(text || '');
+    const m = raw.match(/^(.*?)(\s*\([^()]*[A-Za-zÀ-ỹ][^()]*\))$/);
+    if (m && /[\u3040-\u30ff\u4e00-\u9faf]/.test(m[1])) {
+        return `${escapeHtml(m[1])}<span class="jp-vn-hint">${escapeHtml(m[2])}</span>`;
+    }
+    return escapeHtml(raw);
+}
+
 const KNOWN_MULTIWORD_PHRASES = new Set([
     '大学の先生',
     'FPTの社員',
@@ -749,7 +758,8 @@ function buildUnifiedDictionaryIndex() {
                 meaning: cleanMeaning,
                 vn: vnKey,
                 speakText: hiraReading || jpSurface,
-                isThaDongTu: chapterId === 'tha_dong_tu'
+                isThaDongTu: chapterId === 'tha_dong_tu',
+                isTuDongTu: chapterId === 'tha_dong_tu' && typeof vocabTuDongTu !== 'undefined' && vocabTuDongTu && Object.prototype.hasOwnProperty.call(vocabTuDongTu, vnKey)
             });
             return;
         }
@@ -786,6 +796,9 @@ function buildUnifiedDictionaryIndex() {
 
         // Khóa gộp trùng chuẩn hóa
         const surfKey = jpSurface.replace(/\s+/g, '').replace(/[~～〜]/g, '～').trim();
+        if (entryType === 'grammar' && typeof GRAMMAR_DEDUPE_VOCAB_PATTERNS !== 'undefined' && GRAMMAR_DEDUPE_VOCAB_PATTERNS.has(surfKey)) {
+            return;
+        }
         const hiraNorm = katakanaToHiragana(hiraReading || jpSurface).replace(/\s+/g, '').replace(/[~～〜]/g, '～').trim();
         const targetMap = entryType === 'kanji' ? kanjiMap : (entryType === 'grammar' ? grammarMap : vocabMap);
 
@@ -944,7 +957,8 @@ function buildUnifiedDictionaryIndex() {
     }
 
     // Đồng bộ siêu dữ liệu Hán-Việt & bộ thủ cho các từ vựng đơn 1 chữ Kanji (VD: 水, 木, 力...)
-    // Đồng thời đánh dấu để ở chế độ "Tất cả" chữ đó không bị lặp 2 lần!
+    // Đồng thời bổ sung Hán-Việt cho các từ vựng chứa Kanji chưa có trong KANJI_LESSON_META
+    // và đánh dấu để ở chế độ "Tất cả" chữ đó không bị lặp 2 lần!
     const singleKanjiVocabSet = new Set();
     vocabMap.forEach(item => {
         if (item.jpSurface.length === 1 && containsKanjiChar(item.jpSurface)) {
@@ -956,6 +970,9 @@ function buildUnifiedDictionaryIndex() {
                 item.alsoMatchesSingleKanji = true;
                 singleKanjiVocabSet.add(item.jpSurface);
             }
+        }
+        if (!item.hanVietText && item.hasKanji && typeof resolveVocabHanViet === 'function') {
+            item.hanVietText = resolveVocabHanViet(item.jpSurface);
         }
     });
     kanjiMap.forEach(kItem => {
@@ -999,7 +1016,83 @@ function buildUnifiedDictionaryIndex() {
         }
     });
 
-    const unified = [...vocabMap.values(), ...grammarMap.values(), ...kanjiMap.values()];
+    // Nạp 87 mẫu Sổ tay Ngữ pháp (Bài 13–29) vào đầu danh sách Ngữ pháp để tìm kiếm toàn cục & Từ điển xem sâu
+    const handbookGrammarItems = [];
+    if (typeof getGrammarHandbookData === 'function') {
+        const handbookList = getGrammarHandbookData();
+        const mapLessonToChapterId = (lid) => {
+            if (lid === 'bai13') return 'chuong13a';
+            const m = String(lid || '').match(/^bai(\d+)$/);
+            if (m && m[1] !== '20') return `chuong${m[1]}`;
+            return lid;
+        };
+        handbookList.forEach((g, idx) => {
+            const topicCfg = typeof getGrammarTopicConfig === 'function' ? getGrammarTopicConfig(g.topic) : null;
+            const sources = (g.lessons || []).map(lid => {
+                const lCfg = typeof getGrammarLessonConfig === 'function' ? getGrammarLessonConfig(lid) : null;
+                return {
+                    chapterId: mapLessonToChapterId(lid),
+                    label: lCfg ? lCfg.label : lid,
+                    isKanji: false,
+                    isKanjiLesson: false
+                };
+            });
+            const pageOrderMap = {};
+            sources.forEach(s => { pageOrderMap[s.chapterId] = idx; });
+
+            const firstExJp = g.examples && g.examples[0] ? g.examples[0].jp : g.pattern;
+            const kwList = [
+                g.pattern,
+                g.meaning,
+                g.quickNote,
+                topicCfg ? `${topicCfg.label} ${topicCfg.shortLabel}` : '',
+                ...(g.variants || []),
+                ...(g.politeOrSpoken || []),
+                ...(g.searchKeywords || [])
+            ].filter(Boolean);
+
+            const gItem = {
+                entryType: 'grammar',
+                isHandbookGrammar: true,
+                grammarId: g.id,
+                grammarData: g,
+                chapterId: sources[0] ? sources[0].chapterId : 'grammar',
+                chapterLabel: sources.map(s => s.label).join(', '),
+                chapterTitle: sources.map(s => s.label).join(' • '),
+                sources,
+                kanjiGroupIds: [],
+                pageOrderMap,
+                hasKanjiLessonSource: false,
+                hasKanjiPageSource: false,
+                hasKanji: containsKanjiChar(g.pattern),
+                isKanji: false,
+                isKanjiLesson: false,
+                jp: g.pattern,
+                jpSurface: g.pattern,
+                readingDisplay: topicCfg ? topicCfg.shortLabel : '',
+                hiraReading: katakanaToHiragana(g.pattern).replace(/\s+/g, ''),
+                hanVietText: '',
+                meaningList: [g.meaning],
+                meaningText: g.meaning,
+                wordTag: g.kind === 'compound' ? 'Lồng ghép' : (g.level || ''),
+                radicalInfo: null,
+                examples: (g.examples || []).map(ex => ({
+                    jp: ex.jp,
+                    vi: ex.vn,
+                    sourceLabel: sources[0] ? sources[0].label : 'Ngữ pháp',
+                    isInline: false
+                })),
+                vn: g.meaning,
+                speakText: firstExJp,
+                grammarKeywordsLower: kwList.join(' ').toLowerCase(),
+                grammarKeywordsNoTone: removeVietnameseTones(kwList.join(' ')),
+                grammarKeywordsTokens: removeVietnameseTones(kwList.join(' ')).split(/[\s,;/・\-\(\)\[\]「」【】～~〜]+/).filter(Boolean)
+            };
+            handbookGrammarItems.push(gItem);
+        });
+    }
+
+    const unified = [...vocabMap.values(), ...handbookGrammarItems, ...grammarMap.values(), ...kanjiMap.values()];
     unified.forEach(buildSearchMetricsOnItem);
 
     // Chuyển phrases thành định dạng tương thích bảng nếu user chọn lọc riêng "Tha động từ"
@@ -1021,7 +1114,7 @@ function buildUnifiedDictionaryIndex() {
             hanVietText: '',
             meaningList: [ph.meaning],
             meaningText: ph.meaning,
-            wordTag: ph.isThaDongTu ? 'Tha động từ' : 'Cụm từ',
+            wordTag: ph.isThaDongTu ? (ph.isTuDongTu ? 'Tự động từ' : 'Tha động từ') : 'Cụm từ',
             radicalInfo: null,
             examples: [],
             vn: ph.meaning,
@@ -1101,6 +1194,9 @@ function scoreVocabSearchMatch(item, qCtx) {
         if (item.jp.includes(qRaw) || (qNormKana && item.hiraReading.includes(qNormKana))) {
             return 680 - Math.min(30, item.jp.length);
         }
+        if (item.isHandbookGrammar && item.grammarKeywordsLower && item.grammarKeywordsLower.includes(qRaw.toLowerCase())) {
+            return 640;
+        }
         return 0;
     }
 
@@ -1130,6 +1226,9 @@ function scoreVocabSearchMatch(item, qCtx) {
         if (allTokensMatched && qWords.length > 1) {
             return 560 - lenPenalty;
         }
+        if (item.isHandbookGrammar && item.grammarKeywordsLower && item.grammarKeywordsLower.includes(qLower)) {
+            return 580 - lenPenalty;
+        }
         if (isBroad && (item.vnFullLower.includes(qLower) || item.hanVietLower.includes(qLower))) {
             return 300 - lenPenalty;
         }
@@ -1138,6 +1237,18 @@ function scoreVocabSearchMatch(item, qCtx) {
 
     // TRƯỜNG HỢP 3: Chữ cái Latin KHÔNG DẤU (Romaji hoặc Tiếng Việt không dấu)
     let bestScore = 0;
+
+    if (item.isHandbookGrammar && item.grammarKeywordsNoTone) {
+        if (item.grammarKeywordsTokens && item.grammarKeywordsTokens.includes(qNoSpaces)) {
+            bestScore = Math.max(bestScore, 960);
+        } else if (qNoTone.length >= 2 && hasWholePhraseMatch(item.grammarKeywordsNoTone, qNoTone)) {
+            bestScore = Math.max(bestScore, 840);
+        } else if (qNoToneWords.length > 1 && qNoToneWords.every(w => item.grammarKeywordsNoTone.includes(w))) {
+            bestScore = Math.max(bestScore, 720);
+        } else if (qNoSpaces.length >= 3 && item.grammarKeywordsNoTone.includes(qNoSpaces)) {
+            bestScore = Math.max(bestScore, 620);
+        }
+    }
 
     if (qNoSpaces.length >= 2) {
         if (item.romajiClean === qNoSpaces || item.romajiLower === qLower) {
@@ -1605,10 +1716,19 @@ function ensureDictWordFlashcardMounted() {
 
 function openDictWordFlashcard(index) {
     if (!currentFilteredList || index < 0 || index >= currentFilteredList.length) return;
+    const targetItem = currentFilteredList[index];
+    // Với mục Sổ tay Ngữ pháp -> mở ngay Flashcard xem nhanh 2 mặt chuyên biệt
+    if (targetItem && targetItem.grammarData && typeof openGrammarQuickFlashcard === 'function') {
+        const grammarIds = currentFilteredList
+            .filter(it => it && it.grammarData)
+            .map(it => it.grammarData.id);
+        openGrammarQuickFlashcard(targetItem.grammarData.id, { listIds: grammarIds });
+        return;
+    }
     ensureDictWordFlashcardMounted();
     currentDictFlashcardIndex = index;
     dictInspectState = {
-        baseItem: currentFilteredList[index],
+        baseItem: targetItem,
         activeCharIdx: 0,
         inspectStack: []
     };
@@ -1781,7 +1901,37 @@ function buildDictionaryDetailViewHtml({
 
     // 5. Hero section
     let heroHtml = '';
-    if (displayKanjiCard) {
+    const isGrammarDeepView = (!isInspecting && baseItem.entryType === 'grammar' && baseItem.grammarData && typeof buildGrammarDeepDetailHtml === 'function');
+    if (isGrammarDeepView) {
+        const charTabsHtml = baseKanjiChars.map((ch, idx) => {
+            const chInfo = buildDictInspectKanjiCard(ch, null);
+            const isAct = idx === (activeCharIdx || 0);
+            return `
+                <button type="button" class="kd-word-char-tab ${isAct ? 'active' : ''}" onclick="${selectCharFn}(${idx})">
+                    <span class="kdw-ch">${escapeHtml(ch)}</span>
+                    <span class="kdw-hv">${escapeHtml(chInfo.hanViet)}</span>
+                </button>
+            `;
+        }).join('');
+
+        const grammarDeepHtml = buildGrammarDeepDetailHtml(baseItem.grammarData, {
+            onSelectGrammarFn: 'selectDictPageGrammarById',
+            onOpenQuickCardFn: 'openGrammarQuickFlashcard',
+            showHeaderBadges: showInlineHeaderBadges
+        });
+
+        const kanjiInGrammarHtml = baseKanjiChars.length > 0 ? `
+            <div class="gh-kanji-breakdown">
+                <div class="kd-meta-section">
+                    <div class="kd-meta-label">Phân tích chữ Hán trong cấu trúc</div>
+                    <div class="kd-word-chars-bar">${charTabsHtml}</div>
+                </div>
+                ${radicalsHtml}
+            </div>
+        ` : '';
+
+        heroHtml = `${grammarDeepHtml}${kanjiInGrammarHtml}`;
+    } else if (displayKanjiCard) {
         const pageBadges = (displayKanjiCard.pages || []).slice(0, 4).map(p =>
             `<span class="kd-page-pill">${escapeHtml(p.shortName)}</span>`
         ).join('');
@@ -1862,7 +2012,7 @@ function buildDictionaryDetailViewHtml({
             <div class="kd-hero-layout kd-hero-word">
                 <div class="kd-word-col">
                     <div class="kd-word-box">
-                        <div class="kd-word-main">${escapeHtml(baseItem.jpSurface)}</div>
+                        <div class="kd-word-main">${formatDictJpSurfaceHtml(baseItem.jpSurface)}</div>
                         ${baseItem.readingDisplay ? `<div class="kd-word-reading">${escapeHtml(baseItem.readingDisplay)}</div>` : ''}
                     </div>
                     <button type="button" class="kd-speak-btn" onclick="speakDictFlashcardText('${safeSpeak}', event)">🔊 Phát âm</button>
@@ -1927,13 +2077,13 @@ function buildDictionaryDetailViewHtml({
         relatedSectionsHtml = `<div class="kd-related-empty">Chữ「${escapeHtml(focusChar)}」chưa có chữ liên quan trong kho N5–N4.</div>`;
     }
 
-    const inlineBadgesBlock = showInlineHeaderBadges
+    const inlineBadgesBlock = (showInlineHeaderBadges && !isGrammarDeepView)
         ? `<div class="dp-detail-badges">${badgesHtml}</div>`
         : '';
 
     const bodyHtml = `
         ${breadcrumbHtml}
-        <div class="dict-inspect-hero">
+        <div class="dict-inspect-hero ${isGrammarDeepView ? 'gh-dict-pane-host' : ''}">
             ${inlineBadgesBlock}
             ${heroHtml}
         </div>
@@ -2288,6 +2438,11 @@ function closeVocabSummaryModalOnOverlay(event) {
 
 window.addEventListener('keydown', function(event) {
     const keyLower = (event.key || '').toLowerCase();
+
+    // Khi Modal Flashcard xem nhanh Ngữ pháp đang mở -> nhường phím cho grammar-page.js
+    if (typeof isGrammarQuickFlashcardOpen === 'function' && isGrammarQuickFlashcardOpen()) {
+        return;
+    }
 
     // Khi cửa sổ chi tiết từ điển đang mở
     if (isDictWordFlashcardOpen()) {
@@ -2977,14 +3132,29 @@ function initDictionarySessionPage(opts = {}) {
     }
     if (opts && typeof opts.query === 'string') {
         dictPageState.query = opts.query;
+    } else if (opts && opts.grammarId) {
+        dictPageState.query = '';
     }
     if (opts && typeof opts.chapter === 'string') {
         dictPageState.chapter = opts.chapter;
+    } else if (opts && opts.grammarId) {
+        dictPageState.chapter = 'all';
+    }
+
+    if (opts && opts.grammarId) {
+        dictPageState.category = 'grammar';
+        dictPageState.orderMode = 'chapter';
+        dictPageState.letter = 'all';
+        dictPageState.subKana = 'all';
     }
 
     syncDictPageControlsUI();
     initDictPageListListeners();
     filterDictionaryPage(true);
+
+    if (opts && opts.grammarId) {
+        selectDictPageGrammarById(opts.grammarId);
+    }
 }
 
 function isDictPageKanjiContext() {
@@ -3340,6 +3510,29 @@ function initDictPageListListeners() {
             }
         }
     }, { passive: true });
+}
+
+function selectDictPageGrammarById(grammarId) {
+    if (!grammarId) return;
+    ensureDictionaryIndexed();
+    let idx = dictPageState.items.findIndex(it => it && it.grammarId === grammarId);
+    if (idx < 0) {
+        dictPageState.category = 'grammar';
+        dictPageState.chapter = 'all';
+        dictPageState.query = '';
+        dictPageState.orderMode = 'chapter';
+        dictPageState.letter = 'all';
+        dictPageState.subKana = 'all';
+        syncDictPageControlsUI();
+        filterDictionaryPage(true);
+        idx = dictPageState.items.findIndex(it => it && it.grammarId === grammarId);
+    }
+    if (idx >= 0) {
+        while (dictPageState.renderedCount <= idx && dictPageState.renderedCount < dictPageState.items.length) {
+            renderDictPageList(true);
+        }
+        selectDictPageItem(idx);
+    }
 }
 
 function selectDictPageItem(idx) {

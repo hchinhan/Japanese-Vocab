@@ -528,7 +528,7 @@ function getSelectedKataVocabData() {
 }
 
 // ==========================================================================
-// 1F. CẤU HÌNH THA ĐỘNG TỪ TÁCH THEO PHẦN / TRANG NHỎ (34 CỤM TỪ)
+// 1F. CẤU HÌNH TỰ & THA ĐỘNG TỪ TÁCH THEO PHẦN (68 CỤM: 34 THA ĐT + 34 TỰ ĐT)
 // ==========================================================================
 
 const selectedThaDongTuGroups = new Set();
@@ -537,7 +537,10 @@ const THA_DONG_TU_GROUPS_CONFIG = [
     {
         id: 'tdt_1',
         page: 1,
-        label: 'Phần 1',
+        partNum: 1,
+        verbType: 'tha',
+        verbTypeLabel: 'Tha động từ',
+        label: 'Tha • P.1',
         shortName: 'Tha ĐT P.1',
         title: 'Sinh hoạt, Điện nước & Đồ dùng',
         desc: '12 cụm tha động từ về bật/tắt điện, mở cửa, đun nước & bảo quản đồ vật',
@@ -556,11 +559,14 @@ const THA_DONG_TU_GROUPS_CONFIG = [
     {
         id: 'tdt_2',
         page: 2,
-        label: 'Phần 2',
+        partNum: 2,
+        verbType: 'tha',
+        verbTypeLabel: 'Tha động từ',
+        label: 'Tha • P.2',
         shortName: 'Tha ĐT P.2',
         title: 'Sắp xếp, Đóng mở & Di chuyển',
-        desc: '11 cụm tha động từ về dọn phòng, gửi đồ, khóa cửa, dừng xe & thay đổi kế hoạch',
-        range: '気を付ける ➔ 猫を家の中に入れる',
+        desc: '11 cụm tha động từ về dọn phòng, gửi đồ, khóa cửa, đóng cửa & dừng xe',
+        range: '気を付ける ➔ 切手を集める',
         samples: ['部屋を片付ける', 'ドアを閉める', '車を止める'],
         sliceStart: 12,
         sliceEnd: 23,
@@ -575,20 +581,89 @@ const THA_DONG_TU_GROUPS_CONFIG = [
     {
         id: 'tdt_3',
         page: 3,
-        label: 'Phần 3',
+        partNum: 3,
+        verbType: 'tha',
+        verbTypeLabel: 'Tha động từ',
+        label: 'Tha • P.3',
         shortName: 'Tha ĐT P.3',
-        title: 'Ăn uống, Liên lạc & Trạng thái',
-        desc: '11 cụm tha động từ về nấu nướng, bày đĩa, gọi điện, xem tin tức & âm thanh',
-        range: 'お皿を並べる ➔ 音を大きくする',
-        samples: ['お皿を並べる', '電話を切る', 'ご飯を作る'],
+        title: 'Thay đổi, Ăn uống & Liên lạc',
+        desc: '11 cụm tha động từ về thay đổi dự định, nấu nướng, gọi điện & âm thanh',
+        range: '予定を変える ➔ 音を大きくする',
+        samples: ['予定を変える', '電話を切る', 'ご飯を作る'],
         sliceStart: 23,
-        sliceEnd: undefined,
+        sliceEnd: 34,
         get count() {
             return Object.keys(this.getData()).length;
         },
         getData() {
             if (typeof vocabThaDongTu === 'undefined' || !vocabThaDongTu) return {};
-            return Object.fromEntries(Object.entries(vocabThaDongTu).slice(this.sliceStart));
+            return Object.fromEntries(Object.entries(vocabThaDongTu).slice(this.sliceStart, this.sliceEnd));
+        }
+    },
+    {
+        id: 'tdt_4',
+        page: 4,
+        partNum: 1,
+        verbType: 'tu',
+        verbTypeLabel: 'Tự động từ',
+        label: 'Tự • P.1',
+        shortName: 'Tự ĐT P.1',
+        title: 'Sinh hoạt, Điện nước & Đồ dùng',
+        desc: '12 cụm tự động từ tương ứng về nước chảy, điện tắt/sáng, cửa mở & đồ hư',
+        range: '水が出る ➔ 電気が点く',
+        samples: ['水が出る', '電気が消える', 'ドアが開く'],
+        sliceStart: 34,
+        sliceEnd: 46,
+        get count() {
+            return Object.keys(this.getData()).length;
+        },
+        getData() {
+            if (typeof vocabThaDongTu === 'undefined' || !vocabThaDongTu) return {};
+            return Object.fromEntries(Object.entries(vocabThaDongTu).slice(this.sliceStart, this.sliceEnd));
+        }
+    },
+    {
+        id: 'tdt_5',
+        page: 5,
+        partNum: 2,
+        verbType: 'tu',
+        verbTypeLabel: 'Tự động từ',
+        label: 'Tự • P.2',
+        shortName: 'Tự ĐT P.2',
+        title: 'Sắp xếp, Đóng mở & Di chuyển',
+        desc: '11 cụm tự động từ tương ứng về phòng gọn, đồ tới nơi, cửa đóng & xe dừng',
+        range: '気が付く ➔ 人が集まる',
+        samples: ['部屋が片付く', 'ドアが閉まる', '車が止まる'],
+        sliceStart: 46,
+        sliceEnd: 57,
+        get count() {
+            return Object.keys(this.getData()).length;
+        },
+        getData() {
+            if (typeof vocabThaDongTu === 'undefined' || !vocabThaDongTu) return {};
+            return Object.fromEntries(Object.entries(vocabThaDongTu).slice(this.sliceStart, this.sliceEnd));
+        }
+    },
+    {
+        id: 'tdt_6',
+        page: 6,
+        partNum: 3,
+        verbType: 'tu',
+        verbTypeLabel: 'Tự động từ',
+        label: 'Tự • P.3',
+        shortName: 'Tự ĐT P.3',
+        title: 'Thay đổi, Trạng thái & Cảm giác',
+        desc: '11 cụm tự động từ tương ứng về dự định đổi, điện thoại ngắt, nhìn thấy & nghe thấy',
+        range: '予定が変わる ➔ 音が大きくなる',
+        samples: ['予定が変わる', '電話が切れる', 'ビルが見える'],
+        sliceStart: 57,
+        sliceEnd: 68,
+        get count() {
+            return Object.keys(this.getData()).length;
+        },
+        getData() {
+            if (typeof vocabThaDongTu === 'undefined' || !vocabThaDongTu) return {};
+            return Object.fromEntries(Object.entries(vocabThaDongTu).slice(this.sliceStart, this.sliceEnd));
         }
     }
 ];
@@ -1213,12 +1288,12 @@ const CHAPTERS_CONFIG = [
     },
     {
         id: 'tha_dong_tu',
-        label: 'Tha động từ',
-        shortName: 'Tha động từ',
-        title: 'Tha Động Từ (他動詞)',
-        desc: '34 cụm tha động từ thông dụng chia theo 3 phần (Trang 1)',
+        label: 'Tự & Tha động từ',
+        shortName: 'Tự & Tha ĐT',
+        title: 'Tự & Tha Động Từ (自動詞・他動詞)',
+        desc: '68 cụm động từ thông dụng gồm 34 Tha động từ & 34 Tự động từ chia theo 6 phần',
         icon: '🔄',
-        tag: '3 Phần (34 cụm)',
+        tag: '6 Phần (68 cụm)',
         tagClass: 'tag-emerald',
         isSpecial: true,
         isThaDongTuSection: true,

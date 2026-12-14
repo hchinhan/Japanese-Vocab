@@ -3490,7 +3490,7 @@ function getVocabExamplesForKanji(kanjiChar, limit = 6) {
                 reading: jp,
                 hanViet: '',
                 meaning: vn,
-                source: 'Tha động từ'
+                source: (typeof vocabTuDongTu !== 'undefined' && vocabTuDongTu && Object.prototype.hasOwnProperty.call(vocabTuDongTu, vn)) ? 'Tự động từ' : 'Tha động từ'
             });
             if (results.length >= limit) return results;
         }

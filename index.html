@@ -8,10 +8,10 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Klee+One:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Klee+One:wght@400;600&family=Noto+Sans+JP:wght@400;500;700;900&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=20261213g">
+    <link rel="stylesheet" href="css/style.css?v=20261214f">
 
     <!-- Vocabulary & Kanji Data Files -->
     <script src="js/data/chuong1.js?v=20260903"></script>
@@ -64,11 +64,14 @@
     <script src="js/data/kanji800_8.js?v=20261210"></script>
     <script src="js/data/kanji800_9.js?v=20261210"></script>
     <script src="js/data/kata.js?v=20261113"></script>
-    <script src="js/data/tha_dong_tu.js?v=20261116"></script>
+    <script src="js/data/tha_dong_tu.js?v=20261214f"></script>
     <script src="js/data/khac.js?v=20261210b"></script>
-    <script src="js/data/chapters.js?v=20261210d"></script>
+    <script src="js/data/grammar_config.js?v=20261214b"></script>
+    <script src="js/data/grammar_n5.js?v=20261214b"></script>
+    <script src="js/data/grammar_n4.js?v=20261214b"></script>
+    <script src="js/data/chapters.js?v=20261214f"></script>
     <script src="js/data/kanji_network.js?v=20261210"></script>
-    <script src="js/data/kanji_radicals.js?v=20261210"></script>
+    <script src="js/data/kanji_radicals.js?v=20261214f"></script>
     <script src="js/kanji-hub.js?v=20261119b"></script>
     <script src="js/kanji-lesson-hub.js?v=20261119b"></script>
 </head>
@@ -95,7 +98,7 @@
                     <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'stage_2' })">Bài 13–24 (N5)</button>
                     <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'stage_3' })">Bài 25–29 (N4)</button>
                     <div class="hdm-divider"></div>
-                    <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'thadongtu' })">Tha động từ</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'thadongtu' })">Tự &amp; Tha động từ</button>
                     <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'sodem' })">Số đếm</button>
                     <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'thoigian' })">Thời gian</button>
                     <button type="button" class="hdm-item" onclick="navigateToPage('vocab', { subCategory: 'khac' })">Khác</button>
@@ -113,6 +116,23 @@
                     <div class="hdm-divider"></div>
                     <button type="button" class="hdm-item" onclick="navigateToPage('kanji', { subCategory: 'lessons' })">Kanji Từ vựng</button>
                     <button type="button" class="hdm-item" onclick="navigateToPage('kanji', { subCategory: 'radicals' })">Theo Bộ thủ</button>
+                </div>
+            </div>
+
+            <div class="header-nav-dropdown">
+                <button type="button" class="header-nav-link has-chevron" data-nav-page="grammar" onclick="navigateToPage('grammar')">
+                    <span>Ngữ pháp</span>
+                    <svg class="hnl-chevron" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+                </button>
+                <div class="header-dropdown-menu">
+                    <button type="button" class="hdm-item" onclick="navigateToPage('grammar', { subCategory: 'lesson' })">Theo Bài (13–29)</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('grammar', { subCategory: 'topic' })">Theo Chủ đề (11)</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('grammar', { subCategory: 'compound' })">Cụm lồng ghép</button>
+                    <div class="hdm-divider"></div>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('grammar', { subCategory: 'condition' })">Điều kiện (たら・ば・なら・と)</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('grammar', { subCategory: 'reason' })">Nguyên nhân &amp; Giải thích</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('grammar', { subCategory: 'ability_change' })">Khả năng &amp; Biến đổi</button>
+                    <button type="button" class="hdm-item" onclick="navigateToPage('grammar', { subCategory: 'giving_receiving' })">Cho &amp; Nhận</button>
                 </div>
             </div>
 
@@ -393,10 +413,11 @@
 
 <!-- Application Core Scripts -->
 <script src="js/audio.js?v=20260908"></script>
-<script src="js/study.js?v=20261213b"></script>
-<script src="js/summary.js?v=20261213g"></script>
+<script src="js/study.js?v=20261214f"></script>
+<script src="js/grammar-page.js?v=20261214e"></script>
+<script src="js/summary.js?v=20261214f"></script>
 <script src="js/home-daily.js?v=20261206i"></script>
-<script src="js/app.js?v=20261213d"></script>
+<script src="js/app.js?v=20261214f"></script>
 
 </body>
 </html>

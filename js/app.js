@@ -32,7 +32,7 @@ let kanjiDictState = {
     searchQuery: ''
 };
 
-const VALID_PAGES = ['home', 'vocab', 'kanji', 'katakana', 'dictionary'];
+const VALID_PAGES = ['home', 'vocab', 'kanji', 'grammar', 'katakana', 'dictionary'];
 
 // ==========================================================================
 // 1. TIỆN ÍCH CƠ BẢN & THỐNG KÊ DỮ LIỆU ĐỘNG
@@ -80,7 +80,7 @@ function getCounterGroupsByCategory(category) {
 function getAppDatasetStats() {
     const vocabChapters = getVocabChaptersList();
     const minnaWords = vocabChapters.reduce((sum, ch) => sum + getChapterWordCount(ch), 0);
-    const tdtPhrases = typeof vocabThaDongTu !== 'undefined' ? Object.keys(vocabThaDongTu).length : 34;
+    const tdtPhrases = typeof vocabThaDongTu !== 'undefined' ? Object.keys(vocabThaDongTu).length : 68;
     const khacWords = typeof vocabKhac !== 'undefined' ? Object.keys(vocabKhac).length : 0;
     const n5Pages = KANJI_PARTS_CONFIG[0].pagesConfig;
     const n4Pages = KANJI_PARTS_CONFIG[1].pagesConfig;
@@ -94,6 +94,8 @@ function getAppDatasetStats() {
         ? new Set(KANJI_RADICALS_CONFIG.map(r => r.kangxi)).size : 214;
     const kataWords = typeof vocabKata !== 'undefined' ? Object.keys(vocabKata).length : 123;
     const kataTopics = KATA_GROUPS_CONFIG.length;
+    const grammarCount = typeof getGrammarHandbookData === 'function' ? getGrammarHandbookData().length : 0;
+    const grammarTopicsCount = typeof GRAMMAR_TOPICS_CONFIG !== 'undefined' ? GRAMMAR_TOPICS_CONFIG.length : 0;
     const numberCount = getCounterGroupsByCategory('number').length;
     const timeCount = getCounterGroupsByCategory('time').length;
 
@@ -116,7 +118,9 @@ function getAppDatasetStats() {
         totalRadicals,
         distinctKangxiRadicals,
         kataWords,
-        kataTopics
+        kataTopics,
+        grammarCount,
+        grammarTopicsCount
     };
 }
 
@@ -131,7 +135,7 @@ function getPageFromHash() {
 
 function navigateToPage(pageId, opts = {}) {
     const target = VALID_PAGES.includes(pageId) ? pageId : 'home';
-    const { updateHash = true, subCategory = null, query = null, chapter = null } = opts;
+    const { updateHash = true, subCategory = null, query = null, chapter = null, viewMode = null, grammarId = null } = opts;
 
     const flashcardEl = document.getElementById('flashcard');
     const kanjiDictEl = document.getElementById('kanji-dict-view');
@@ -162,7 +166,7 @@ function navigateToPage(pageId, opts = {}) {
         }
     }
 
-    applyCurrentPageView({ subCategory, query, chapter });
+    applyCurrentPageView({ subCategory, query, chapter, viewMode, grammarId });
     if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.app-header')) {
         document.activeElement.blur();
     }
@@ -289,12 +293,13 @@ function applyCurrentPageView(pageOpts = {}) {
     const dock = document.getElementById('session-review-dock');
     const isHome = currentPage === 'home';
     const isDictionaryPage = currentPage === 'dictionary';
+    const isGrammarPage = currentPage === 'grammar';
 
     if (homeView) homeView.style.display = isHome ? 'block' : 'none';
     if (pagesMount) pagesMount.style.display = isHome ? 'none' : 'block';
-    if (dock) dock.style.display = (isHome || isDictionaryPage) ? 'none' : 'flex';
+    if (dock) dock.style.display = (isHome || isDictionaryPage || isGrammarPage) ? 'none' : 'flex';
 
-    ['vocab', 'kanji', 'katakana', 'dictionary'].forEach(id => {
+    ['vocab', 'kanji', 'grammar', 'katakana', 'dictionary'].forEach(id => {
         const pageEl = document.getElementById(`page-${id}`);
         if (pageEl) {
             pageEl.style.display = (currentPage === id) ? 'block' : 'none';
@@ -309,12 +314,15 @@ function applyCurrentPageView(pageOpts = {}) {
         applyVocabCategoryView();
     } else if (currentPage === 'kanji') {
         applyKanjiCategoryView();
+    } else if (currentPage === 'grammar' && typeof initGrammarPage === 'function') {
+        initGrammarPage(pageOpts);
     } else if (currentPage === 'dictionary' && typeof initDictionarySessionPage === 'function') {
         initDictionarySessionPage(pageOpts);
     }
 
     syncHomeBackdropState();
     document.body.classList.toggle('is-dictionary-page', isDictionaryPage);
+    document.body.classList.toggle('is-grammar-page', isGrammarPage);
     closeKanjiDockPopover();
     syncActiveModeToRadios();
     updateSelectedCount();
@@ -561,6 +569,7 @@ function renderChapterCards() {
         pagesMount.innerHTML = `
             ${renderVocabPageHtml()}
             ${renderKanjiPageHtml()}
+            ${typeof renderGrammarPageHtml === 'function' ? renderGrammarPageHtml() : ''}
             ${renderKatakanaPageHtml()}
             ${typeof renderDictionaryPageHtml === 'function' ? renderDictionaryPageHtml() : ''}
         `;
@@ -606,6 +615,10 @@ function renderHomeViewHtml() {
                             <span class="hh-stat-label">Từ Hán tự</span>
                         </div>
                         <div class="hh-stat">
+                            <span class="hh-stat-num">${stats.grammarCount}</span>
+                            <span class="hh-stat-label">Ngữ pháp</span>
+                        </div>
+                        <div class="hh-stat">
                             <span class="hh-stat-num">${stats.kataWords}</span>
                             <span class="hh-stat-label">Katakana</span>
                         </div>
@@ -637,7 +650,7 @@ function renderHomeViewHtml() {
                         <h3 class="hpc-title">Từ Vựng</h3>
                         <div class="hpc-tags">
                             <span class="hpc-tag">Bài 01–29</span>
-                            <span class="hpc-tag">Tha động từ</span>
+                            <span class="hpc-tag">Tự &amp; Tha ĐT</span>
                             <span class="hpc-tag">Số đếm</span>
                             <span class="hpc-tag">Thời gian</span>
                             <span class="hpc-tag">Khác</span>
@@ -668,6 +681,28 @@ function renderHomeViewHtml() {
                     <div class="hpc-footer">
                         <span class="hpc-status" id="home-status-kanji">4 nhóm</span>
                         <span class="hpc-cta">Vào học <span class="hpc-arrow">➔</span></span>
+                    </div>
+                </article>
+
+                <article class="home-portal-card portal-grammar" role="button" tabindex="0" onclick="navigateToPage('grammar')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateToPage('grammar');}">
+                    <div class="hpc-watermark" aria-hidden="true">文</div>
+                    <div class="hpc-top">
+                        <div class="hpc-emblem emblem-grammar">文</div>
+                        <span class="hpc-count-pill">${stats.grammarCount} mẫu • Bài 13–29</span>
+                    </div>
+                    <div class="hpc-body">
+                        <div class="hpc-jp-sub">文法ノート</div>
+                        <h3 class="hpc-title">Ngữ Pháp</h3>
+                        <div class="hpc-tags">
+                            <span class="hpc-tag">11 chủ đề</span>
+                            <span class="hpc-tag">So sánh mẫu</span>
+                            <span class="hpc-tag">Lồng ghép</span>
+                            <span class="hpc-tag">Sổ tay</span>
+                        </div>
+                    </div>
+                    <div class="hpc-footer">
+                        <span class="hpc-status">N5 – N4</span>
+                        <span class="hpc-cta">Mở sổ tay <span class="hpc-arrow">➔</span></span>
                     </div>
                 </article>
 
@@ -808,14 +843,15 @@ function renderVocabPageHtml() {
         `;
     }).join('');
 
-    // 2. Tha động từ -> Dải ngang trực quan, chọn là glow (bỏ tick box)
-    const tdtStripsHtml = THA_DONG_TU_GROUPS_CONFIG.map(g => {
+    // 2. Tự & Tha động từ -> Chia 2 cụm trực quan (Tha động từ & Tự động từ), chọn là glow
+    const renderTdtCard = (g) => {
         const isChecked = selectedThaDongTuGroups.has(g.id);
+        const isTu = g.verbType === 'tu';
         return `
             <div class="phrase-strip-card ${isChecked ? 'active' : ''}" id="tdt-card-${g.id}" onclick="toggleThaDongTuGroupItem('${g.id}', event)">
                 <input type="checkbox" id="chk-tdt-${g.id}" class="hidden-item-chk" ${isChecked ? 'checked' : ''} onchange="onThaDongTuGroupCheckboxChange('${g.id}', this.checked)">
                 <div class="psc-left">
-                    <span class="psc-part-pill">${escapeAppHtml(g.label)}</span>
+                    <span class="psc-part-pill ${isTu ? 'is-tu' : ''}">${escapeAppHtml(g.label)}</span>
                     <div>
                         <div class="psc-title">${escapeAppHtml(g.title)}</div>
                         <div class="psc-count">${g.count} cụm</div>
@@ -830,7 +866,33 @@ function renderVocabPageHtml() {
                 </div>
             </div>
         `;
-    }).join('');
+    };
+    const thaGroups = THA_DONG_TU_GROUPS_CONFIG.filter(g => g.verbType !== 'tu');
+    const tuGroups = THA_DONG_TU_GROUPS_CONFIG.filter(g => g.verbType === 'tu');
+    const thaTotalCount = thaGroups.reduce((sum, g) => sum + g.count, 0);
+    const tuTotalCount = tuGroups.reduce((sum, g) => sum + g.count, 0);
+    const tdtStripsHtml = `
+        <div class="phrase-group-head">
+            <div class="pgh-title">
+                <span>Tha động từ</span>
+                <span class="pgh-jp">他動詞</span>
+                <span class="pgh-count">${thaTotalCount} cụm</span>
+            </div>
+            <button type="button" class="mini-pill-btn pgh-btn" onclick="toggleThaDongTuByType('tha')">✓ Chọn Tha ĐT</button>
+        </div>
+        ${thaGroups.map(renderTdtCard).join('')}
+        ${tuGroups.length > 0 ? `
+        <div class="phrase-group-head is-tu">
+            <div class="pgh-title">
+                <span>Tự động từ</span>
+                <span class="pgh-jp">自動詞</span>
+                <span class="pgh-count">${tuTotalCount} cụm</span>
+            </div>
+            <button type="button" class="mini-pill-btn pgh-btn" onclick="toggleThaDongTuByType('tu')">✓ Chọn Tự ĐT</button>
+        </div>
+        ${tuGroups.map(renderTdtCard).join('')}
+        ` : ''}
+    `;
 
     // 2B. Khác (Phó từ & Từ vựng quen thuộc) -> Dải ngang trực quan đồng bộ với Tha động từ
     const khacStripsHtml = (typeof KHAC_GROUPS_CONFIG !== 'undefined' ? KHAC_GROUPS_CONFIG : []).map(g => {
@@ -931,7 +993,7 @@ function renderVocabPageHtml() {
                         <div class="ws-nav-group">
                             <div class="ws-nav-item ${activeVocabCategory === 'thadongtu' ? 'active' : ''}" id="vocab-cat-card-thadongtu" onclick="switchVocabCategory('thadongtu')">
                                 <span class="ws-nav-icon">🔄</span>
-                                <span class="ws-nav-label">Tha động từ</span>
+                                <span class="ws-nav-label">Tự &amp; Tha ĐT</span>
                                 <span class="ws-nav-count" id="vocab-status-thadongtu">${stats.tdtPartsCount}</span>
                             </div>
                             <div class="ws-nav-item ${activeVocabCategory === 'sodem' ? 'active' : ''}" id="vocab-cat-card-sodem" onclick="switchVocabCategory('sodem')">
@@ -969,10 +1031,10 @@ function renderVocabPageHtml() {
                         </div>
                     </div>
 
-                    <!-- Panel Tha động từ -->
+                    <!-- Panel Tự & Tha động từ -->
                     <div class="ws-stage-panel" id="vocab-panel-thadongtu" style="display: none;">
                         <div class="ws-stage-bar">
-                            <h3 class="ws-stage-title">Tha Động Từ <span class="ws-jp-sub">他動詞</span></h3>
+                            <h3 class="ws-stage-title">Tự &amp; Tha Động Từ <span class="ws-jp-sub">自動詞・他動詞</span></h3>
                             <div class="ws-stage-actions">
                                 <button type="button" class="mini-pill-btn" onclick="toggleEntireThaDongTuSession(true)">✓ Chọn cả ${stats.tdtPartsCount}</button>
                                 <button type="button" class="mini-pill-btn" onclick="toggleEntireThaDongTuSession(false)">✕ Bỏ chọn</button>
@@ -1380,6 +1442,7 @@ function openKanjiDictionarySession(vocabMap, sessionTitle, opts = {}) {
             key: k,
             word: splitJp.term,
             reading: splitJp.reading,
+            hanViet: (!isKatakanaEntry && typeof resolveVocabHanViet === 'function') ? resolveVocabHanViet(splitJp.term) : '',
             tag: parsedTag.tag || '',
             meaning: meaningClean,
             examples: inlineEx.exampleJp ? [{ jp: inlineEx.exampleJp, vi: '' }] : [],
@@ -1950,7 +2013,12 @@ function renderKanjiDictionaryCard(renderOpts = {}) {
                 </div>
 
                 <div class="kd-info-col">
-                    ${displayCard.tag ? `<div class="kd-hv-row"><span class="kd-hv-badge">${escapeAppHtml(displayCard.tag)}</span></div>` : ''}
+                    ${(displayCard.hanViet || displayCard.tag) ? `
+                        <div class="kd-hv-row">
+                            ${displayCard.hanViet ? `<span class="kd-hv-badge">${escapeAppHtml(displayCard.hanViet)}</span>` : ''}
+                            ${displayCard.tag ? `<span class="kd-hv-badge">${escapeAppHtml(displayCard.tag)}</span>` : ''}
+                        </div>
+                    ` : ''}
                     <div class="kd-meaning">${escapeAppHtml(displayCard.meaning)}</div>
                     ${exHtml}
                     ${displayCard.kanjiChars && displayCard.kanjiChars.length > 0 ? `
@@ -2111,7 +2179,7 @@ function buildSpotlightPool() {
         if (!d) return;
         const cards = typeof buildUnifiedStudyCards === 'function' ? buildUnifiedStudyCards(d) : [];
         cards.forEach(c => {
-            pool.push({ vn: c.meaning, jp: c.jpFull, source: ch.label, hanViet: '', speakText: c.speakText });
+            pool.push({ vn: c.meaning, jp: c.jpFull, source: ch.label, hanViet: c.hanViet || '', speakText: c.speakText });
         });
     });
 
@@ -2123,14 +2191,17 @@ function buildSpotlightPool() {
 
     if (typeof vocabThaDongTu !== 'undefined' && vocabThaDongTu) {
         Object.entries(vocabThaDongTu).forEach(([vn, jp]) => {
-            pool.push({ vn, jp, source: 'Tha động từ', hanViet: '', speakText: jp });
+            const term = typeof splitJpTermAndReading === 'function' ? splitJpTermAndReading(jp).term : jp;
+            const hv = typeof resolveVocabHanViet === 'function' ? resolveVocabHanViet(term) : '';
+            const isTu = typeof vocabTuDongTu !== 'undefined' && vocabTuDongTu && Object.prototype.hasOwnProperty.call(vocabTuDongTu, vn);
+            pool.push({ vn, jp, source: isTu ? 'Tự động từ' : 'Tha động từ', hanViet: hv, speakText: jp });
         });
     }
 
     if (typeof vocabKhac !== 'undefined' && vocabKhac) {
         const khacCards = typeof buildUnifiedStudyCards === 'function' ? buildUnifiedStudyCards(vocabKhac) : [];
         khacCards.forEach(c => {
-            pool.push({ vn: c.meaning, jp: c.jpFull, source: 'Khác', hanViet: '', speakText: c.speakText });
+            pool.push({ vn: c.meaning, jp: c.jpFull, source: 'Khác', hanViet: c.hanViet || '', speakText: c.speakText });
         });
     }
 
@@ -2639,6 +2710,23 @@ function toggleEntireThaDongTuSession(selectAll) {
     updateSelectedCount();
 }
 
+function toggleThaDongTuByType(verbType) {
+    const targetGroups = THA_DONG_TU_GROUPS_CONFIG.filter(g => (g.verbType || 'tha') === verbType);
+    if (!targetGroups.length) return;
+    const allSelected = targetGroups.every(g => selectedThaDongTuGroups.has(g.id));
+    const nextState = !allSelected;
+    targetGroups.forEach(g => {
+        if (nextState) selectedThaDongTuGroups.add(g.id);
+        else selectedThaDongTuGroups.delete(g.id);
+
+        const card = document.getElementById(`tdt-card-${g.id}`);
+        const chk = document.getElementById(`chk-tdt-${g.id}`);
+        if (card) card.classList.toggle('active', nextState);
+        if (chk) chk.checked = nextState;
+    });
+    updateSelectedCount();
+}
+
 function toggleKhacGroupItem(groupId, event) {
     if (event && event.target.closest('.psc-actions')) return;
     const next = !selectedKhacGroups.has(groupId);
@@ -2890,7 +2978,7 @@ function updateSelectedCount() {
         } else {
             const parts = [];
             if (selectedVocabCount > 0) parts.push(`${selectedVocabCount} bài TV`);
-            if (tdtSelected > 0) parts.push(`${tdtSelected} Tha ĐT`);
+            if (tdtSelected > 0) parts.push(`${tdtSelected} Tự/Tha ĐT`);
             if (khacSelected > 0) parts.push(`${khacSelected} Khác`);
             if (demSelected > 0) parts.push(`${demSelected} Đếm/TG`);
             if (p1Selected > 0) parts.push(`${p1Selected} trang N5`);
@@ -2916,7 +3004,7 @@ function renderActiveSelectionStrip(vocabCount, radCount, kLessonCount, p1Count,
 
     const chips = [];
     if (vocabCount > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('vocab', { subCategory: 'stage_1' })">Từ vựng: <b>${vocabCount}</b> <button type="button" onclick="event.stopPropagation(); toggleEntireVocabSession(false)">✕</button></span>`);
-    if (tdtCount > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('vocab', { subCategory: 'thadongtu' })">Tha ĐT: <b>${tdtCount}</b> <button type="button" onclick="event.stopPropagation(); toggleEntireThaDongTuSession(false)">✕</button></span>`);
+    if (tdtCount > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('vocab', { subCategory: 'thadongtu' })">Tự/Tha ĐT: <b>${tdtCount}</b> <button type="button" onclick="event.stopPropagation(); toggleEntireThaDongTuSession(false)">✕</button></span>`);
     if (numberCount > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('vocab', { subCategory: 'sodem' })">Số đếm: <b>${numberCount}</b> <button type="button" onclick="event.stopPropagation(); toggleCounterCategory('number', false)">✕</button></span>`);
     if (timeCount > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('vocab', { subCategory: 'thoigian' })">Thời gian: <b>${timeCount}</b> <button type="button" onclick="event.stopPropagation(); toggleCounterCategory('time', false)">✕</button></span>`);
     if (khacCount > 0) chips.push(`<span class="asb-chip" onclick="navigateToPage('vocab', { subCategory: 'khac' })">Khác: <b>${khacCount}</b> <button type="button" onclick="event.stopPropagation(); toggleEntireKhacSession(false)">✕</button></span>`);
@@ -3027,9 +3115,11 @@ function studySingleThaDongTuGroup(groupId, event) {
     if (event) { event.stopPropagation(); event.preventDefault(); }
     const g = THA_DONG_TU_GROUPS_CONFIG.find(item => item.id === groupId);
     if (!g) return;
+    const typeLabel = g.verbTypeLabel || 'Tự & Tha động từ';
+    const partText = g.partNum ? `Phần ${g.partNum}` : g.label;
     startFlashcardSession(
         g.getData(),
-        `Tha động từ • ${g.label}`,
+        `${typeLabel} • ${partText}`,
         () => studySingleThaDongTuGroup(groupId, null),
         { allowKanjiDict: true }
     );
@@ -3161,6 +3251,7 @@ function previewVocabChapter(chapterId, event) {
     const cards = typeof buildUnifiedStudyCards === 'function' ? buildUnifiedStudyCards(data) : [];
     const entries = cards.map(c => ({
         jpDisplay: c.jpFull,
+        hanViet: c.hanViet || '',
         vnDisplay: c.meaning,
         speakText: c.speakText,
         examples: c.examples
@@ -3272,9 +3363,11 @@ function previewThaDongTuGroup(groupId, event) {
     const data = g.getData() || {};
     const entries = Object.entries(data).map(([vn, jp]) => ({ jpDisplay: jp, vnDisplay: vn, speakText: jp }));
 
+    const typeLabel = g.verbTypeLabel || 'Tự & Tha động từ';
+    const partText = g.partNum ? `Phần ${g.partNum}` : g.label;
     openItemPreviewModal({
         icon: '🔄',
-        heading: `Tha động từ • ${g.label}`,
+        heading: `${typeLabel} • ${partText}`,
         subheading: `${entries.length} cụm`,
         entries,
         onStart: () => studySingleThaDongTuGroup(groupId, null)
@@ -3290,6 +3383,7 @@ function previewKhacGroup(groupId, event) {
     const cards = typeof buildUnifiedStudyCards === 'function' ? buildUnifiedStudyCards(data) : [];
     const entries = cards.map(c => ({
         jpDisplay: c.jpFull,
+        hanViet: c.hanViet || '',
         vnDisplay: c.meaning,
         speakText: c.speakText,
         examples: c.examples

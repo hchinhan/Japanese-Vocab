@@ -78,6 +78,109 @@ function extractGrammarTagFromVn(vnStr) {
  */
 let cachedSingleKanjiReadingMap = null;
 let cachedSingleKanjiCatalogMap = null;
+let cachedNormalizedKanjiLessonMetaMap = null;
+
+function normalizeHanVietLookupTerm(str) {
+    return String(str || '')
+        .replace(/\s*\([^()]*[A-Za-zÀ-ỹ][^()]*\)\s*$/g, '')
+        .replace(/[？?！!。、\s]+/g, '')
+        .replace(/[~〜]/g, '～')
+        .trim();
+}
+
+function getNormalizedKanjiLessonMetaMap() {
+    if (!cachedNormalizedKanjiLessonMetaMap) {
+        cachedNormalizedKanjiLessonMetaMap = new Map();
+        if (typeof KANJI_LESSON_META !== 'undefined' && KANJI_LESSON_META) {
+            Object.entries(KANJI_LESSON_META).forEach(([key, meta]) => {
+                if (!meta || !meta.hanViet) return;
+                const hv = String(meta.hanViet).trim();
+                if (!hv) return;
+                const normKey = normalizeHanVietLookupTerm(key);
+                if (normKey && !cachedNormalizedKanjiLessonMetaMap.has(normKey)) {
+                    cachedNormalizedKanjiLessonMetaMap.set(normKey, hv);
+                }
+            });
+        }
+    }
+    return cachedNormalizedKanjiLessonMetaMap;
+}
+
+function cleanSingleKanjiHanViet(rawHv) {
+    let s = String(rawHv || '').trim().toUpperCase();
+    if (!s) return '';
+    if (/^(2|3|4|HAI)\s+CHẤM/i.test(s)) return '';
+    s = s.replace(/^BỘ\s+/i, '').trim();
+    s = s.split(/[\/,]/)[0].trim();
+    return s;
+}
+
+function resolveHanVietSegment(segment) {
+    const raw = String(segment || '').trim();
+    if (!raw || !/[\u4e00-\u9faf\u3400-\u4dbf]/.test(raw)) return '';
+
+    const cleanSeg = raw.replace(/\s*\([^()]*[A-Za-zÀ-ỹ][^()]*\)\s*$/g, '').trim();
+
+    if (typeof KANJI_LESSON_META !== 'undefined' && KANJI_LESSON_META) {
+        if (KANJI_LESSON_META[raw] && KANJI_LESSON_META[raw].hanViet) {
+            return String(KANJI_LESSON_META[raw].hanViet).trim();
+        }
+        if (KANJI_LESSON_META[cleanSeg] && KANJI_LESSON_META[cleanSeg].hanViet) {
+            return String(KANJI_LESSON_META[cleanSeg].hanViet).trim();
+        }
+    }
+
+    const metaMap = getNormalizedKanjiLessonMetaMap();
+    const normKey = normalizeHanVietLookupTerm(cleanSeg);
+    if (normKey) {
+        if (metaMap.has(normKey)) return metaMap.get(normKey);
+        if (normKey.endsWith('する') && normKey.length > 2) {
+            const stem = normKey.slice(0, -2);
+            if (metaMap.has(stem)) return metaMap.get(stem);
+        }
+        if (metaMap.has(`${normKey}する`)) return metaMap.get(`${normKey}する`);
+    }
+
+    // Tránh tự ghép âm Hán Việt cho câu hội thoại dài, cụm chứa số đếm hoặc nhiều vế
+    if (/[0-9０-９、。？?！!\/・\s　]/.test(cleanSeg)) return '';
+    if (/(ですか|です|ます|ください|ましょう|ました|ません)$/.test(cleanSeg)) return '';
+
+    const kanjiChars = cleanSeg.match(/[\u4e00-\u9faf\u3400-\u4dbf]/g);
+    if (!kanjiChars || kanjiChars.length === 0) return '';
+
+    const parts = [];
+    for (let i = 0; i < kanjiChars.length; i++) {
+        const entry = getSingleKanjiCatalogEntry(kanjiChars[i]);
+        if (!entry || !entry.hanViet) return '';
+        const hv = cleanSingleKanjiHanViet(entry.hanViet);
+        if (!hv) return '';
+        parts.push(hv);
+    }
+    return parts.join(' ');
+}
+
+function resolveVocabHanViet(term) {
+    const raw = String(term || '').trim();
+    if (!raw || !/[\u4e00-\u9faf\u3400-\u4dbf]/.test(raw)) return '';
+
+    const direct = resolveHanVietSegment(raw);
+    if (direct) return direct;
+
+    if (/[\/・]/.test(raw)) {
+        const segs = raw.split(/\s*[\/・]\s*/).filter(Boolean);
+        if (segs.length > 1) {
+            const resolved = [];
+            for (let i = 0; i < segs.length; i++) {
+                const stripped = segs[i].replace(/\s*\([^()]+\)\s*/g, '').trim();
+                const hv = resolveHanVietSegment(stripped);
+                if (!hv) return '';
+                if (!resolved.includes(hv)) resolved.push(hv);
+            }
+            return resolved.join(' / ');
+        }
+    }
+    return '';
+}
 
 function getSingleKanjiReading(kanjiChar) {
     if (!kanjiChar || kanjiChar.length !== 1) return '';
@@ -143,7 +246,7 @@ function buildUnifiedStudyCards(vocabMap, lessonKeysSet = new Set()) {
                 reading: rawJp !== rawVn ? rawJp : '',
                 jpFull: rawJp,
                 meaning: meta ? meta.nghia : rawJp,
-                hanViet: meta ? meta.hanViet : '',
+                hanViet: (meta && meta.hanViet) ? meta.hanViet : resolveVocabHanViet(rawVn),
                 tag: 'Kanji từ vựng',
                 speakText: rawJp,
                 isKanjiLesson: true,
@@ -210,7 +313,7 @@ function buildUnifiedStudyCards(vocabMap, lessonKeysSet = new Set()) {
             reading,
             jpFull: rawJp,
             meaning: meaningText.replace(/\s*\(cụm từ\)\s*/gi, '').trim() || rawVn,
-            hanViet: '',
+            hanViet: resolveVocabHanViet(term),
             tag: tag || '',
             speakText: rawJp,
             isKanjiLesson: false,
@@ -293,13 +396,13 @@ function startReview() {
                     }
                 } else if (chapter.isThaDongTuGroup && Array.isArray(chapter.groupsConfig) && chapter.selectedGroups) {
                     if (chapter.selectedGroups.size === chapter.groupsConfig.length) {
-                        selectedNames.push(`Tha động từ`);
+                        selectedNames.push(`Tự & Tha động từ`);
                     } else {
                         const partLabels = [];
                         chapter.groupsConfig.forEach(g => {
-                            if (chapter.selectedGroups.has(g.id)) partLabels.push(g.label);
+                            if (chapter.selectedGroups.has(g.id)) partLabels.push(g.shortName || g.label);
                         });
-                        selectedNames.push(`Tha động từ (${partLabels.join(', ')})`);
+                        selectedNames.push(`Tự & Tha động từ (${partLabels.join(', ')})`);
                     }
                 } else if (chapter.isKhacGroup && Array.isArray(chapter.groupsConfig) && chapter.selectedGroups) {
                     if (chapter.selectedGroups.size === chapter.groupsConfig.length) {
@@ -367,6 +470,8 @@ function startFlashcardSession(vocabMap, sessionTitle, restartFn = null, opts = 
     kanjiLessonQuestionKeys.clear();
     if (opts && opts.isKanjiLesson) {
         keys.forEach(k => kanjiLessonQuestionKeys.add(k));
+    } else if (opts && opts.lessonKeys) {
+        opts.lessonKeys.forEach(k => kanjiLessonQuestionKeys.add(k));
     }
     currentVocab = Object.assign({}, vocabMap);
     currentChapterName = sessionTitle;
@@ -445,6 +550,15 @@ function escapeStudyHtml(str) {
         .replace(/"/g, '&quot;');
 }
 
+function formatStudyJpTermHtml(text) {
+    const raw = String(text || '');
+    const m = raw.match(/^(.*?)(\s*\([^()]*[A-Za-zÀ-ỹ][^()]*\))$/);
+    if (m && /[\u3040-\u30ff\u4e00-\u9faf]/.test(m[1])) {
+        return `${escapeStudyHtml(m[1])}<span class="jp-vn-hint">${escapeStudyHtml(m[2])}</span>`;
+    }
+    return escapeStudyHtml(raw);
+}
+
 function showQuestion() {
     isShowingAnswer = false;
     if (window.getSelection) {
@@ -502,7 +616,7 @@ function showQuestion() {
 
     // 1. Render MẶT TRƯỚC (Front Face)
     if (currentMode === 'kanji_to_all') {
-        wordVnEl.textContent = card.term;
+        wordVnEl.innerHTML = formatStudyJpTermHtml(card.term);
         wordVnEl.className = card.isSingleKanji ? 'sc-fc-word is-japanese is-kanji-hero' : 'sc-fc-word is-japanese';
         wordVnEl.style.display = 'block';
         if (frontReadingEl) frontReadingEl.style.display = 'none';
@@ -510,7 +624,7 @@ function showQuestion() {
         if (frontSpeak) frontSpeak.style.display = 'none';
     } else if (currentMode === 'hira_to_kanji') {
         if (card.reading) {
-            wordVnEl.textContent = card.reading;
+            wordVnEl.innerHTML = formatStudyJpTermHtml(card.reading);
             wordVnEl.className = 'sc-fc-word is-japanese';
             if (frontSpeak) frontSpeak.style.display = 'inline-flex';
         } else {
@@ -530,7 +644,7 @@ function showQuestion() {
         if (frontSpeak) frontSpeak.style.display = 'none';
     } else if (currentMode === 'jp_to_vn') {
         // Từ gốc tiếng Nhật ở mặt trước (nếu có chữ Kanji thì ẩn phiên âm Hiragana ở mặt trước, chỉ hiện khi lật thẻ)
-        wordVnEl.textContent = card.term;
+        wordVnEl.innerHTML = formatStudyJpTermHtml(card.term);
         wordVnEl.className = 'sc-fc-word is-japanese';
         wordVnEl.style.display = 'block';
 
@@ -548,7 +662,11 @@ function showQuestion() {
         if (frontSpeak) frontSpeak.style.display = 'inline-flex';
     } else if (currentMode === 'flashcard') {
         // Nghĩa Việt ở mặt trước -> đoán tiếng Nhật
-        wordVnEl.textContent = card.isKanjiLesson ? card.term : card.meaning;
+        if (card.isKanjiLesson) {
+            wordVnEl.innerHTML = formatStudyJpTermHtml(card.term);
+        } else {
+            wordVnEl.textContent = card.meaning;
+        }
         wordVnEl.className = card.isKanjiLesson ? 'sc-fc-word is-japanese' : 'sc-fc-word is-vietnamese';
         wordVnEl.style.display = 'block';
 
@@ -575,7 +693,7 @@ function showQuestion() {
     const backMeaningEl = document.getElementById('fc-back-meaning');
     const examplesBox = document.getElementById('fc-examples-box');
 
-    if (backTermEl) backTermEl.textContent = card.term;
+    if (backTermEl) backTermEl.innerHTML = formatStudyJpTermHtml(card.term);
     if (backReadingEl) {
         if (card.reading) {
             backReadingEl.textContent = isAnyKanjiCard ? card.reading : `(${card.reading})`;
@@ -968,6 +1086,28 @@ function renderLegacyFlashcardQuestion(card) {
     if (prevBtnEl) prevBtnEl.style.display = (currentIndex === 0) ? 'none' : 'block';
 }
 
+function renderLegacyAnswerContent(answerElement, mainText, hanViet) {
+    if (!answerElement) return;
+    if (!hanViet) {
+        answerElement.innerText = mainText;
+        answerElement.style.display = 'block';
+        return;
+    }
+    answerElement.textContent = '';
+
+    const mainSpan = document.createElement('span');
+    mainSpan.className = 'word-jp-main';
+    mainSpan.textContent = mainText;
+    answerElement.appendChild(mainSpan);
+
+    const hvSpan = document.createElement('span');
+    hvSpan.className = 'word-han-viet';
+    hvSpan.textContent = hanViet;
+    answerElement.appendChild(hvSpan);
+
+    answerElement.style.display = 'block';
+}
+
 function renderLegacyFlashcardAnswer() {
     const card = getCurrentCard();
     if (!card) return;
@@ -977,13 +1117,13 @@ function renderLegacyFlashcardAnswer() {
     const answerElement = document.getElementById('word-jp');
     if (currentMode === 'flashcard') {
         if (vnElement) { vnElement.innerText = card.meaning; vnElement.style.display = 'flex'; }
-        if (answerElement) { answerElement.innerText = card.jpFull; answerElement.style.display = 'block'; }
+        renderLegacyAnswerContent(answerElement, card.jpFull, card.hanViet);
     } else if (currentMode === 'jp_to_vn') {
         if (vnElement) { vnElement.innerText = card.jpFull; vnElement.style.display = 'flex'; }
-        if (answerElement) { answerElement.innerText = card.meaning; answerElement.style.display = 'block'; }
+        renderLegacyAnswerContent(answerElement, card.meaning, card.hanViet);
     } else {
         if (vnElement) { vnElement.innerText = card.meaning; vnElement.style.display = 'flex'; }
-        if (answerElement) { answerElement.innerText = card.jpFull; answerElement.style.display = 'block'; }
+        renderLegacyAnswerContent(answerElement, card.jpFull, card.hanViet);
     }
     const lp = document.getElementById('listen-prompt');
     const sb = document.getElementById('speak-btn');

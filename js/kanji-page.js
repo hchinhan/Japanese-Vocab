@@ -858,12 +858,9 @@ function startKanjiStudioReview() {
     startFlashcardSession(
         collected.vocabMap,
         collected.title,
-        () => startKanjiStudioReview()
+        () => startKanjiStudioReview(),
+        collected.hasKanjiLessons ? { lessonKeys: collected.lessonKeys } : {}
     );
-    if (collected.hasKanjiLessons && typeof kanjiLessonQuestionKeys !== 'undefined') {
-        collected.lessonKeys.forEach(k => kanjiLessonQuestionKeys.add(k));
-        showQuestion();
-    }
 }
 
 // ==========================================================================
