@@ -88,7 +88,7 @@ function getAppDatasetStats() {
     const n4Chars = n4Pages.reduce((s, p) => s + p.count, 0);
     const kanjiLessonsCount = typeof KANJI_LESSONS_CONFIG !== 'undefined' ? KANJI_LESSONS_CONFIG.length : 21;
     const kanjiLessonWords = typeof KANJI_LESSONS_CONFIG !== 'undefined'
-        ? KANJI_LESSONS_CONFIG.reduce((s, l) => s + l.count, 0) : 702;
+        ? KANJI_LESSONS_CONFIG.reduce((s, l) => s + l.count, 0) : 774;
     const totalRadicals = typeof KANJI_RADICALS_CONFIG !== 'undefined' ? KANJI_RADICALS_CONFIG.length : 214;
     const distinctKangxiRadicals = typeof KANJI_RADICALS_CONFIG !== 'undefined'
         ? new Set(KANJI_RADICALS_CONFIG.map(r => r.kangxi)).size : 214;
@@ -649,7 +649,7 @@ function renderHomeViewHtml() {
                         <div class="hpc-jp-sub">単語・語彙</div>
                         <h3 class="hpc-title">Từ Vựng</h3>
                         <div class="hpc-tags">
-                            <span class="hpc-tag">Bài 01–29</span>
+                            <span class="hpc-tag">Bài 01–32</span>
                             <span class="hpc-tag">Tự &amp; Tha ĐT</span>
                             <span class="hpc-tag">Số đếm</span>
                             <span class="hpc-tag">Thời gian</span>
@@ -688,7 +688,7 @@ function renderHomeViewHtml() {
                     <div class="hpc-watermark" aria-hidden="true">文</div>
                     <div class="hpc-top">
                         <div class="hpc-emblem emblem-grammar">文</div>
-                        <span class="hpc-count-pill">${stats.grammarCount} mẫu • Bài 13–29</span>
+                        <span class="hpc-count-pill">${stats.grammarCount} mẫu • Bài 13–32</span>
                     </div>
                     <div class="hpc-body">
                         <div class="hpc-jp-sub">文法ノート</div>
@@ -973,7 +973,7 @@ function renderVocabPageHtml() {
                     <div class="ws-tier-block tier-n4">
                         <div class="ws-tier-head">
                             <span class="ws-tier-pill pill-n4">N4</span>
-                            <span class="ws-tier-range">Bài 25–29</span>
+                            <span class="ws-tier-range">Bài 25–32</span>
                         </div>
                         <div class="ws-nav-group">
                             ${n4Stages.map(stage => `

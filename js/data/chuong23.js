@@ -20,7 +20,7 @@ const vocabChuong23 = {
     "Chiếc nhẫn": "指輪 (ゆびわ)",
     "Truyện tranh (Manga)": "漫画 (まんが)",
     "Thú nhồi bông, gấu bông": "ぬいぐるみ",
-    "Đồ chơi": "おもちゃ",
+    "Đồ chơi": "玩具 (おもちゃ)",
     "Món cháo": "おかゆ",
     "Cơm nếp, xôi": "おこわ",
     "Mồi, thức ăn cho động vật": "えさ",

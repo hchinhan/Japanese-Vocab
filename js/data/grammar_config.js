@@ -1,9 +1,9 @@
 /**
  * File: js/data/grammar_config.js
- * Cấu hình Sổ tay Ngữ pháp (Bài 13–29 • Giáo trình Đông Du Sơ cấp N5–N4):
+ * Cấu hình Sổ tay Ngữ pháp (Bài 13–32 • Giáo trình Đông Du Sơ cấp N5–N4):
  * - Danh mục 11 chủ đề ngữ pháp (GRAMMAR_TOPICS_CONFIG)
- * - Danh mục bài học từ Bài 13 đến Bài 29 (GRAMMAR_LESSONS_CONFIG)
- * - 14 nhóm so sánh đối xứng 2 chiều (GRAMMAR_COMPARISON_GROUPS)
+ * - Danh mục bài học từ Bài 13 đến Bài 32 (GRAMMAR_LESSONS_CONFIG)
+ * - 18 nhóm so sánh đối xứng 2 chiều (GRAMMAR_COMPARISON_GROUPS)
  * - Hàm hợp nhất và tra cứu GRAMMAR_HANDBOOK_DATA
  */
 
@@ -103,7 +103,10 @@ const GRAMMAR_LESSONS_CONFIG = [
     { id: 'bai26', number: 26, label: 'Bài 26', level: 'N4', title: '4 mẫu Điều kiện (たら・ば・なら・と) & Càng... càng' },
     { id: 'bai27', number: 27, label: 'Bài 27', level: 'N4', title: 'Trạng thái kết quả, Làm sẵn & Giữ nguyên' },
     { id: 'bai28', number: 28, label: 'Bài 28', level: 'N4', title: 'Thể khả năng, Cảm quan, Biến đổi & ～しか～ない' },
-    { id: 'bai29', number: 29, label: 'Bài 29', level: 'N4', title: '～てしまう, Nguyên nhân (ので・て), ～すぎる & Dễ/Khó' }
+    { id: 'bai29', number: 29, label: 'Bài 29', level: 'N4', title: '～てしまう, Nguyên nhân (ので・て), ～すぎる & Dễ/Khó' },
+    { id: 'bai30', number: 30, label: 'Bài 30', level: 'N4', title: 'Thể ý hướng (意向形), つもり, 予定 & Phỏng đoán (でしょう)' },
+    { id: 'bai31', number: 31, label: 'Bài 31', level: 'N4', title: 'Trông có vẻ (～そう), Mong muốn ngôi 3 (～がる) & Mục đích (ために・のに)' },
+    { id: 'bai32', number: 32, label: 'Bài 32', level: 'N4', title: 'Quyết định (にする・ことにする), Quy định (ことになる) & Cố gắng (ようにする)' }
 ];
 
 const GRAMMAR_COMPARISON_GROUPS = {
@@ -154,8 +157,8 @@ const GRAMMAR_COMPARISON_GROUPS = {
     },
     C10: {
         id: 'C10',
-        title: 'Phân biệt Mong muốn: Nが ほしい vs Vます たい',
-        summary: 'ほしい đi với Danh từ (muốn sở hữu vật/người) • Vますたい đi với Động từ (muốn thực hiện hành động). Cả hai đều chia như tính từ い và dùng cho ngôi thứ nhất.'
+        title: 'Phân biệt Mong muốn: Ngôi 1 (ほしい・たい) vs Ngôi 3 (欲しがる・たがる)',
+        summary: 'Nがほしい / Vますたい dùng cho NGÔI THỨ NHẤT (bản thân muốn vật / muốn làm) • Khi nói về NGÔI THỨ 3 phải đổi sang Nを欲しがる / Vたがる (hay chia ～がっている; lưu ý trợ từ が → を).'
     },
     C11: {
         id: 'C11',
@@ -176,6 +179,26 @@ const GRAMMAR_COMPARISON_GROUPS = {
         id: 'C14',
         title: 'Phân biệt Giới hạn: ～しか ～ない vs ～だけ',
         summary: '～しか luôn đi với phủ định, nhấn mạnh cảm giác ít ỏi / không đủ (chỉ có vỏn vẹn...) • ～だけ mang sắc thái trung tính, đi được với cả khẳng định và phủ định.'
+    },
+    C15: {
+        id: 'C15',
+        title: 'Phân biệt Ý định, Kế hoạch & Lịch trình (意向形と思う・つもり・予定)',
+        summary: 'V意向形と思う ý định mới nảy ra lúc nói • V意向形と思っている ý định đã ấp ủ từ trước (dùng được ngôi 3) • Vる/Vないつもり dự định cá nhân khá chắc chắn • Vる/Nの予定 lịch trình khách quan đã ấn định.'
+    },
+    C16: {
+        id: 'C16',
+        title: 'Phân biệt Phỏng đoán & Vẻ ngoài (でしょう/だろう vs ～そう)',
+        summary: '～でしょう / だろう suy đoán dựa trên kiến thức, thông tin hoặc phán đoán chung (đi với たぶん・きっと) • ～そうだ (Vます / Aい・Aな) phán đoán trực quan từ vẻ ngoài, biểu cảm hoặc dấu hiệu sắp xảy ra ngay trước mắt.'
+    },
+    C17: {
+        id: 'C17',
+        title: 'Phân biệt Mục đích & Công dụng (ために vs のに vs Vますに行く)',
+        summary: 'Vる/Nのために mục đích chủ động cần nỗ lực (cùng chủ ngữ, động từ có ý chí) • Nに/Vるのに đánh giá tính chất, công dụng hay chi phí (いい・便利・必要・役立つ・使う・かかる) • Vますに行く/来る mục đích của hành động di chuyển.'
+    },
+    C18: {
+        id: 'C18',
+        title: 'Phân biệt Quyết định & Nỗ lực (Nにする・Vことにする・Vことになる・Vようにする)',
+        summary: 'Nにする chọn 1 phương án/món đồ • Vことにする bản thân tự quyết định • Vことになる do bên ngoài/tập thể/hoàn cảnh quyết định (nội quy, lệnh công ty) • Vようにする cố gắng có ý thức lặp lại để rèn thói quen hoặc tránh sai sót.'
     }
 };
 

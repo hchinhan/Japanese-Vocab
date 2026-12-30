@@ -860,7 +860,7 @@ function getSelectedCountersVocabData(amount = 5) {
 }
 
 // ==========================================================================
-// 2. CẤU HÌNH 3 CHẶNG TỪ VỰNG N5 & N4 (BÀI 01 -> BÀI 29)
+// 2. CẤU HÌNH 3 CHẶNG TỪ VỰNG N5 & N4 (BÀI 01 -> BÀI 32)
 // ==========================================================================
 
 const VOCAB_STAGES_CONFIG = [
@@ -887,12 +887,12 @@ const VOCAB_STAGES_CONFIG = [
     {
         id: 'stage_3',
         level: 'N4',
-        badge: 'BÀI 25 – 29',
-        shortLabel: 'Bài 25–29',
-        title: 'Từ Vựng Bài 25 – 29',
-        desc: 'Thử thách, Di chuyển, Chuẩn bị, Khả năng, Giác quan & Sự cố',
+        badge: 'BÀI 25 – 32',
+        shortLabel: 'Bài 25–32',
+        title: 'Từ Vựng Bài 25 – 32',
+        desc: 'Thử thách, Di chuyển, Chuẩn bị, Khả năng, Sự cố, Kế hoạch & Quyết định',
         icon: '🌳',
-        chapterIds: ['chuong25', 'chuong26', 'chuong27', 'chuong28', 'chuong29']
+        chapterIds: ['chuong25', 'chuong26', 'chuong27', 'chuong28', 'chuong29', 'chuong30', 'chuong31', 'chuong32']
     }
 ];
 
@@ -1237,6 +1237,42 @@ const CHAPTERS_CONFIG = [
         tagClass: '',
         getData: () => (typeof vocabChuong29 !== 'undefined' ? vocabChuong29 : null)
     },
+    {
+        id: 'chuong30',
+        stageId: 'stage_3',
+        label: 'Bài 30',
+        shortName: 'Ch.30',
+        title: 'Kế hoạch, Dự định & Sự kiện',
+        desc: 'Động từ thi cử, học lên, dự định, chi nhánh & lễ hội',
+        icon: '📅',
+        tag: 'Bài 30',
+        tagClass: '',
+        getData: () => (typeof vocabChuong30 !== 'undefined' ? vocabChuong30 : null)
+    },
+    {
+        id: 'chuong31',
+        stageId: 'stage_3',
+        label: 'Bài 31',
+        shortName: 'Ch.31',
+        title: 'Cảm nhận, Mục đích & Đời sống',
+        desc: 'Động từ hành động, cảm xúc, phỏng vấn, bằng lái & mục đích',
+        icon: '🎯',
+        tag: 'Bài 31',
+        tagClass: '',
+        getData: () => (typeof vocabChuong31 !== 'undefined' ? vocabChuong31 : null)
+    },
+    {
+        id: 'chuong32',
+        stageId: 'stage_3',
+        label: 'Bài 32',
+        shortName: 'Ch.32',
+        title: 'Quyết định, Quy định & Công việc',
+        desc: 'Động từ chuyển công tác, tiết kiệm, máy móc, địa điểm & phó từ',
+        icon: '🧭',
+        tag: 'Bài 32',
+        tagClass: '',
+        getData: () => (typeof vocabChuong32 !== 'undefined' ? vocabChuong32 : null)
+    },
     ...KANJI_PARTS_CONFIG,
     {
         id: 'kanji_radicals_group',
@@ -1257,13 +1293,13 @@ const CHAPTERS_CONFIG = [
     },
     {
         id: 'kanji_lessons',
-        partBadge: 'TỪ VỰNG • BÀI 1–29',
+        partBadge: 'TỪ VỰNG • BÀI 1–32',
         label: 'Kanji Bài',
         shortName: 'Kanji Bài',
         title: 'Từ Vựng Kanji Theo Bài',
-        desc: '702 từ vựng Hán tự từ Bài 1 ➔ Bài 29 (21 bài chuyên đề)',
+        desc: '774 từ vựng Hán tự từ Bài 1 ➔ Bài 32 (24 bài chuyên đề)',
         icon: '📗',
-        tag: '21 Bài (702 từ)',
+        tag: '24 Bài (774 từ)',
         tagClass: 'tag-emerald',
         isSpecial: true,
         isKanjiLessonGroup: true,

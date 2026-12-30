@@ -1,7 +1,7 @@
 /**
  * File: js/data/grammar_n4.js
- * Kho dữ liệu Sổ tay Ngữ pháp N4 (Bài 25–29 • 35 mẫu mới + 2 mẫu nối tiếp Bài 16)
- * Nguồn chính: Giáo trình Đông Du 初級② (trang 1–23) & Vở ghi chi tiết
+ * Kho dữ liệu Sổ tay Ngữ pháp N4 (Bài 25–32 • 50 mẫu mới + 2 mẫu nối tiếp Bài 16)
+ * Nguồn chính: Giáo trình Đông Du 初級② (trang 1–32) & Vở ghi chi tiết
  * Chuẩn hóa hiển thị thống nhất ở Thể ngắn (普通形)
  */
 
@@ -1156,5 +1156,570 @@ const GRAMMAR_DATA_N4 = [
         compareGroup: null,
         compareBrief: '',
         searchKeywords: ['sugiru', 'sugite', 'sugimasu', 'すぎる', 'すぎて', 'qua muc', 'qua', 'bai 29']
+    },
+
+    // =========================================================================
+    // BÀI 30 (6 mẫu — Thể ý hướng, Ý định, Dự định & Phỏng đoán)
+    // =========================================================================
+    {
+        id: 'g30_ikoukei',
+        pattern: 'V意向形 (Thể ý hướng)',
+        variants: ['Nhóm 1: う→お+う', 'Nhóm 2: る→よう', 'Nhóm 3: する→しよう・来る→来よう'],
+        politeOrSpoken: ['Thể ngắn của Vましょう (rủ rê thân mật / tự nhủ)'],
+        kind: 'single',
+        composedOf: [],
+        lessons: ['bai30'],
+        level: 'N4',
+        topic: 'other',
+        meaning: 'Thể ý hướng (biểu thị ý chí bản thân / cùng làm nhé)',
+        quickNote: 'Là dạng thể ngắn của Vましょう • Nền tảng để ghép với ～と思う / ～と思っている diễn tả ý định (Bài 30)',
+        formation: [
+            { label: 'Nhóm 1', rule: 'Âm cuối cột う → cột お + う (帰る→帰ろう, なる→なろう, 休む→休もう, 行く→行こう, 働く→働こう)' },
+            { label: 'Nhóm 2', rule: 'Bỏ る + よう (見る→見よう, 受ける→受けよう, 食べる→食べよう)' },
+            { label: 'Nhóm 3', rule: 'する → しよう (帰国する→帰国しよう) ｜ 来る（くる）→ 来よう（こよう）' }
+        ],
+        contexts: [
+            '1) Đóng vai trò là dạng thể ngắn của Vましょう: dùng để rủ rê thân mật ("Cùng đi thôi!" 行こう！) hoặc tự nhủ quyết tâm ("Thôi nghỉ một chút nào!" ちょっと休もう).',
+            '2) Dùng làm lõi ngữ pháp trong mẫu câu V意向形と思う / と思っている để nói về dự định, ý hướng của bản thân.'
+        ],
+        examples: [
+            { jp: '帰る → 帰ろう ／ 行く → 行こう ／ 休む → 休もう ／ 働く → 働こう', vn: 'Nhóm 1: đổi âm cuối sang cột お rồi thêm う.', highlight: '帰ろう / 行こう / 休もう', group: 'Cách chia 3 nhóm động từ' },
+            { jp: '見る → 見よう ／ 受ける → 受けよう', vn: 'Nhóm 2: bỏ る rồi thêm よう.', highlight: '見よう / 受けよう', group: 'Cách chia 3 nhóm động từ' },
+            { jp: 'する → しよう ／ 帰国する → 帰国しよう ／ 来る → 来よう', vn: 'Nhóm 3: する → しよう, 来る → こよう.', highlight: 'しよう / 帰国しよう / 来よう', group: 'Cách chia 3 nhóm động từ' },
+            { jp: 'もう 遅いから、そろそろ 帰ろう。', vn: 'Muộn rồi, mình về thôi nào. (Rủ rê thân mật)', highlight: '帰ろう', group: 'Dùng độc lập (thể ngắn của ましょう)' }
+        ],
+        compareGroup: null,
+        compareBrief: '',
+        searchKeywords: ['ikoukei', 'the y huong', 'the y chi', '意向形', 'よう', 'おう', 'mashou the ngan', 'bai 30']
+    },
+    {
+        id: 'g30_ikou_to_omou',
+        pattern: 'V意向形 と 思う / と 思っている / とは 思っていない',
+        variants: ['V意向形 と思う (ý định vừa nảy ra)', 'V意向形 と思っている (ý định ấp ủ từ trước)', 'V意向形 とは思っていない (không có ý định)'],
+        politeOrSpoken: ['V意向形 と思います / と思っています / とは思っていません'],
+        kind: 'compound',
+        composedOf: ['g30_ikoukei', 'g21_to_omou', 'g21_to_omotteiru'],
+        lessons: ['bai30'],
+        level: 'N4',
+        topic: 'opinion_quote',
+        meaning: 'Định sẽ làm V / Đang có ý định làm V / Không hề có ý định làm V',
+        quickNote: 'と思う: ý định mới nảy ra lúc nói (ngôi 1) • と思っている: ý định đã ấp ủ sẵn (dùng được ngôi 1 & ngôi 3) • Phủ định dùng とは思っていない',
+        formation: [
+            { label: 'Ý định tức thì', rule: 'V意向形 + と + 思う（思います）— chỉ dùng cho ngôi 1' },
+            { label: 'Ý định từ trước', rule: 'V意向形 + と + 思っている（思っています）— dùng cho cả ngôi 1 & ngôi 3' },
+            { label: 'Phủ định ý định', rule: 'V意向形 + とは + 思っていない（思っていません）— nhấn mạnh "không định làm"' }
+        ],
+        contexts: [
+            '1) V意向形と思います: Nói lên quyết định hoặc ý định vừa mới nghĩ ra tại thời điểm nói (Cuối tuần nghỉ ở nhà, mai đi xem phim, nếu vô địch thì định làm gì?).',
+            '2) V意向形と思っています: Nói về dự định đã suy nghĩ và ấp ủ từ trước đó (Tết định về quê, định làm giáo viên tiểu học, sắp photo tài liệu). Vì diễn tả trạng thái tâm lý nên dùng được cho cả ngôi thứ 3.',
+            '3) V意向形とは思っていません: Phủ định ý định — KHÔNG chia phủ định ở động từ trước mà giữ V意向形 và phủ định ở cuối kèm trợ từ は nhấn mạnh (働こうとは思っていません, 受けようとは思っていません).'
+        ],
+        examples: [
+            { jp: '私は 週末、家で ゆっくり 休もうと思います。', vn: 'Cuối tuần tôi định ở nhà nghỉ ngơi thong thả.', highlight: '休もうと思います', group: '1.1 V意向形と思う (ý định lúc nói)' },
+            { jp: '私は 日曜日の 朝、教会へ 行こうと思います。', vn: 'Sáng Chủ nhật tôi định đi nhà thờ.', highlight: '行こうと思います', group: '1.1 V意向形と思う (ý định lúc nói)' },
+            { jp: '私は 明日、映画を 見ようと思います。', vn: 'Ngày mai tôi định đi xem phim.', highlight: '見ようと思います', group: '1.1 V意向形と思う (ý định lúc nói)' },
+            { jp: '優勝したら、何を しようと思いますか。', vn: 'Nếu vô địch, bạn định sẽ làm gì?', highlight: 'しようと思いますか', group: '1.1 V意向形と思う (ý định lúc nói)' },
+            { jp: '私は お正月に 実家へ 帰ろうと思っています。', vn: 'Dịp Tết tôi đang định về nhà bố mẹ đẻ.', highlight: '帰ろうと思っています', group: '1.2 V意向形と思っている (ấp ủ từ trước)' },
+            { jp: '私は 小学校の 先生に なろうと思っています。', vn: 'Tôi đang có dự định trở thành giáo viên tiểu học.', highlight: 'なろうと思っています', group: '1.2 V意向形と思っている (ấp ủ từ trước)' },
+            { jp: '資料は まだ コピーしていません。これから コピーしようと思っています。', vn: 'Tài liệu tôi vẫn chưa photo. Bây giờ tôi định đi photo đây.', highlight: 'コピーしようと思っています', group: '1.2 V意向形と思っている (ấp ủ từ trước)' },
+            { jp: '賞金を もらったら、何を しようと思っていますか。', vn: 'Nếu nhận được tiền thưởng, bạn đang định sẽ làm gì?', highlight: 'しようと思っていますか', group: '1.2 V意向形と思っている (ấp ủ từ trước)' },
+            { jp: '私は 外国で 働こうとは思っていません。', vn: 'Tôi không có ý định làm việc ở nước ngoài.', highlight: '働こうとは思っていません', group: '1.3 V意向形とは思っていない (phủ định)' },
+            { jp: '私は 今年の 日本語能力試験を 受けようとは思っていません。', vn: 'Tôi không định dự thi kỳ thi năng lực tiếng Nhật năm nay.', highlight: '受けようとは思っていません', group: '1.3 V意向形とは思っていない (phủ định)' },
+            { jp: '兄は 今年、帰国しようとは思っていません。', vn: 'Anh trai tôi năm nay không có ý định về nước.', highlight: '帰国しようとは思っていません', group: '1.3 V意向形とは思っていない (phủ định)' }
+        ],
+        compareGroup: 'C15',
+        compareBrief: 'V意向形と思う (ý định mới nảy ra) / と思っている (ý định ấp ủ từ trước) — mềm và ít chắc chắn hơn つもり.',
+        searchKeywords: ['ikou to omou', 'to omotteiru', 'to wa omotte inai', 'ようと思う', 'ようと思っている', 'ようとは思っていません', 'y dinh', 'long ghep', 'bai 30']
+    },
+    {
+        id: 'g30_tsumori',
+        pattern: 'Vる / Vない つもり',
+        variants: ['Vる つもり (dự định sẽ làm)', 'Vない つもり (dự định sẽ không làm)'],
+        politeOrSpoken: ['Vる / Vない つもりです'],
+        kind: 'variant_group',
+        composedOf: [],
+        lessons: ['bai30'],
+        level: 'N4',
+        topic: 'opinion_quote',
+        meaning: 'Dự định sẽ làm V / Dự định sẽ không làm V (ý chí cá nhân chắc chắn)',
+        quickNote: 'Mức độ quyết tâm CAO hơn V意向形と思う • Phủ định thông dụng nhất là Vないつもり (định sẽ không làm) • Tránh hỏi trực tiếp cấp trên bằng ～つもりですか',
+        formation: [
+            { label: 'Dự định làm', rule: 'Vる（thể từ điển）+ つもりだ（つもりです）' },
+            { label: 'Dự định không làm', rule: 'Vない + つもりだ（つもりです）' }
+        ],
+        contexts: [
+            'Diễn tả kế hoạch, dự định cá nhân đã được suy nghĩ khá kỹ và có quyết tâm thực hiện (tháng sau mua xe, sau khi tốt nghiệp sẽ du học Nhật, từ mai sẽ tập thể dục, không ăn đồ ngọt nữa).',
+            'So với V意向形と思っている (ý định mang tính suy nghĩ, còn có thể thay đổi), Vるつもり thể hiện quyết tâm rõ ràng hơn.',
+            'Không dùng ～つもりですか để hỏi dự định của cấp trên hoặc người bề trên (nên dùng ～ご予定ですか).'
+        ],
+        examples: [
+            { jp: '来月、車を 買うつもりです。', vn: 'Tháng sau tôi dự định mua ô tô.', highlight: '買うつもりです', group: '2.1 Khẳng định (Vるつもり)' },
+            { jp: '私は 将来、自分の 店を 持つつもりです。', vn: 'Tương lai tôi dự định mở cửa hàng của riêng mình.', highlight: '持つつもりです', group: '2.1 Khẳng định (Vるつもり)' },
+            { jp: '私は ずっと この町に 住むつもりです。', vn: 'Tôi dự định sẽ sống mãi ở thành phố này.', highlight: '住むつもりです', group: '2.1 Khẳng định (Vるつもり)' },
+            { jp: '残業が 多いので、今の 仕事を 辞めるつもりです。', vn: 'Vì tăng ca nhiều quá nên tôi định nghỉ công việc hiện tại.', highlight: '辞めるつもりです', group: '2.1 Khẳng định (Vるつもり)' },
+            { jp: '私は 大学を 卒業したら、日本に 留学するつもりです。', vn: 'Sau khi tốt nghiệp đại học, tôi dự định đi du học Nhật.', highlight: '留学するつもりです', group: '2.1 Khẳng định (Vるつもり)' },
+            { jp: 'もっと やせたいので、明日から 運動するつもりです。', vn: 'Vì muốn gầy hơn nữa nên từ ngày mai tôi định tập thể dục.', highlight: '運動するつもりです', group: '2.1 Khẳng định (Vるつもり)' },
+            { jp: '友達が ホーチミン市へ 来たら、ベンタン市場を 案内するつもりです。', vn: 'Nếu bạn đến TP.HCM, tôi dự định dẫn bạn đi tham quan chợ Bến Thành.', highlight: '案内するつもりです', group: '2.1 Khẳng định (Vるつもり)' },
+            { jp: '仕事が 忙しいので、週末 田舎へ 帰らないつもりです。', vn: 'Vì công việc bận rộn nên cuối tuần tôi dự định không về quê.', highlight: '帰らないつもりです', group: '2.2 Phủ định (Vないつもり)' },
+            { jp: '私は もう 甘い 物を 食べないつもりです。', vn: 'Tôi dự định sẽ không ăn đồ ngọt nữa.', highlight: '食べないつもりです', group: '2.2 Phủ định (Vないつもり)' },
+            { jp: '私は 来年の 試験を 受けないつもりです。', vn: 'Tôi dự định không dự thi kỳ thi năm sau.', highlight: '受けないつもりです', group: '2.2 Phủ định (Vないつもり)' },
+            { jp: '私は 週末の パーティーに 参加しないつもりです。', vn: 'Tôi dự định sẽ không tham gia bữa tiệc cuối tuần.', highlight: '参加しないつもりです', group: '2.2 Phủ định (Vないつもり)' },
+            { jp: '私は 大学院に 進学しないつもりです。', vn: 'Tôi dự định không học lên cao học.', highlight: '進学しないつもりです', group: '2.2 Phủ định (Vないつもり)' }
+        ],
+        compareGroup: 'C15',
+        compareBrief: 'Dự định cá nhân khá chắc chắn (quyết tâm cao hơn V意向形と思う, chủ quan hơn 予定).',
+        searchKeywords: ['tsumori', 'vru tsumori', 'vnai tsumori', 'つもり', 'つもりです', 'du dinh', 'ke hoach ca nhan', 'bai 30']
+    },
+    {
+        id: 'g30_yotei',
+        pattern: 'Vる / Nの 予定',
+        variants: ['Vる 予定', 'Nの 予定 (mốc thời gian / thời lượng)'],
+        politeOrSpoken: ['Vる / Nの 予定です'],
+        kind: 'variant_group',
+        composedOf: [],
+        lessons: ['bai30'],
+        level: 'N4',
+        topic: 'time_sequence',
+        meaning: 'Dự kiến / Theo lịch trình sẽ...',
+        quickNote: 'Lịch trình KHÁCH QUAN đã được ấn định trước (chuyến bay, công tác, lễ cưới, tiến độ công trình) • Dùng lịch sự được cho cả cấp trên & sự vật',
+        formation: [
+            { label: 'Động từ', rule: 'Vる（thể từ điển）+ 予定だ（予定です）' },
+            { label: 'Danh từ / Thời gian', rule: 'N（thời lượng / mốc giờ / ngày tháng）+ の + 予定だ（VD: 1週間の予定, 2時からの予定）' }
+        ],
+        contexts: [
+            'Diễn tả lịch trình, kế hoạch đã được lên sẵn một cách khách quan (máy bay hạ cánh lúc 11h, nhà ga mới hoàn thành tháng 3 năm sau, giám đốc dự họp sáng mai, chuyến du lịch kéo dài 1 tuần).',
+            'Khác với つもり (chỉ dùng cho ý chí con người), 予定 dùng được cho cả sự vật/phương tiện (飛行機, 新しい駅) và hoàn toàn lịch sự khi nói về cấp trên (社長は～予定です).'
+        ],
+        examples: [
+            { jp: '私は 来年の 4月に 日本へ 行く予定です。', vn: 'Tôi dự kiến sẽ đi Nhật vào tháng 4 năm sau.', highlight: '行く予定です', group: '3.1 Vる予定です' },
+            { jp: '飛行機は 11時に 着く予定です。', vn: 'Máy bay dự kiến hạ cánh lúc 11 giờ.', highlight: '着く予定です', group: '3.1 Vる予定です' },
+            { jp: '新しい 駅は 来年の 3月に できる予定です。', vn: 'Nhà ga mới dự kiến sẽ hoàn thành vào tháng 3 năm sau.', highlight: 'できる予定です', group: '3.1 Vる予定です' },
+            { jp: '社長は 明日の 朝、会議に 出席する予定です。', vn: 'Giám đốc dự kiến tham dự cuộc họp vào sáng mai.', highlight: '出席する予定です', group: '3.1 Vる予定です' },
+            { jp: '私は 来月 ハノイに 出張する予定です。', vn: 'Tháng sau tôi có lịch đi công tác Hà Nội.', highlight: '出張する予定です', group: '3.1 Vる予定です' },
+            { jp: '旅行は 一週間の 予定です。', vn: 'Chuyến du lịch dự kiến kéo dài 1 tuần.', highlight: '一週間の 予定です', group: '3.2 Nの予定です' },
+            { jp: '会議は 2時からの 予定です。', vn: 'Cuộc họp dự kiến bắt đầu từ 2 giờ.', highlight: '2時からの 予定です', group: '3.2 Nの予定です' },
+            { jp: '山田さんの 結婚式は 11月の 予定です。', vn: 'Lễ cưới của anh Yamada dự kiến vào tháng 11.', highlight: '11月の 予定です', group: '3.2 Nの予定です' },
+            { jp: '引っ越しは あさっての 予定です。', vn: 'Việc chuyển nhà dự kiến vào ngày kia.', highlight: 'あさっての 予定です', group: '3.2 Nの予定です' }
+        ],
+        compareGroup: 'C15',
+        compareBrief: 'Lịch trình khách quan đã ấn định (dùng được cho sự vật, công trình, lịch công ty & cấp trên).',
+        searchKeywords: ['yotei', 'vru yotei', 'no yotei', '予定', '予定です', 'du kien', 'lich trinh', 'bai 30']
+    },
+    {
+        id: 'g30_deshou',
+        pattern: '（たぶん）～【普通形・bỏ だ】でしょう / だろう',
+        variants: ['Vふ / Aい + でしょう', 'Aな / N（bỏ だ）+ でしょう', 'Thể ngắn: ～だろう (văn nói nam / văn viết)'],
+        politeOrSpoken: ['～でしょう (lịch sự)', '～だろう (thể ngắn)'],
+        kind: 'variant_group',
+        composedOf: ['g20_futsuukei'],
+        lessons: ['bai30'],
+        level: 'N4',
+        topic: 'opinion_quote',
+        meaning: 'Có lẽ là... / Chắc hẳn là... (Phỏng đoán)',
+        quickNote: 'Aな / N BỎ だ trước でしょう・だろう (大学でしょう, きれいでしょう) • Thường đi kèm phó từ たぶん (có lẽ) hoặc きっと (chắc chắn)',
+        formation: [
+            { label: 'Động từ / Aい', rule: '【普通形】+ でしょう / だろう (晴れるでしょう, 始まったでしょう, 来ないでしょう, 暑いでしょう)' },
+            { label: 'Aな / Danh từ', rule: 'Aな・N（bỏ だ）+ でしょう / だろう (きれいでしょう, 大学でしょう) ｜ Phủ định: ～ではないでしょう' }
+        ],
+        contexts: [
+            'Diễn tả sự phỏng đoán của người nói về thời tiết, sự việc hoặc tình huống chưa chắc chắn 100%, dựa trên thông tin, kiến thức hay suy luận chung.',
+            'Rất hay kết hợp với phó từ たぶん (có lẽ, khoảng 60–70%) hoặc きっと (chắc chắn là, độ tin cậy cao hơn).',
+            'Thể ngắn của でしょう là だろう (dùng trong văn viết, báo chí hoặc văn nói thân mật, đặc biệt nam giới).'
+        ],
+        examples: [
+            { jp: '明日は 晴れるでしょう。', vn: 'Ngày mai có lẽ trời sẽ nắng.', highlight: '晴れるでしょう', group: '4.1 Động từ + でしょう' },
+            { jp: '午後は たぶん 雨が 降るでしょう。', vn: 'Buổi chiều có lẽ trời sẽ mưa.', highlight: 'たぶん ～ 降るでしょう', group: '4.1 Động từ + でしょう' },
+            { jp: '夕方には 雨が 止むでしょう。', vn: 'Đến chiều tối có lẽ mưa sẽ tạnh.', highlight: '止むでしょう', group: '4.1 Động từ + でしょう' },
+            { jp: '会議は もう 始まったでしょう。', vn: 'Cuộc họp có lẽ đã bắt đầu rồi.', highlight: '始まったでしょう', group: '4.1 Động từ + でしょう' },
+            { jp: 'たぶん 田中さんは 来ないでしょう。', vn: 'Có lẽ anh Tanaka sẽ không đến đâu.', highlight: 'たぶん ～ 来ないでしょう', group: '4.1 Động từ + でしょう' },
+            { jp: '天気が 悪いので、富士山は 見えないでしょう。', vn: 'Vì thời tiết xấu nên có lẽ sẽ không nhìn thấy núi Phú Sĩ.', highlight: '見えないでしょう', group: '4.1 Động từ + でしょう' },
+            { jp: '今日の テストは 点数が 悪いでしょう。', vn: 'Bài kiểm tra hôm nay có lẽ điểm sẽ kém.', highlight: '悪いでしょう', group: '4.2 Tính từ / Danh từ + でしょう' },
+            { jp: '期末試験は 難しいでしょう。', vn: 'Kỳ thi cuối khóa chắc sẽ khó đây.', highlight: '難しいでしょう', group: '4.2 Tính từ / Danh từ + でしょう' },
+            { jp: '今夜は 月が きれいでしょう。', vn: 'Tối nay chắc trăng sẽ đẹp lắm.', highlight: 'きれいでしょう', group: '4.2 Tính từ / Danh từ + でしょう' },
+            { jp: 'この魚は 新鮮ではないでしょう。', vn: 'Con cá này có lẽ không tươi đâu.', highlight: '新鮮ではないでしょう', group: '4.2 Tính từ / Danh từ + でしょう' },
+            { jp: 'あの 白い 建物は たぶん 大学でしょう。', vn: 'Tòa nhà màu trắng kia có lẽ là trường đại học.', highlight: 'たぶん 大学でしょう', group: '4.2 Tính từ / Danh từ + でしょう' },
+            { jp: '試合は 来月の 25日でしょう。', vn: 'Trận đấu có lẽ vào ngày 25 tháng sau.', highlight: '25日でしょう', group: '4.2 Tính từ / Danh từ + でしょう' },
+            { jp: '明日も きっと いい 天気だろう。', vn: 'Ngày mai chắc chắn trời cũng sẽ đẹp thôi. (Thể ngắn)', highlight: '天気だろう', group: 'Thể ngắn (～だろう)' },
+            { jp: '彼は たぶん 来ないだろう。', vn: 'Anh ấy có lẽ sẽ không đến đâu. (Thể ngắn)', highlight: '来ないだろう', group: 'Thể ngắn (～だろう)' }
+        ],
+        compareGroup: 'C16',
+        compareBrief: 'Phỏng đoán dựa trên suy luận / thông tin chung (đi với たぶん・きっと), không đòi hỏi dấu hiệu thị giác trực tiếp.',
+        searchKeywords: ['deshou', 'darou', 'tabun deshou', 'でしょう', 'だろう', 'たぶん', 'phong doan', 'co le', 'bai 30']
+    },
+    {
+        id: 'g30_deshou_confirm',
+        pattern: '【普通形・bỏ だ】でしょう？ / でしょうか',
+        variants: ['～でしょう？ (hỏi xác nhận / đồng tình — lên giọng)', '～でしょうか (câu hỏi lịch sự hơn ですか)'],
+        politeOrSpoken: ['～でしょう？', '～でしょうか'],
+        kind: 'variant_group',
+        composedOf: ['g30_deshou'],
+        lessons: ['bai30'],
+        level: 'N4',
+        topic: 'opinion_quote',
+        meaning: '...phải không / đúng không? (Xác nhận) & ...vậy ạ? (Hỏi lịch sự)',
+        quickNote: 'Mục もう少し読みましょう Bài 30 • Lên giọng でしょう？ để xác nhận sự đồng tình • Dùng でしょうか để hỏi lịch sự, mềm hơn ですか',
+        formation: [
+            { label: 'Xác nhận (lên giọng)', rule: '【普通形・bỏ だ】+ でしょう？（VD: あるでしょう？ / 楽しかったでしょう？ / 土曜日でしょう？）' },
+            { label: 'Hỏi lịch sự', rule: '【普通形・bỏ だ】+ でしょうか（VD: これはいくらでしょうか）' }
+        ],
+        contexts: [
+            '1) ～でしょう？ (đọc lên giọng ở cuối): Người nói đã khá chắc thông tin đó và muốn người nghe xác nhận hoặc đồng tình với mình ("Kìa, ở đó có tiệm hoa đúng không?", "Tokyo đông người lắm phải không?").',
+            '2) ～でしょうか: Tạo câu hỏi trang trọng, mềm mại và lịch sự hơn hẳn ～ですか — thường dùng khi hỏi giá, hỏi người mới quen hoặc trong công việc.'
+        ],
+        examples: [
+            { jp: 'ほら、あそこに 花屋が あるでしょう？', vn: 'Kìa, ở đằng đó có tiệm hoa đúng không?', highlight: 'あるでしょう？', group: '2. Xác nhận / Đồng tình (～でしょう？)' },
+            { jp: '明日の パーティー、君も 行くでしょう？', vn: 'Bữa tiệc ngày mai cậu cũng đi phải không?', highlight: '行くでしょう？', group: '2. Xác nhận / Đồng tình (～でしょう？)' },
+            { jp: 'パーティーは 楽しかったでしょう？', vn: 'Bữa tiệc vui lắm phải không?', highlight: '楽しかったでしょう？', group: '2. Xác nhận / Đồng tình (～でしょう？)' },
+            { jp: '日本は 食べ物が 高いでしょう？', vn: 'Ở Nhật đồ ăn đắt lắm đúng không?', highlight: '高いでしょう？', group: '2. Xác nhận / Đồng tình (～でしょう？)' },
+            { jp: '東京は 人が 多いでしょう？', vn: 'Tokyo đông người lắm phải không?', highlight: '多いでしょう？', group: '2. Xác nhận / Đồng tình (～でしょう？)' },
+            { jp: '明日は 土曜日でしょう？', vn: 'Ngày mai là thứ Bảy đúng không nhỉ?', highlight: '土曜日でしょう？', group: '2. Xác nhận / Đồng tình (～でしょう？)' },
+            { jp: 'これは あなたのでしょう？', vn: 'Cái này là của bạn phải không?', highlight: 'あなたのでしょう？', group: '2. Xác nhận / Đồng tình (～でしょう？)' },
+            { jp: 'この問題は 簡単でしょう？', vn: 'Bài toán này dễ mà đúng không?', highlight: '簡単でしょう？', group: '2. Xác nhận / Đồng tình (～でしょう？)' },
+            { jp: 'これは いくらでしょうか。… それは 3千円です。', vn: 'Xin hỏi cái này bao nhiêu tiền ạ? … Cái đó 3.000 yên ạ.', highlight: 'いくらでしょうか', group: '3. Hỏi lịch sự (～でしょうか)' }
+        ],
+        compareGroup: null,
+        compareBrief: '',
+        searchKeywords: ['deshouka', 'deshou?', 'でしょう？', 'でしょうか', 'xac nhan', 'hoi lich su', 'bai 30']
+    },
+
+    // =========================================================================
+    // BÀI 31 (5 mẫu — Trông có vẻ, Mong muốn ngôi 3 & Mục đích / Công dụng)
+    // =========================================================================
+    {
+        id: 'g31_souda',
+        pattern: '【Vます / Aい / Aな】そうだ (Trông có vẻ / Sắp sửa)',
+        variants: ['1.1 Khẳng định: Vます / Aい / Aな + そうだ', '1.2 PĐ tính từ: Aい-くなさそうだ / Aな-ではなさそうだ', '1.2 PĐ động từ: Vます + そうにもない / そうにない'],
+        politeOrSpoken: ['～そうです / ～なさそうです / ～そうにありません / ～そうにもありません'],
+        kind: 'variant_group',
+        composedOf: [],
+        lessons: ['bai31'],
+        level: 'N4',
+        topic: 'opinion_quote',
+        meaning: 'Trông có vẻ... / Có vẻ sắp... (Phỏng đoán trực quan)',
+        quickNote: 'Phán đoán từ VẺ NGOÀI / DẤU HIỆU TRƯỚC MẮT • Ngoại lệ: いい → よさそうだ, ない → なさそうだ • Không dùng cho thứ nhìn phát biết chắc 100% (VD: きれい, màu sắc)',
+        formation: [
+            { label: 'Động từ (KĐ)', rule: 'Vます（bỏ ます）+ そうだ（そうです）— sắp xảy ra (降りそう, 取れそう, 落ちそう)' },
+            { label: 'Tính từ (KĐ)', rule: 'Aい（bỏ い）+ そうだ ｜ Aな（bỏ な）+ そうだ (おいしそう, 簡単そう; ngoại lệ: いい→よさそう, ない→なさそう)' },
+            { label: 'Tính từ (PĐ)', rule: 'Aい-くなさそうだ (面白くなさそう, 厳しくなさそう) ｜ Aな-ではなさそうだ (便利ではなさそう)' },
+            { label: 'Động từ (PĐ)', rule: 'Vます（bỏ ます）+ そうにない / そうにもない（そうにありません / そうにもありません）' }
+        ],
+        contexts: [
+            '1) Với Động từ (Vますそうだ): Diễn tả hiện tượng sắp xảy ra ngay lập tức dựa trên dấu hiệu nhìn thấy trước mắt (mây đen kéo tới → trời sắp mưa, cúc áo lỏng → sắp đứt, hành lý nghiêng → sắp rơi khỏi kệ).',
+            '2) Với Tính từ (Aい/Aなそうだ): Đánh giá cảm quan qua vẻ ngoài, biểu cảm khi chưa tự trải nghiệm (hộp cơm nhìn ngon mắt, bạn Nam trông có vẻ vui, cách dùng máy tính có vẻ đơn giản).',
+            '3) Phủ định (1.2): Tính từ đổi ない → なさそう (面白くなさそう, 便利ではなさそう); động từ dùng Vますそうに/もありません để nhấn mạnh "xem chừng khó mà / chưa thể..." (công việc chưa có vẻ gì sắp xong, mưa mãi chẳng có dấu hiệu tạnh).'
+        ],
+        examples: [
+            { jp: '雨が 降りそうですね。', vn: 'Trời có vẻ sắp mưa nhỉ.', highlight: '降りそうですね', group: '1.1 Động từ — Sắp xảy ra (Vますそう)' },
+            { jp: 'シャツの ボタンが 取れそうですよ。', vn: 'Cúc áo sơ mi của bạn sắp bung ra rồi kìa.', highlight: '取れそうですよ', group: '1.1 Động từ — Sắp xảy ra (Vますそう)' },
+            { jp: '荷物が 棚から 落ちそうです。', vn: 'Hành lý sắp rơi khỏi kệ rồi.', highlight: '落ちそうです', group: '1.1 Động từ — Sắp xảy ra (Vますそう)' },
+            { jp: '先生の お弁当は おいしそうです。', vn: 'Hộp cơm bento của thầy trông ngon quá.', highlight: 'おいしそうです', group: '1.1 Tính từ — Trông có vẻ (Aい/Aなそう)' },
+            { jp: 'ナムさんは とても 嬉しそうです。', vn: 'Anh Nam trông rất vui vẻ.', highlight: '嬉しそうです', group: '1.1 Tính từ — Trông có vẻ (Aい/Aなそう)' },
+            { jp: 'マイさんは 恥ずかしそうです。', vn: 'Chị Mai trông có vẻ mắc cỡ.', highlight: '恥ずかしそうです', group: '1.1 Tính từ — Trông có vẻ (Aい/Aなそう)' },
+            { jp: 'このパソコンの 使い方は 簡単そうです。', vn: 'Cách sử dụng chiếc máy tính này trông có vẻ đơn giản.', highlight: '簡単そうです', group: '1.1 Tính từ — Trông có vẻ (Aい/Aなそう)' },
+            { jp: 'あの 二人は とても 幸せそうです。', vn: 'Hai người kia trông thật hạnh phúc.', highlight: '幸せそうです', group: '1.1 Tính từ — Trông có vẻ (Aい/Aなそう)' },
+            { jp: 'この本は 絵が 少ないので、あまり 面白くなさそうです。', vn: 'Cuốn sách này ít tranh nên trông có vẻ không thú vị lắm.', highlight: '面白くなさそうです', group: '1.2 Phủ định tính từ (～なさそう)' },
+            { jp: 'アンさんの お父さんは いつも 笑っていて、厳しくなさそうです。', vn: 'Bố chị An lúc nào cũng cười nên trông có vẻ không nghiêm khắc.', highlight: '厳しくなさそうです', group: '1.2 Phủ định tính từ (～なさそう)' },
+            { jp: 'この電子辞書は ボタンが たくさん あって、便利ではなさそうです。', vn: 'Kim từ điển này nhiều nút quá nên trông có vẻ không tiện lắm.', highlight: '便利ではなさそうです', group: '1.2 Phủ định tính từ (～なさそう)' },
+            { jp: '仕事は まだ 終わりそうに／もありません。', vn: 'Công việc xem chừng vẫn chưa sắp xong được.', highlight: '終わりそうに／もありません', group: '1.2 Phủ định động từ (Vますそうに/もない)' },
+            { jp: '雨が まだまだ 止みそうに／もありません。', vn: 'Mưa vẫn chưa có dấu hiệu gì là sắp tạnh cả.', highlight: '止みそうに／もありません', group: '1.2 Phủ định động từ (Vますそうに/もない)' },
+            { jp: '忙しすぎて、明日の パーティーには 参加できそうに／もありません。', vn: 'Bận quá mức nên có vẻ tôi không thể tham gia tiệc ngày mai được rồi.', highlight: '参加できそうに／もありません', group: '1.2 Phủ định động từ (Vますそうに/もない)' }
+        ],
+        compareGroup: 'C16',
+        compareBrief: 'Phán đoán trực quan từ vẻ ngoài, biểu cảm hoặc dấu hiệu sắp xảy ra ngay trước mắt (khác でしょう suy đoán chung).',
+        searchKeywords: ['souda', 'soudesu', 'nasasou', 'sounimonai', 'souninai', 'そうです', 'なさそう', 'そうにもありません', 'trong co ve', 'sap sua', 'bai 31']
+    },
+    {
+        id: 'g31_souna_souni',
+        pattern: '～そうな N / ～そうに V',
+        variants: ['～そうな + Danh từ', '～そうに + Động từ'],
+        politeOrSpoken: ['～そうな N', '～そうに Vています'],
+        kind: 'compound',
+        composedOf: ['g31_souda'],
+        lessons: ['bai31'],
+        level: 'N4',
+        topic: 'opinion_quote',
+        meaning: 'Danh từ trông có vẻ... / Làm V với dáng vẻ có vẻ...',
+        quickNote: 'Vì ～そうだ chia như TÍNH TỪ ĐUÔI な: bổ nghĩa cho Danh từ dùng ～そうな N, bổ nghĩa cho Động từ dùng ～そうに V (mục 1.3 Bài 31)',
+        formation: [
+            { label: 'Bổ nghĩa Danh từ', rule: '【Vます / Aい / Aな】+ そうな + N (割れそうなお皿, 寂しそうな顔, 難しそうな本)' },
+            { label: 'Bổ nghĩa Động từ', rule: '【Vます / Aい / Aな】+ そうに + V (忙しそうに働く, 楽しそうに歌う, 気持ちよさそうに寝る)' }
+        ],
+        contexts: [
+            '1) ～そうな N: Miêu tả đặc điểm trông thấy của một sự vật hay biểu cảm (chiếc đĩa có vẻ sắp vỡ, vẻ mặt trông buồn bã, quyển sách trông có vẻ khó, chiếc áo khoác nhìn ấm áp).',
+            '2) ～そうに V: Miêu tả trạng thái, dáng vẻ bề ngoài khi ai đó/con vật đang thực hiện hành động (làm việc có vẻ bận rộn, cúi mặt vẻ xấu hổ, hát đầy vui vẻ, mèo ngủ ngon lành, nói chuyện với vẻ lo lắng).'
+        ],
+        examples: [
+            { jp: '割れそうな お皿は 使わない方がいいです。', vn: 'Chiếc đĩa trông sắp vỡ rồi thì không nên dùng đâu.', highlight: '割れそうな お皿', group: '1.3a Bổ nghĩa Danh từ (～そうな N)' },
+            { jp: '木村さんは 寂しそうな 顔を しています。', vn: 'Anh Kimura đang có vẻ mặt trông buồn bã.', highlight: '寂しそうな 顔', group: '1.3a Bổ nghĩa Danh từ (～そうな N)' },
+            { jp: 'リンさんは 難しそうな 本を 読んでいます。', vn: 'Chị Linh đang đọc một cuốn sách trông có vẻ khó.', highlight: '難しそうな 本', group: '1.3a Bổ nghĩa Danh từ (～そうな N)' },
+            { jp: '小林さんは 暖かそうな コートを 着ています。', vn: 'Anh Kobayashi đang mặc một chiếc áo khoác trông rất ấm.', highlight: '暖かそうな コート', group: '1.3a Bổ nghĩa Danh từ (～そうな N)' },
+            { jp: '山本さんは 忙しそうに 働いています。', vn: 'Anh Yamamoto đang làm việc trông có vẻ rất bận rộn.', highlight: '忙しそうに 働いて', group: '1.3b Bổ nghĩa Động từ (～そうに V)' },
+            { jp: '妹は 恥ずかしそうに 下を 向いています。', vn: 'Em gái tôi đang cúi mặt xuống với vẻ mắc cỡ.', highlight: '恥ずかしそうに 下を 向いて', group: '1.3b Bổ nghĩa Động từ (～そうに V)' },
+            { jp: 'あの人は 楽しそうに 歌っています。', vn: 'Người kia đang hát trông rất vui vẻ.', highlight: '楽しそうに 歌って', group: '1.3b Bổ nghĩa Động từ (～そうに V)' },
+            { jp: '猫が ソファーで 気持ちよさそうに 寝ています。', vn: 'Con mèo đang nằm ngủ ngon lành trên ghế sofa.', highlight: '気持ちよさそうに 寝て', group: '1.3b Bổ nghĩa Động từ (～そうに V)' },
+            { jp: 'ジョンさんは 心配そうに 電話で 話しています。', vn: 'Anh John đang nói chuyện điện thoại với vẻ lo lắng.', highlight: '心配そうに ～ 話して', group: '1.3b Bổ nghĩa Động từ (～そうに V)' }
+        ],
+        compareGroup: 'C16',
+        compareBrief: 'Dạng biến đổi kiểu tính từ な của ～そうだ để bổ nghĩa cho Danh từ (～そうな N) và Động từ (～そうに V).',
+        searchKeywords: ['souna', 'souni', 'そうな', 'そうに', 'bo nghia danh tu', 'bo nghia dong tu', 'long ghep', 'bai 31']
+    },
+    {
+        id: 'g31_tagaru_hoshigaru',
+        pattern: 'Vたがる / Nを 欲しがる',
+        variants: ['2.1 Vたがっている (ngôi 3 đang muốn)', '2.2 Vたがる / Vたがらない (thói quen / không muốn)', '2.3 Nを 欲しがる (ngôi 3 muốn có N)'],
+        politeOrSpoken: ['Vたがっています / Vたがります / Vたがりません', 'Nを 欲しがっています / 欲しがります'],
+        kind: 'variant_group',
+        composedOf: ['g17_tai', 'g13_hoshii'],
+        lessons: ['bai31'],
+        level: 'N4',
+        topic: 'comparison',
+        meaning: '[Ngôi 3] muốn làm V / muốn có N (thể hiện ra bên ngoài)',
+        quickNote: 'Chuyển từ たい / ほしい sang ngôi 3 • Đổi trợ từ が → を (車を欲しがる) • Chia như động từ Nhóm 1 (がる → がっている / がらない)',
+        formation: [
+            { label: 'Muốn làm V (2.1–2.2)', rule: 'Vます（bỏ ます）+ たがる（たがっています / たがります / たがりません）' },
+            { label: 'Muốn có N (2.3)', rule: 'N + を + 欲しがる（欲しがっています / 欲しがります）— lưu ý đổi が → を' }
+        ],
+        contexts: [
+            'Trong tiếng Nhật, cảm xúc/mong muốn nội tâm (たい, ほしい) chỉ dùng trực tiếp cho bản thân (ngôi 1). Khi diễn tả mong muốn của NGÔI THỨ 3 qua lời nói hay thái độ biểu lộ ra ngoài, phải dùng Vたがる / Nを欲しがる.',
+            '1) ～たがっています / ～欲しがっています (2.1 & 2.3): Mong muốn đang hiện hữu lúc này (bố đang muốn nghỉ ngơi, em trai đang muốn du học Nhật, chồng đang muốn mua ô tô).',
+            '2) ～たがります / ～たがりません (2.2): Xu hướng lặp đi lặp lại thành thói quen hoặc thái độ nhất quyết không muốn (lúc nào cũng hay phàn nàn, trẻ con đứa nào cũng thích xem anime, cô ấy không chịu thừa nhận sự thật).',
+            'Lưu ý trợ từ: Trước 欲しがる và Vたがる, tân ngữ dùng trợ từ を (車を欲しがっています, アニメを見たがります).'
+        ],
+        examples: [
+            { jp: '父は 仕事が 大変なので、休みたがっています。', vn: 'Bố tôi vì công việc vất vả nên đang muốn nghỉ ngơi.', highlight: '休みたがっています', group: '2.1 Ngôi 3 đang muốn (Vたがっています)' },
+            { jp: '母は Facebookの 広告を 見てから、北海道の 温泉に 行きたがっています。', vn: 'Mẹ tôi sau khi xem quảng cáo trên Facebook thì đang muốn đi suối nước nóng Hokkaido.', highlight: '行きたがっています', group: '2.1 Ngôi 3 đang muốn (Vたがっています)' },
+            { jp: '友達は 私の 卒業アルバムを 見たがっています。', vn: 'Bạn tôi đang muốn xem cuốn kỷ yếu tốt nghiệp của tôi.', highlight: '見たがっています', group: '2.1 Ngôi 3 đang muốn (Vたがっています)' },
+            { jp: '弟は 日本に 留学したがっています。', vn: 'Em trai tôi đang muốn đi du học Nhật Bản.', highlight: '留学したがっています', group: '2.1 Ngôi 3 đang muốn (Vたがっています)' },
+            { jp: 'あの人は いつも 文句を 言いたがります。', vn: 'Người kia lúc nào cũng thích phàn nàn.', highlight: '言いたがります', group: '2.2 Thói quen & Phủ định (Vたがります / ません)' },
+            { jp: '子供たちは みんな アニメを 見たがります。', vn: 'Bọn trẻ con đứa nào cũng muốn xem anime.', highlight: '見たがります', group: '2.2 Thói quen & Phủ định (Vたがります / ません)' },
+            { jp: 'うちの 子は 学校へ 行きたがりません。', vn: 'Con nhà tôi không muốn đi học.', highlight: '行きたがりません', group: '2.2 Thói quen & Phủ định (Vたがります / ません)' },
+            { jp: '彼女は 事実を 認めたがりません。', vn: 'Cô ấy không muốn thừa nhận sự thật.', highlight: '認めたがりません', group: '2.2 Thói quen & Phủ định (Vたがります / ません)' },
+            { jp: '夫は 今、車を 欲しがっています。', vn: 'Chồng tôi hiện tại đang muốn có một chiếc ô tô.', highlight: '車を 欲しがっています', group: '2.3 Ngôi 3 muốn vật (Nを欲しがる)' },
+            { jp: 'マイさんは 日本の 自転車を 欲しがっています。', vn: 'Chị Mai đang muốn một chiếc xe đạp Nhật.', highlight: '自転車を 欲しがっています', group: '2.3 Ngôi 3 muốn vật (Nを欲しがる)' },
+            { jp: '妹は いつも 人形を 欲しがります。', vn: 'Em gái tôi lúc nào cũng đòi búp bê.', highlight: '人形を 欲しがります', group: '2.3 Ngôi 3 muốn vật (Nを欲しがる)' }
+        ],
+        compareGroup: 'C10',
+        compareBrief: 'Diễn tả mong muốn của NGÔI THỨ 3 (đổi たい→たがる, ほしい→を欲しがる; chia như động từ Nhóm 1).',
+        searchKeywords: ['tagaru', 'tagatteiru', 'hoshigaru', 'hoshigatteiru', 'たがる', 'たがっている', '欲しがる', 'mong muon ngoi 3', 'bai 31']
+    },
+    {
+        id: 'g31_tameni',
+        pattern: 'Vる / Nの ために、～',
+        variants: ['3.1 Nの ために (vì lợi ích của / cho N)', '3.2 Vる ために (để làm V)'],
+        politeOrSpoken: ['Vる / Nの ために、～'],
+        kind: 'variant_group',
+        composedOf: [],
+        lessons: ['bai31'],
+        level: 'N4',
+        topic: 'other',
+        meaning: 'Để... / Vì... (Mục đích chủ động)',
+        quickNote: 'Mục đích có Ý CHÍ, chủ ngữ 2 vế GIỐNG NHAU • Trước ために dùng động từ ý chí (mua nhà, đi Nhật, lấy bằng lái) hoặc Nの (sức khỏe, gia đình, tương lai)',
+        formation: [
+            { label: 'Danh từ (3.1)', rule: 'N + の + ために、～ (健康のために, 家族のために, 将来のために)' },
+            { label: 'Động từ (3.2)', rule: 'Vる（thể từ điển — động từ có ý chí）+ ために、～ (新しい家を買うために, 運転免許を取るために)' }
+        ],
+        contexts: [
+            '1) Nのために (3.1): Làm hành động ở vế sau vì lợi ích của ai/cái gì (vì sức khỏe, vì gia đình, cho buổi phỏng vấn sắp tới, vì tương lai bản thân).',
+            '2) Vるために (3.2): Trình bày rõ mục tiêu cụ thể mà chủ ngữ đang nỗ lực thực hiện hành động ở vế sau để đạt tới (tiết kiệm để mua nhà, học tiếng Nhật để sang Nhật, đến trường dạy lái xe để lấy bằng, luyện tập để trở thành cầu thủ).',
+            'Phân biệt với のに: ために đi với hành động chủ động của chủ ngữ (貯金する, 勉強する, 練習する), còn のに đi với đánh giá/công dụng/chi phí (いい, 便利, 役立つ, かかる, 使う).'
+        ],
+        examples: [
+            { jp: '私は 健康の ために、毎日 ジョギングを しています。', vn: 'Vì sức khỏe nên ngày nào tôi cũng chạy bộ.', highlight: '健康の ために', group: '3.1 Nのために' },
+            { jp: '兄は 家族の ために、大きい 家を 建てたがっています。', vn: 'Anh trai tôi muốn xây một ngôi nhà lớn vì gia đình.', highlight: '家族の ために', group: '3.1 Nのために' },
+            { jp: '姉は 今度の めんせつの ために、いろいろ 準備しています。', vn: 'Chị gái tôi đang chuẩn bị nhiều thứ cho buổi phỏng vấn sắp tới.', highlight: 'めんせつの ために', group: '3.1 Nのために' },
+            { jp: '私は 自分の 将来の ために、一生懸命 勉強しています。', vn: 'Tôi đang học tập hết sức vì tương lai của bản thân.', highlight: '将来の ために', group: '3.1 Nのために' },
+            { jp: '私は 新しい 家を 買うために、貯金しています。', vn: 'Tôi đang để dành tiền để mua một ngôi nhà mới.', highlight: '買うために', group: '3.2 Vるために' },
+            { jp: '私は 日本に 行くために、日本語を 勉強しています。', vn: 'Tôi đang học tiếng Nhật để đi Nhật Bản.', highlight: '行くために', group: '3.2 Vるために' },
+            { jp: '父は 運転免許を 取るために、一週間に 2回 教習所へ 行きます。', vn: 'Bố tôi đến trường dạy lái xe 2 lần một tuần để lấy bằng lái.', highlight: '取るために', group: '3.2 Vるために' },
+            { jp: '兄は サッカーの 選手に なるために、毎日 運動場で 練習しています。', vn: 'Anh tôi luyện tập mỗi ngày ở sân vận động để trở thành cầu thủ bóng đá.', highlight: 'なるために', group: '3.2 Vるために' },
+            { jp: 'タンさんは 漢字を 覚えるために、毎日 何度も 読んでいます。', vn: 'Anh Tân đọc đi đọc lại nhiều lần mỗi ngày để nhớ chữ Hán.', highlight: '覚えるために', group: '3.2 Vるために' },
+            { jp: '姉は やせるために、毎日 1時間ぐらい 運動しています。', vn: 'Chị tôi tập thể dục khoảng 1 tiếng mỗi ngày để giảm cân.', highlight: 'やせるために', group: '3.2 Vるために' }
+        ],
+        compareGroup: 'C17',
+        compareBrief: 'Mục đích chủ động cần nỗ lực (chủ ngữ 2 vế giống nhau, vế sau là hành động ý chí).',
+        searchKeywords: ['tameni', 'vru tameni', 'no tameni', 'ために', 'のために', 'muc dich', 'de lam', 'vi', 'bai 31']
+    },
+    {
+        id: 'g31_noni_purpose',
+        pattern: 'Nに / Vるのに ～ (Công dụng / Đánh giá / Chi phí)',
+        variants: ['4.1 Nに + いい / ちょうどいい / 必要 / 便利', '4.2 Vるのに + 役立つ / かかる / 使う / いい / 不便'],
+        politeOrSpoken: ['Nに ～ / Vるのに ～'],
+        kind: 'variant_group',
+        composedOf: [],
+        lessons: ['bai31'],
+        level: 'N4',
+        topic: 'other',
+        meaning: 'Để làm ~ / Cho việc ~ (thì tốt, tiện, có ích, cần thiết, tốn thời gian/tiền)',
+        quickNote: 'Chuyên dùng cho CÔNG DỤNG, ĐÁNH GIÁ & CHI PHÍ • Vế sau là tính từ đánh giá (いい・便利・不便・必要・ちょうどいい) hoặc động từ (役立つ・使う・かかる)',
+        formation: [
+            { label: 'Danh từ (4.1)', rule: 'N + に + いい / ちょうどいい / 必要だ / 便利だ / 不便だ' },
+            { label: 'Động từ (4.2)', rule: 'Vる（thể từ điển）+ のに + 役立つ / 使う / かかる / いい / 便利だ / 不便だ' }
+        ],
+        contexts: [
+            '1) Nに (4.1): Đánh giá sự phù hợp, tiện lợi hoặc tính cần thiết của một sự vật/địa điểm đối với mục đích N (công viên tốt cho việc đi dạo, bánh kẹo vừa khéo làm quà, hộ chiếu cần cho du lịch nước ngoài, túi nhẹ tiện đi du lịch).',
+            '2) Vるのに (4.2): Dùng の để danh từ hóa động từ Vる rồi gắn に để nêu công dụng (ấm đun dùng để đun nước, từ điển có ích cho việc học), đánh giá môi trường (tốt cho việc nuôi con, bất tiện để đi làm) hoặc thời gian/chi phí tiêu tốn (đi Mỹ mất 16 tiếng, sửa xe tốn 1 triệu đồng).',
+            'Lưu ý: Tránh nhầm mẫu のに chỉ công dụng/mục đích này với mẫu のに nghĩa "mặc dù" ở cấp độ cao hơn.'
+        ],
+        examples: [
+            { jp: 'この公園は 緑が 多くて、散歩に いいです。', vn: 'Công viên này nhiều cây xanh nên rất tốt cho việc đi dạo.', highlight: '散歩に いいです', group: '4.1 Nに + Đánh giá' },
+            { jp: 'このお菓子は お土産に ちょうどいいです。', vn: 'Loại bánh kẹo này vừa khéo để làm quà lưu niệm.', highlight: 'お土産に ちょうどいいです', group: '4.1 Nに + Đánh giá' },
+            { jp: 'パスポートは 海外旅行に 必要です。', vn: 'Hộ chiếu rất cần thiết cho chuyến du lịch nước ngoài.', highlight: '海外旅行に 必要です', group: '4.1 Nに + Đánh giá' },
+            { jp: 'このかばんは 軽くて、旅行に 便利です。', vn: 'Chiếc túi này nhẹ nên rất tiện cho việc du lịch.', highlight: '旅行に 便利です', group: '4.1 Nに + Đánh giá' },
+            { jp: 'ここは 駅から 遠いですね。… ええ。会社に 通うのに 不便です。', vn: 'Chỗ này xa nhà ga nhỉ. … Vâng, bất tiện cho việc đi làm ở công ty.', highlight: '通うのに 不便です', group: '4.2 Vるのに + Đánh giá / Công dụng / Chi phí' },
+            { jp: 'この辞書は 日本語を 勉強するのに 役立ちます。', vn: 'Cuốn từ điển này rất có ích cho việc học tiếng Nhật.', highlight: '勉強するのに 役立ちます', group: '4.2 Vるのに + Đánh giá / Công dụng / Chi phí' },
+            { jp: '日本から アメリカまで 行くのに 16時間ぐらい かかります。', vn: 'Đi từ Nhật đến Mỹ mất khoảng 16 tiếng.', highlight: '行くのに 16時間ぐらい かかります', group: '4.2 Vるのに + Đánh giá / Công dụng / Chi phí' },
+            { jp: 'このバイクを 直すのに 100万ドン かかりました。', vn: 'Sửa chiếc xe máy này đã tốn mất 1 triệu đồng.', highlight: '直すのに 100万ドン かかりました', group: '4.2 Vるのに + Đánh giá / Công dụng / Chi phí' },
+            { jp: 'やかんは お湯を 沸かすのに 使います。', vn: 'Ấm nước dùng để đun sôi nước.', highlight: '沸かすのに 使います', group: '4.2 Vるのに + Đánh giá / Công dụng / Chi phí' },
+            { jp: 'ここは 子どもを 育てるのに いいです。', vn: 'Nơi đây rất tốt cho việc nuôi dạy con cái.', highlight: '育てるのに いいです', group: '4.2 Vるのに + Đánh giá / Công dụng / Chi phí' }
+        ],
+        compareGroup: 'C17',
+        compareBrief: 'Nêu công dụng, đánh giá mức độ phù hợp hoặc thời gian/chi phí tiêu tốn (đi với いい・便利・必要・役立つ・使う・かかる).',
+        searchKeywords: ['noni', 'vru noni', 'ni ii', 'のに', 'のに役立つ', 'のにかかる', 'のに使う', 'cong dung', 'chi phi', 'muc dich', 'bai 31']
+    },
+
+    // =========================================================================
+    // BÀI 32 (4 mẫu — Quyết định, Quy định khách quan & Cố gắng rèn thói quen)
+    // =========================================================================
+    {
+        id: 'g32_n_nisuru',
+        pattern: 'Nに する (Chọn / Quyết định N)',
+        variants: ['Nに する (quyết định chọn N)', 'Nに しよう (chọn N đi nhé)', 'Nに した (đã chọn N)'],
+        politeOrSpoken: ['Nに します / しました / しましょう'],
+        kind: 'single',
+        composedOf: [],
+        lessons: ['bai32'],
+        level: 'N4',
+        topic: 'state_action',
+        meaning: 'Quyết định chọn N (địa điểm, thời gian, món ăn, quà tặng...)',
+        quickNote: 'Dùng khi CHỌN 1 phương án cụ thể từ nhiều lựa chọn • Cực kỳ thông dụng khi gọi món ở nhà hàng (私はスパゲッティにします)',
+        formation: [
+            { label: 'Cấu trúc', rule: 'N（phương án / món ăn / thời điểm / địa điểm）+ に + する（します / しました / しましょう）' }
+        ],
+        contexts: [
+            'Diễn tả sự lựa chọn, quyết định chọn một phương án cụ thể sau khi cân nhắc (du lịch hè đi Đà Lạt, ở khách sạn này, tiệc tổ chức ngày 15 tháng sau, tặng mẹ khăn quàng cổ).',
+            'Đặc biệt phổ biến trong tình huống gọi món tại nhà hàng hoặc quán cà phê: "Tôi chọn bít tết / Tôi chọn mì Ý."'
+        ],
+        examples: [
+            { jp: '夏休みの 旅行は ダラットに します。', vn: 'Chuyến du lịch nghỉ hè tôi quyết định đi Đà Lạt.', highlight: 'ダラットに します' },
+            { jp: '泊まる 所は このホテルに しましょう。', vn: 'Chỗ nghỉ trọ chúng ta chọn khách sạn này nhé.', highlight: 'このホテルに しましょう' },
+            { jp: 'パーティーは 来月の 15日に します。', vn: 'Bữa tiệc sẽ ấn định vào ngày 15 tháng sau.', highlight: '15日に します' },
+            { jp: '母の 誕生日プレゼントは マフラーに しました。', vn: 'Quà sinh nhật cho mẹ tôi đã quyết định chọn khăn quàng cổ.', highlight: 'マフラーに しました' },
+            { jp: '【レストランで】 A: う～ん、私は ステーキに します。Bさんは？ B: 私は スパゲッティに します。', vn: '[Ở nhà hàng] A: Ừm, tôi chọn bít tết. Còn bạn B? B: Tôi chọn mì Ý.', highlight: 'ステーキに します / スパゲッティに します' }
+        ],
+        compareGroup: 'C18',
+        compareBrief: 'Chọn một danh từ cụ thể (món ăn, địa điểm, ngày giờ, quà tặng) giữa nhiều phương án.',
+        searchKeywords: ['nisuru', 'nishimasu', 'nishimashita', 'にする', 'にします', 'chon', 'quyet dinh', 'goi mon', 'bai 32']
+    },
+    {
+        id: 'g32_kotonisuru',
+        pattern: 'Vる / Vない ことに する',
+        variants: ['1.2 Vる ことに する (quyết định làm)', '1.3 Vない ことに する (quyết định không làm)'],
+        politeOrSpoken: ['Vる / Vない ことに します (vừa quyết định)', 'Vる / Vない ことに しました (đã quyết định)'],
+        kind: 'variant_group',
+        composedOf: [],
+        lessons: ['bai32'],
+        level: 'N4',
+        topic: 'state_action',
+        meaning: 'Quyết định sẽ làm V / Quyết định sẽ không làm V (ý chí bản thân)',
+        quickNote: 'Quyết định CHỦ QUAN do chính mình đưa ra • ことにします: vừa quyết ngay lúc nói • ことにしました: đã quyết trước đó (khác ことになる: khách quan)',
+        formation: [
+            { label: 'Quyết định làm (1.2)', rule: 'Vる（thể từ điển）+ ことに + する（します / しました）' },
+            { label: 'Quyết định không làm (1.3)', rule: 'Vない + ことに + する（します / しました）' }
+        ],
+        contexts: [
+            'Diễn tả quyết định mang tính chủ quan do bản thân người nói tự lựa chọn sau khi suy nghĩ (bỏ thuốc lá vì sức khỏe, từ mai tập thể dục 30 phút, không ăn gì buổi tối để ăn kiêng, không tham gia tiệc tối nay).',
+            'Phân biệt thì: ことにします dùng khi đưa ra quyết định ngay tại thời điểm nói (đau đầu nên hôm nay ngủ sớm); ことにしました dùng khi báo lại quyết định mình đã chốt từ trước đó.'
+        ],
+        examples: [
+            { jp: '次の 夏休みに 国へ 帰ることにしました。', vn: 'Tôi đã quyết định kỳ nghỉ hè tới sẽ về nước.', highlight: '帰ることにしました', group: '1.2 Khẳng định (Vることにする)' },
+            { jp: '健康の ために、タバコを 止めることにしました。', vn: 'Vì sức khỏe, tôi đã quyết định bỏ thuốc lá.', highlight: '止めることにしました', group: '1.2 Khẳng định (Vることにする)' },
+            { jp: '頭が 痛いので、今日は 早く 寝ることにします。', vn: 'Vì đau đầu nên hôm nay tôi quyết định đi ngủ sớm.', highlight: '寝ることにします', group: '1.2 Khẳng định (Vることにする)' },
+            { jp: '明日から 毎日 30分ぐらい 運動することにしました。', vn: 'Tôi đã quyết định từ ngày mai mỗi ngày tập thể dục khoảng 30 phút.', highlight: '運動することにしました', group: '1.2 Khẳng định (Vることにする)' },
+            { jp: '今度の 週末は、一人で 美術館へ 行くことにします。', vn: 'Cuối tuần này tôi quyết định đi bảo tàng mỹ thuật một mình.', highlight: '行くことにします', group: '1.2 Khẳng định (Vることにする)' },
+            { jp: '夏休みに 田舎へ 帰らないことにしました。', vn: 'Tôi đã quyết định kỳ nghỉ hè sẽ không về quê.', highlight: '帰らないことにしました', group: '1.3 Phủ định (Vないことにする)' },
+            { jp: '健康の ために、タバコを 吸わないことにしました。', vn: 'Vì sức khỏe, tôi đã quyết định không hút thuốc lá.', highlight: '吸わないことにしました', group: '1.3 Phủ định (Vないことにする)' },
+            { jp: 'これからは あまり お酒を 飲まないことにしました。', vn: 'Từ nay tôi đã quyết định sẽ không uống rượu nhiều nữa.', highlight: '飲まないことにしました', group: '1.3 Phủ định (Vないことにする)' },
+            { jp: 'ダイエットの ために 夜は 何も 食べないことにしました。', vn: 'Để ăn kiêng, tôi đã quyết định buổi tối không ăn gì cả.', highlight: '食べないことにしました', group: '1.3 Phủ định (Vないことにする)' },
+            { jp: '今晩の パーティーには 参加しないことにしました。', vn: 'Tôi đã quyết định sẽ không tham gia bữa tiệc tối nay.', highlight: '参加しないことにしました', group: '1.3 Phủ định (Vないことにする)' }
+        ],
+        compareGroup: 'C18',
+        compareBrief: 'Quyết định CHỦ QUAN do chính bản thân tự đưa ra (đối lập với Vことになる mang tính khách quan).',
+        searchKeywords: ['kotonisuru', 'kotonishimashita', 'kotonishimasu', 'ことにする', 'ことにしました', 'quyet dinh chu quan', 'bai 32']
+    },
+    {
+        id: 'g32_kotoninaru',
+        pattern: 'Vる / Vない ことに なる',
+        variants: ['2.1 Vる ことに なった (được quyết định / thành ra là)', '2.2 Vない / Vてはいけない ことに なった (quy định cấm / hủy)'],
+        politeOrSpoken: ['Vる / Vない ことに なりました'],
+        kind: 'variant_group',
+        composedOf: [],
+        lessons: ['bai32'],
+        level: 'N4',
+        topic: 'advice_rule',
+        meaning: 'Được quyết định là... / Có quy định là... / Thành ra là... (Khách quan)',
+        quickNote: 'Quyết định KHÁCH QUAN từ bên ngoài (công ty, bác sĩ, gia đình, nội quy, thời tiết) • Báo tin kết hôn dùng 結婚することになりました nghe lịch sự, khiêm tốn hơn',
+        formation: [
+            { label: 'Khẳng định (2.1)', rule: 'Vる（thể từ điển）+ ことに + なる（なりました）' },
+            { label: 'Phủ định / Quy định (2.2)', rule: 'Vない / V可能ない / Vてはいけない + ことに + なる（なりました）' }
+        ],
+        contexts: [
+            '1) Sự việc được quyết định bởi yếu tố bên ngoài ý muốn cá nhân: lệnh chuyển công tác sang Thái Lan, lệnh công tác Osaka dài hạn, được giao phụ trách bài thuyết trình, bác sĩ chỉ định nhập viện.',
+            '2) Quy định, nội quy mới được ban hành (2.2): từ nay nhân viên cũng không được đậu xe ở đây, từ 1/9 tòa nhà cấm hút thuốc, cấm dừng xe ở nơi này, trời mưa nên hủy đi sở thú.',
+            '3) Quyết định chung của gia đình / hai người (chuyển lên thành phố, mùa xuân năm sau kết hôn): dùng ことになりました để báo tin khách quan, lịch sự.'
+        ],
+        examples: [
+            { jp: '私の 家族は 来年 都会に 引っ越すことになりました。', vn: 'Gia đình tôi đã được quyết định năm sau sẽ chuyển lên thành phố.', highlight: '引っ越すことになりました', group: '2.1 Quyết định khách quan (Vことになりました)' },
+            { jp: '来年から、転勤で タイに 住むことになりました。', vn: 'Từ năm sau tôi sẽ chuyển sang sống ở Thái Lan vì điều chuyển công tác.', highlight: '住むことになりました', group: '2.1 Quyết định khách quan (Vことになりました)' },
+            { jp: '僕たちは 来年の 春に 結婚することになりました。', vn: 'Chúng tôi sẽ kết hôn vào mùa xuân năm sau.', highlight: '結婚することになりました', group: '2.1 Quyết định khách quan (Vことになりました)' },
+            { jp: '病院へ 行ったら、私は 入院することになりました。', vn: 'Khi đi bệnh viện khám thì bác sĩ bảo tôi phải nhập viện.', highlight: '入院することになりました', group: '2.1 Quyết định khách quan (Vことになりました)' },
+            { jp: '来月から 長期で 大阪へ 出張することになりました。', vn: 'Từ tháng sau tôi có lệnh đi công tác dài hạn ở Osaka.', highlight: '出張することになりました', group: '2.1 Quyết định khách quan (Vことになりました)' },
+            { jp: '次の プレゼンテーションは 私が たんとうすることになりました。', vn: 'Bài thuyết trình tiếp theo được giao cho tôi phụ trách.', highlight: 'たんとうすることになりました', group: '2.1 Quyết định khách quan (Vことになりました)' },
+            { jp: 'これからは 社員も ここには 駐車できないことになりました。', vn: 'Từ nay trở đi nhân viên cũng không được đậu xe ở đây nữa.', highlight: '駐車できないことになりました', group: '2.2 Quy định mới / Hủy bỏ' },
+            { jp: '9月1日から、この建物では タバコを 吸ってはいけないことになりました。', vn: 'Từ ngày 1 tháng 9, tòa nhà này quy định không được hút thuốc lá.', highlight: '吸ってはいけないことになりました', group: '2.2 Quy định mới / Hủy bỏ' },
+            { jp: 'この場所に、車を 止めてはいけないことになりました。', vn: 'Ở địa điểm này có quy định mới là không được dừng đỗ xe.', highlight: '止めてはいけないことになりました', group: '2.2 Quy định mới / Hủy bỏ' },
+            { jp: '雨なので、今日は 動物園に 行かないことになりました。', vn: 'Vì trời mưa nên hôm nay quyết định không đi sở thú nữa.', highlight: '行かないことになりました', group: '2.2 Quy định mới / Hủy bỏ' }
+        ],
+        compareGroup: 'C18',
+        compareBrief: 'Quyết định KHÁCH QUAN do công ty, gia đình, bác sĩ, quy định hoặc hoàn cảnh bên ngoài định đoạt.',
+        searchKeywords: ['kotoninaru', 'kotoninarimashita', 'ことになる', 'ことになりました', 'quy dinh', 'quyet dinh khach quan', 'bai 32']
+    },
+    {
+        id: 'g32_younisuru',
+        pattern: 'Vる / Vない ように する',
+        variants: ['Vる ように する / している (cố gắng làm)', 'Vない ように する / している (cố gắng tránh)', 'Vる / Vない ように してください (xin hãy chú ý...)'],
+        politeOrSpoken: ['～ように します / しています / してください'],
+        kind: 'variant_group',
+        composedOf: [],
+        lessons: ['bai32'],
+        level: 'N4',
+        topic: 'advice_rule',
+        meaning: 'Cố gắng / Chú ý để làm V (hoặc không làm V)',
+        quickNote: 'Nhấn mạnh NỖ LỰC CÓ Ý THỨC để duy trì thói quen tốt hoặc tránh sai sót • Thường đi kèm できるだけ / なるべく • ～ようにしてください mềm mỏng hơn ～てください',
+        formation: [
+            { label: 'Cố gắng làm (3.1)', rule: 'Vる（thể từ điển）+ ように + する（します / しています / してください）' },
+            { label: 'Cố gắng tránh (3.2)', rule: 'Vない + ように + する（します / しています / してください）' }
+        ],
+        contexts: [
+            '1) ～ようにしています (thói quen đang rèn luyện): Diễn tả nỗ lực có ý thức lặp đi lặp lại mỗi ngày (cố gắng đi cầu thang bộ hết mức có thể, mỗi sáng dậy sớm tập thể dục, cố gắng tiết kiệm tiền, kiêng đồ ngọt, hạn chế tăng ca).',
+            '2) ～ようにします: Bắt đầu nỗ lực từ bây giờ (từ hôm nay vì sức khỏe sẽ cố gắng ăn rau).',
+            '3) ～ようにしてください: Lời dặn dò, nhắc nhở nhẹ nhàng và lịch sự hơn Vてください / Vないでください (hãy cố gắng tự quyết định việc của mình, ôn bài mỗi ngày, đừng nói dối ai, đừng quên bài, đừng đi học muộn, đừng thao tác nhầm máy móc).'
+        ],
+        examples: [
+            { jp: 'できるだけ 階段を 使うようにしています。', vn: 'Tôi đang cố gắng dùng cầu thang bộ hết mức có thể.', highlight: '使うようにしています', group: '3.1 Cố gắng làm (Vるようにする)' },
+            { jp: '健康の ために、今日から 野菜を 食べるようにします。', vn: 'Vì sức khỏe, từ hôm nay tôi sẽ cố gắng ăn rau.', highlight: '食べるようにします', group: '3.1 Cố gắng làm (Vるようにする)' },
+            { jp: '自分の ことは 自分で 決めるようにしてください。', vn: 'Việc của bản thân thì hãy cố gắng tự mình quyết định nhé.', highlight: '決めるようにしてください', group: '3.1 Cố gắng làm (Vるようにする)' },
+            { jp: '毎日 習ったことを 復習するようにしてください。', vn: 'Mỗi ngày xin hãy chú ý ôn lại những gì đã học.', highlight: '復習するようにしてください', group: '3.1 Cố gắng làm (Vるようにする)' },
+            { jp: '毎朝 早く 起きて、運動するようにしています。', vn: 'Mỗi sáng tôi đều cố gắng dậy sớm và tập thể dục.', highlight: '運動するようにしています', group: '3.1 Cố gắng làm (Vるようにする)' },
+            { jp: '車を 買いたいので、できるだけ 貯金するようにしています。', vn: 'Vì muốn mua ô tô nên tôi đang cố gắng tiết kiệm tiền hết mức có thể.', highlight: '貯金するようにしています', group: '3.1 Cố gắng làm (Vるようにする)' },
+            { jp: '誰にも うそを つかないようにしてください。', vn: 'Xin hãy chú ý đừng nói dối bất kỳ ai.', highlight: 'つかないようにしてください', group: '3.2 Cố gắng tránh (Vないようにする)' },
+            { jp: '習ったことを 忘れないようにしてください。', vn: 'Xin hãy chú ý đừng quên những gì đã học.', highlight: '忘れないようにしてください', group: '3.2 Cố gắng tránh (Vないようにしてください)' },
+            { jp: '授業に 遅れないようにしてください。', vn: 'Xin hãy chú ý đừng đi học trễ.', highlight: '遅れないようにしてください', group: '3.2 Cố gắng tránh (Vないようにする)' },
+            { jp: '機械の 操作は 間違えないようにしてください。', vn: 'Xin hãy cẩn thận đừng thao tác nhầm máy móc.', highlight: '間違えないようにしてください', group: '3.2 Cố gắng tránh (Vないようにする)' },
+            { jp: '健康の ために、甘い 物を 食べないようにしています。', vn: 'Vì sức khỏe, tôi đang cố gắng không ăn đồ ngọt.', highlight: '食べないようにしています', group: '3.2 Cố gắng tránh (Vないようにする)' },
+            { jp: 'できるだけ 残業しないようにしています。', vn: 'Tôi đang cố gắng hạn chế tăng ca hết mức có thể.', highlight: '残業しないようにしています', group: '3.2 Cố gắng tránh (Vないようにする)' }
+        ],
+        compareGroup: 'C18',
+        compareBrief: 'Nhấn mạnh NỖ LỰC có ý thức lặp lại để rèn thói quen / tránh sai sót (khác ことにする chỉ quyết định 1 lần).',
+        searchKeywords: ['younisuru', 'younishiteiru', 'younishitekudasai', 'ようにする', 'ようにしています', 'ようにしてください', 'co gang', 'chu y', 'bai 32']
     }
 ];

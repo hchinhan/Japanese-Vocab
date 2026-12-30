@@ -1,6 +1,6 @@
 // File: js/data/kanji_lessons.js
-// Dữ liệu Từ Vựng Kanji Theo Bài (Đông Du - 初級①②・単語＆漢字 Bài 1 -> Bài 26)
-// Cập nhật đầy đủ theo tài liệu mới nhất, bao gồm 18 nhóm bài học (612 từ vựng Hán tự)
+// Dữ liệu Từ Vựng Kanji Theo Bài (Đông Du - 初級①②・単語＆漢字 Bài 1 -> Bài 32)
+// Cập nhật đầy đủ theo tài liệu mới nhất, bao gồm 24 nhóm bài học (774 từ vựng Hán tự)
 
 // ==========================================================================
 // 1. DỮ LIỆU TỪ VỰNG KANJI TỪNG BÀI (Chữ Hán -> Hiragana)
@@ -733,12 +733,14 @@ const vocabKanjiLesson28 = {
     "息子": "むすこ",
     "娘": "むすめ",
     "初め": "はじめ",
+    "卓球": "たっきゅう",
     "～中": "～ちゅう"
 };
 
 const vocabKanjiLesson29 = {
     "道に迷う": "みちにまよう",
     "お腹が空く": "おなかがすく",
+    "喉が渇く": "のどがかわく",
     "混む": "こむ",
     "乾く": "かわく",
     "起こる": "おこる",
@@ -746,13 +748,14 @@ const vocabKanjiLesson29 = {
     "亡くなる": "なくなる",
     "注意する": "ちゅういする",
     "故障する": "こしょうする",
+    "喧嘩する": "けんかする",
     "狭い": "せまい",
     "固い": "かたい",
     "暖かい": "あたたかい",
     "悲しい": "かなしい",
     "汚い": "きたない",
     "具合が悪い": "ぐあいがわるい",
-    "具合がいい": "ぐあいがいい",
+    "具合が良い": "ぐあいがいい",
     "複雑": "ふくざつ",
     "残念": "ざんねん",
     "邪魔": "じゃま",
@@ -769,6 +772,84 @@ const vocabKanjiLesson29 = {
     "大火事": "おおかじ",
     "他の～": "ほかの～",
     "骨": "ほね"
+};
+
+const vocabKanjiLesson30 = {
+    "積む": "つむ",
+    "受かる": "うかる",
+    "受ける": "うける",
+    "決める": "きめる",
+    "晴れる": "はれる",
+    "欠席する": "けっせきする",
+    "進学する": "しんがくする",
+    "予定": "よてい",
+    "本店": "ほんてん",
+    "支店": "してん",
+    "本社": "ほんしゃ",
+    "支社": "ししゃ",
+    "賞金": "しょうきん",
+    "優勝": "ゆうしょう",
+    "大学院": "だいがくいん",
+    "連休": "れんきゅう",
+    "能力試験": "のうりょくしけん",
+    "文化祭": "ぶんかさい",
+    "送別会": "そうべつかい",
+    "説明会": "せつめいかい",
+    "運動会": "うんどうかい",
+    "歓迎会": "かんげいかい",
+    "値段": "ねだん"
+};
+
+const vocabKanjiLesson31 = {
+    "下を向く": "したをむく",
+    "通う": "かよう",
+    "役立つ": "やくだつ",
+    "近づく": "ちかづく",
+    "建てる": "たてる",
+    "伝える": "つたえる",
+    "認める": "みとめる",
+    "育てる": "そだてる",
+    "顔をする": "かおをする",
+    "恥ずかしい": "はずかしい",
+    "厳しい": "きびしい",
+    "幸せ": "しあわせ",
+    "紐": "ひも",
+    "緑": "みどり",
+    "面接": "めんせつ",
+    "教習所": "きょうしゅうじょ",
+    "運転免許": "うんてんめんきょ",
+    "目的": "もくてき",
+    "事実": "じじつ",
+    "選手": "せんしゅ",
+    "伝言": "でんごん",
+    "文句": "もんく",
+    "広告": "こうこく",
+    "温泉": "おんせん",
+    "一生懸命": "いっしょうけんめい"
+};
+
+const vocabKanjiLesson32 = {
+    "嘘をつく": "うそをつく",
+    "行う": "おこなう",
+    "間違える": "まちがえる",
+    "調べる": "しらべる",
+    "転勤する": "てんきんする",
+    "転校する": "てんこうする",
+    "貯金する": "ちょきんする",
+    "駐車する": "ちゅうしゃする",
+    "担当する": "たんとうする",
+    "都会": "とかい",
+    "機械": "きかい",
+    "感想": "かんそう",
+    "内容": "ないよう",
+    "場所": "ばしょ",
+    "階段": "かいだん",
+    "美術館": "びじゅつかん",
+    "長期": "ちょうき",
+    "短期": "たんき",
+    "建物": "たてもの",
+    "玩具": "おもちゃ",
+    "必ず": "かならず"
 };
 
 // ==========================================================================
@@ -1445,21 +1526,24 @@ const KANJI_LESSON_META = {
     "息子": { hanViet: "TỨC TỬ", nghia: "Con trai mình", lessonId: "kanji_bai28" },
     "娘": { hanViet: "NƯƠNG", nghia: "Con gái mình", lessonId: "kanji_bai28" },
     "初め": { hanViet: "SƠ", nghia: "Lúc đầu, ban đầu", lessonId: "kanji_bai28" },
+    "卓球": { hanViet: "TRÁC CẦU", nghia: "Bóng bàn", lessonId: "kanji_bai28" },
     "～中": { hanViet: "TRUNG", nghia: "Đang ~", lessonId: "kanji_bai28" },
     // Bài 29
     "道に迷う": { hanViet: "ĐẠO MÊ", nghia: "Lạc đường", lessonId: "kanji_bai29" },
     "お腹が空く": { hanViet: "PHÚC KHÔNG", nghia: "Đói bụng", lessonId: "kanji_bai29" },
+    "喉が渇く": { hanViet: "HẦU KHÁT", nghia: "Khát nước", lessonId: "kanji_bai29" },
     "混む": { hanViet: "HỖN", nghia: "Đông đúc, chen chúc", lessonId: "kanji_bai29" },
     "乾く": { hanViet: "CÀN", nghia: "Khô, ráo", lessonId: "kanji_bai29" },
     "守る": { hanViet: "THỦ", nghia: "Tuân thủ, bảo vệ", lessonId: "kanji_bai29" },
     "亡くなる": { hanViet: "VONG", nghia: "Mất, qua đời", lessonId: "kanji_bai29" },
     "注意する": { hanViet: "CHÚ Ý", nghia: "Chú ý, nhắc nhở", lessonId: "kanji_bai29" },
     "故障する": { hanViet: "CỐ CHƯỚNG", nghia: "Bị hỏng, trục trặc", lessonId: "kanji_bai29" },
+    "喧嘩する": { hanViet: "HUYÊN HOA", nghia: "Cãi nhau, đánh nhau", lessonId: "kanji_bai29" },
     "固い": { hanViet: "CỐ", nghia: "Cứng", lessonId: "kanji_bai29" },
     "悲しい": { hanViet: "BI", nghia: "Buồn bã, đau thương", lessonId: "kanji_bai29" },
     "汚い": { hanViet: "Ô", nghia: "Dơ", lessonId: "kanji_bai29" },
     "具合が悪い": { hanViet: "CỤ HỢP ÁC", nghia: "Tình hình sức khỏe xấu", lessonId: "kanji_bai29" },
-    "具合がいい": { hanViet: "CỤ HỢP", nghia: "Tình hình sức khỏe tốt", lessonId: "kanji_bai29" },
+    "具合が良い": { hanViet: "CỤ HỢP LƯƠNG", nghia: "Tình hình sức khỏe tốt", lessonId: "kanji_bai29" },
     "複雑": { hanViet: "PHỨC TẠP", nghia: "Phức tạp", lessonId: "kanji_bai29" },
     "残念": { hanViet: "TÀN NIỆM", nghia: "Đáng tiếc, tiếc", lessonId: "kanji_bai29" },
     "邪魔": { hanViet: "TÀ MA", nghia: "Cản trở", lessonId: "kanji_bai29" },
@@ -1474,11 +1558,81 @@ const KANJI_LESSON_META = {
     "大雨": { hanViet: "ĐẠI VŨ", nghia: "Mưa to", lessonId: "kanji_bai29" },
     "大火事": { hanViet: "ĐẠI HỎA SỰ", nghia: "Cháy lớn", lessonId: "kanji_bai29" },
     "他の～": { hanViet: "THA", nghia: "~ khác", lessonId: "kanji_bai29" },
-    "骨": { hanViet: "CỐT", nghia: "Xương", lessonId: "kanji_bai29" }
+    "骨": { hanViet: "CỐT", nghia: "Xương", lessonId: "kanji_bai29" },
+    // Bài 30
+    "積む": { hanViet: "TÍCH", nghia: "Tích lũy", lessonId: "kanji_bai30" },
+    "受かる": { hanViet: "THỤ", nghia: "Thi đậu", lessonId: "kanji_bai30" },
+    // "受ける", "本社", "支社" dùng chung metadata đã khai báo ở các bài trước
+    "決める": { hanViet: "QUYẾT", nghia: "Quyết định", lessonId: "kanji_bai30" },
+    "晴れる": { hanViet: "TÌNH", nghia: "Trời nắng", lessonId: "kanji_bai30" },
+    "欠席する": { hanViet: "KHIẾM TỊCH", nghia: "Vắng mặt", lessonId: "kanji_bai30" },
+    "進学する": { hanViet: "TIẾN HỌC", nghia: "Học lên", lessonId: "kanji_bai30" },
+    "予定": { hanViet: "DỰ ĐỊNH", nghia: "Dự định", lessonId: "kanji_bai30" },
+    "本店": { hanViet: "BẢN ĐIẾM", nghia: "Cửa hàng chính", lessonId: "kanji_bai30" },
+    "支店": { hanViet: "CHI ĐIẾM", nghia: "Cửa hàng chi nhánh", lessonId: "kanji_bai30" },
+    "賞金": { hanViet: "THƯỞNG KIM", nghia: "Tiền thưởng", lessonId: "kanji_bai30" },
+    "優勝": { hanViet: "ƯU THẮNG", nghia: "Vô địch", lessonId: "kanji_bai30" },
+    "大学院": { hanViet: "ĐẠI HỌC VIỆN", nghia: "Cao học", lessonId: "kanji_bai30" },
+    "連休": { hanViet: "LIÊN HƯU", nghia: "Kỳ nghỉ dài", lessonId: "kanji_bai30" },
+    "能力試験": { hanViet: "NĂNG LỰC THÍ NGHIỆM", nghia: "Kỳ thi năng lực", lessonId: "kanji_bai30" },
+    "文化祭": { hanViet: "VĂN HOÁ TẾ", nghia: "Lễ hội văn hóa", lessonId: "kanji_bai30" },
+    "送別会": { hanViet: "TỐNG BIỆT HỘI", nghia: "Tiệc chia tay", lessonId: "kanji_bai30" },
+    "説明会": { hanViet: "THUYẾT MINH HỘI", nghia: "Buổi hội thảo", lessonId: "kanji_bai30" },
+    "運動会": { hanViet: "VẬN ĐỘNG HỘI", nghia: "Hội thao", lessonId: "kanji_bai30" },
+    "歓迎会": { hanViet: "HOAN NGHÊNH HỘI", nghia: "Tiệc đón mừng", lessonId: "kanji_bai30" },
+    "値段": { hanViet: "TRỊ ĐOẠN", nghia: "Giá cả", lessonId: "kanji_bai30" },
+    // Bài 31
+    "下を向く": { hanViet: "HẠ HƯỚNG", nghia: "Cúi xuống", lessonId: "kanji_bai31" },
+    "通う": { hanViet: "THÔNG", nghia: "Đi đi về về", lessonId: "kanji_bai31" },
+    "役立つ": { hanViet: "DỊCH LẬP", nghia: "Có ích", lessonId: "kanji_bai31" },
+    "近づく": { hanViet: "CẬN", nghia: "Đến gần", lessonId: "kanji_bai31" },
+    "建てる": { hanViet: "KIẾN", nghia: "Xây, xây dựng", lessonId: "kanji_bai31" },
+    "伝える": { hanViet: "TRUYỀN", nghia: "Truyền đạt, nhắn gửi", lessonId: "kanji_bai31" },
+    "認める": { hanViet: "NHẬN", nghia: "Công nhận, thừa nhận", lessonId: "kanji_bai31" },
+    // "育てる" dùng chung metadata DỤC đã khai báo ở Bài 25
+    "顔をする": { hanViet: "NHAN", nghia: "Có gương mặt", lessonId: "kanji_bai31" },
+    "恥ずかしい": { hanViet: "SỈ", nghia: "Mắc cỡ, xấu hổ", lessonId: "kanji_bai31" },
+    "厳しい": { hanViet: "NGHIÊM", nghia: "Nghiêm khắc", lessonId: "kanji_bai31" },
+    "幸せ": { hanViet: "HẠNH", nghia: "Hạnh phúc", lessonId: "kanji_bai31" },
+    "紐": { hanViet: "NỮU", nghia: "Dây, sợi dây", lessonId: "kanji_bai31" },
+    "緑": { hanViet: "LỤC", nghia: "Cây xanh, màu lục", lessonId: "kanji_bai31" },
+    "面接": { hanViet: "DIỆN TIẾP", nghia: "Phỏng vấn", lessonId: "kanji_bai31" },
+    "教習所": { hanViet: "GIÁO TẬP SỞ", nghia: "Trường dạy lái xe", lessonId: "kanji_bai31" },
+    "運転免許": { hanViet: "VẬN CHUYỂN MIỄN HỨA", nghia: "Giấy phép lái xe", lessonId: "kanji_bai31" },
+    "目的": { hanViet: "MỤC ĐÍCH", nghia: "Mục đích", lessonId: "kanji_bai31" },
+    "事実": { hanViet: "SỰ THỰC", nghia: "Sự thật", lessonId: "kanji_bai31" },
+    "選手": { hanViet: "TUYỂN THỦ", nghia: "Cầu thủ, tuyển thủ", lessonId: "kanji_bai31" },
+    "伝言": { hanViet: "TRUYỀN NGÔN", nghia: "Lời nhắn, tin nhắn", lessonId: "kanji_bai31" },
+    "文句": { hanViet: "VĂN CÚ", nghia: "Sự than phiền, phàn nàn", lessonId: "kanji_bai31" },
+    "広告": { hanViet: "QUẢNG CÁO", nghia: "Quảng cáo", lessonId: "kanji_bai31" },
+    "温泉": { hanViet: "ÔN TUYỀN", nghia: "Suối nước nóng", lessonId: "kanji_bai31" },
+    "一生懸命": { hanViet: "NHẤT SINH HUYỀN MỆNH", nghia: "Cố gắng hết sức", lessonId: "kanji_bai31" },
+    // Bài 32
+    "嘘をつく": { hanViet: "HƯ", nghia: "Nói dối", lessonId: "kanji_bai32" },
+    "行う": { hanViet: "HÀNH", nghia: "Tổ chức, tiến hành", lessonId: "kanji_bai32" },
+    "間違える": { hanViet: "GIAN VI", nghia: "Nhầm lẫn", lessonId: "kanji_bai32" },
+    "調べる": { hanViet: "ĐIỀU", nghia: "Tìm hiểu, tra cứu", lessonId: "kanji_bai32" },
+    "転勤する": { hanViet: "CHUYỂN CẦN", nghia: "Chuyển công tác", lessonId: "kanji_bai32" },
+    "転校する": { hanViet: "CHUYỂN HIỆU", nghia: "Chuyển trường", lessonId: "kanji_bai32" },
+    "貯金する": { hanViet: "TRỮ KIM", nghia: "Để dành tiền", lessonId: "kanji_bai32" },
+    "駐車する": { hanViet: "TRÚ XA", nghia: "Đỗ xe, đậu xe", lessonId: "kanji_bai32" },
+    "担当する": { hanViet: "ĐẢM ĐƯƠNG", nghia: "Phụ trách", lessonId: "kanji_bai32" },
+    "都会": { hanViet: "ĐÔ HỘI", nghia: "Đô hội, thành thị", lessonId: "kanji_bai32" },
+    "機械": { hanViet: "CƠ GIỚI", nghia: "Máy móc", lessonId: "kanji_bai32" },
+    "感想": { hanViet: "CẢM TƯỞNG", nghia: "Cảm tưởng", lessonId: "kanji_bai32" },
+    "内容": { hanViet: "NỘI DUNG", nghia: "Nội dung", lessonId: "kanji_bai32" },
+    "場所": { hanViet: "TRƯỜNG SỞ", nghia: "Địa điểm, nơi chốn", lessonId: "kanji_bai32" },
+    "階段": { hanViet: "GIAI ĐOẠN", nghia: "Cầu thang", lessonId: "kanji_bai32" },
+    "美術館": { hanViet: "MỸ THUẬT QUÁN", nghia: "Bảo tàng mỹ thuật", lessonId: "kanji_bai32" },
+    "長期": { hanViet: "TRƯỜNG KỲ", nghia: "Dài hạn", lessonId: "kanji_bai32" },
+    "短期": { hanViet: "ĐOẢN KỲ", nghia: "Ngắn hạn", lessonId: "kanji_bai32" },
+    // "建物" dùng chung metadata KIẾN VẬT đã khai báo ở Bài 5
+    "玩具": { hanViet: "NGOẠN CỤ", nghia: "Đồ chơi", lessonId: "kanji_bai32" },
+    "必ず": { hanViet: "TẤT", nghia: "Nhất định", lessonId: "kanji_bai32" }
 };
 
 // ==========================================================================
-// 3. CẤU HÌNH DANH MỤC 21 NHÓM BÀI HỌC KANJI
+// 3. CẤU HÌNH DANH MỤC 24 NHÓM BÀI HỌC KANJI
 // ==========================================================================
 
 const KANJI_LESSONS_CONFIG = [
@@ -1716,10 +1870,10 @@ const KANJI_LESSONS_CONFIG = [
         label: 'Bài 28',
         shortName: 'Kanji B.28',
         title: 'Khả năng, Giác quan & Đời sống thường nhật',
-        desc: '35 từ Hán tự về nghe nhìn, khả năng, âm thanh, gia đình & thói quen',
+        desc: '36 từ Hán tự về nghe nhìn, khả năng, âm thanh, gia đình & thói quen',
         range: '聞き取る (Văn thủ) ➔ ～中 (Trung)',
         samples: ["弾く", "慣れる", "習慣", "期末試験"],
-        count: 35,
+        count: 36,
         getData: () => (typeof vocabKanjiLesson28 !== 'undefined' ? vocabKanjiLesson28 : null)
     },
     {
@@ -1728,11 +1882,47 @@ const KANJI_LESSONS_CONFIG = [
         label: 'Bài 29',
         shortName: 'Kanji B.29',
         title: 'Trạng thái, Sự cố, Thiên tai & Cảm xúc',
-        desc: '32 từ Hán tự về trạng thái, sự cố, thời tiết, cảm xúc & thao tác',
+        desc: '34 từ Hán tự về trạng thái, sự cố, thời tiết, cảm xúc & thao tác',
         range: '道に迷う (Đạo mê) ➔ 骨 (Cốt)',
         samples: ["守る", "複雑", "地震", "操作"],
-        count: 32,
+        count: 34,
         getData: () => (typeof vocabKanjiLesson29 !== 'undefined' ? vocabKanjiLesson29 : null)
+    },
+    {
+        id: 'kanji_bai30',
+        lesson: '30',
+        label: 'Bài 30',
+        shortName: 'Kanji B.30',
+        title: 'Kế hoạch, Dự định, Sự kiện & Tổ chức',
+        desc: '23 từ Hán tự về thi cử, học lên, dự định, chi nhánh & lễ hội',
+        range: '積む (Tích) ➔ 値段 (Trị đoạn)',
+        samples: ["積む", "予定", "優勝", "文化祭"],
+        count: 23,
+        getData: () => (typeof vocabKanjiLesson30 !== 'undefined' ? vocabKanjiLesson30 : null)
+    },
+    {
+        id: 'kanji_bai31',
+        lesson: '31',
+        label: 'Bài 31',
+        shortName: 'Kanji B.31',
+        title: 'Cảm nhận, Mục đích & Đời sống',
+        desc: '25 từ Hán tự về hành động, cảm xúc, phỏng vấn, bằng lái & mục đích',
+        range: '下を向く (Hạ hướng) ➔ 一生懸命 (Nhất sinh huyền mệnh)',
+        samples: ["通う", "認める", "面接", "温泉"],
+        count: 25,
+        getData: () => (typeof vocabKanjiLesson31 !== 'undefined' ? vocabKanjiLesson31 : null)
+    },
+    {
+        id: 'kanji_bai32',
+        lesson: '32',
+        label: 'Bài 32',
+        shortName: 'Kanji B.32',
+        title: 'Quyết định, Quy định & Công việc',
+        desc: '21 từ Hán tự về chuyển công tác, tiết kiệm, máy móc, địa điểm & thời hạn',
+        range: '嘘をつく (Hư) ➔ 必ず (Tất)',
+        samples: ["転勤する", "貯金する", "機械", "美術館"],
+        count: 21,
+        getData: () => (typeof vocabKanjiLesson32 !== 'undefined' ? vocabKanjiLesson32 : null)
     }
 ];
 

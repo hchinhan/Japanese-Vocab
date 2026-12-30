@@ -460,8 +460,8 @@ const GRAMMAR_DATA_N5 = [
             { jp: '週末、田舎へ 帰らないなら、私の家に 遊びに 来てください。', vn: 'Cuối tuần nếu không về quê thì hãy đến nhà tôi chơi nhé.', highlight: '遊びに 来て' },
             { jp: '今日は 暇なので、買い物に 行きます。', vn: 'Hôm nay rảnh nên tôi đi mua sắm.', highlight: '買い物に 行き' }
         ],
-        compareGroup: null,
-        compareBrief: '',
+        compareGroup: 'C17',
+        compareBrief: 'Chỉ mục đích đi liền với hành động di chuyển (đi / đến / về để làm V).',
         searchKeywords: ['ni iku', 'ni kuru', 'ni kaeru', 'に行く', 'に来る', 'muc dich di chuyen', 'di de lam', 'bai 17']
     },
     {

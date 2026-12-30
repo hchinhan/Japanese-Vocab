@@ -7,7 +7,7 @@ const vocabChuong29 = {
     // ==========================================
     "Lạc đường [Nhóm 1]": "道に迷う (みちにまよう)",
     "Đói bụng [Nhóm 1]": "お腹が空く (おなかがすく)",
-    "Khát nước [Nhóm 1]": "のどがかわく",
+    "Khát nước [Nhóm 1]": "喉が渇く (のどがかわく)",
     "Đông đúc, chen chúc [Nhóm 1]": "混む (こむ)",
     "Đường đông đúc (cụm từ)": "道が混む (みちがこむ)",
     "Khô, ráo [Nhóm 1]": "乾く (かわく)",
@@ -22,8 +22,8 @@ const vocabChuong29 = {
     "Chú ý xe cộ (cụm từ)": "車に注意する (くるまにちゅういする)",
     "Bị hỏng, trục trặc [Nhóm 3]": "故障する (こしょうする)",
     "Xe máy bị hỏng (cụm từ)": "バイクが故障する (バイクがこしょうする)",
-    "Cãi nhau, đánh nhau [Nhóm 3]": "けんかする",
-    "Cãi nhau với anh trai (cụm từ)": "兄とけんかする (あにとけんかする)",
+    "Cãi nhau, đánh nhau [Nhóm 3]": "喧嘩する (けんかする)",
+    "Cãi nhau với anh trai (cụm từ)": "兄と喧嘩する (あにとけんかする)",
 
     // ==========================================
     // 2. TÍNH TỪ (Aい, Aな)
@@ -34,7 +34,7 @@ const vocabChuong29 = {
     "Buồn bã, đau thương [Tính từ đuôi い]": "悲しい (かなしい)",
     "Dơ [Tính từ đuôi い]": "汚い (きたない)",
     "Tình hình sức khỏe xấu [Tính từ đuôi い]": "具合が悪い (ぐあいがわるい)",
-    "Tình hình sức khỏe tốt [Tính từ đuôi い]": "具合がいい (ぐあいがいい)",
+    "Tình hình sức khỏe tốt [Tính từ đuôi い]": "具合が良い (ぐあいがいい)",
     "Phức tạp [Tính từ đuôi な]": "複雑 (ふくざつ)",
     "Đáng tiếc, tiếc [Tính từ đuôi な]": "残念 (ざんねん)",
     "Cản trở [Tính từ đuôi な]": "邪魔 (じゃま)",

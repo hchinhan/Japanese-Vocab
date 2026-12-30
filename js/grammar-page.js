@@ -1,15 +1,15 @@
 /**
  * File: js/grammar-page.js
- * Sổ Tay Ngữ Pháp (Bài 13–29 • Không chế độ ôn tập):
- * - Lọc & tra cứu theo 11 Chủ đề hoặc theo Bài (13–29) + tìm kiếm tức thì (Nhật / Romaji / Việt)
+ * Sổ Tay Ngữ Pháp (Bài 13–32 • Không chế độ ôn tập):
+ * - Lọc & tra cứu theo 11 Chủ đề hoặc theo Bài (13–32) + tìm kiếm tức thì (Nhật / Romaji / Việt)
  * - 2 chế độ xem: Thẻ Xem Nhanh (lưới thẻ + Flashcard 2 mặt lật) & Từ Điển Xem Sâu (Master-Detail 2 cột)
  * - Dùng chung Modal Flashcard 2 mặt & trình render Từ điển sâu cho cả Tìm kiếm toàn cục (Ctrl+K) và #page-dictionary
  */
 
 const grammarPageState = {
-    groupBy: 'lesson',        // Mặc định: 'lesson' (Theo Bài 13–29) | 'topic' (Theo Chủ đề)
+    groupBy: 'lesson',        // Mặc định: 'lesson' (Theo Bài 13–32) | 'topic' (Theo Chủ đề)
     activeTopic: 'all',       // 'all' | 'compound' | topicId
-    activeLesson: 'all',      // 'all' | 'bai13'..'bai29'
+    activeLesson: 'all',      // 'all' | 'bai13'..'bai32'
     query: '',
     filteredIds: []
 };
@@ -74,6 +74,426 @@ function highlightExampleJpHtml(jpText, highlightRaw) {
         });
     });
     return result;
+}
+
+// ==========================================================================
+// 1B. HỆ THỐNG CHIA MÀU & GẠCH BỎ ĐỒNG BỘ CHO CÔNG THỨC NGỮ PHÁP
+// ==========================================================================
+// Quy ước thống nhất toàn hệ thống (không thay đổi nội dung dữ liệu gốc):
+// - Động từ (V): Xanh dương (.gf-tok-v) • Phần bị bỏ (ます/い/る): Gạch đỏ (.gf-drop)
+// - Tính từ い (Aい): Hổ phách (.gf-tok-ai) • Bỏ い: A[gạch い]
+// - Tính từ な (Aな): Tím nho (.gf-tok-ana) • Bỏ な: A[gạch な]
+// - Danh từ / Mệnh đề (N, 普通形, [NVT]): Xanh ngọc biển (.gf-tok-n) • Bỏ だ: [gạch だ]
+// - Cấu trúc ngữ pháp cốt lõi cần nhớ: Highlight xanh lá đậm (.gf-core)
+
+function renderGfDrop(text) {
+    return `<del class="gf-drop">${escapeGramHtml(text)}</del>`;
+}
+
+function renderGfCore(text, tight = false) {
+    if (!text) return '';
+    return `<span class="gf-core${tight ? ' is-tight' : ''}">${escapeGramHtml(text)}</span>`;
+}
+
+function renderGfTok(cls, innerHtml) {
+    return `<span class="gf-tok ${cls}">${innerHtml}</span>`;
+}
+
+function hasJapaneseCharsGram(str) {
+    return /[\u3040-\u30ff\u3400-\u9faf]/.test(str || '');
+}
+
+function hasVietnameseWordsGram(str) {
+    return /[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđĐ]|\b(?:VD|vd|hoặc|chỉ|dùng|chia|như|bỏ|đổi|giữ|khi|cho|của|với|không|thường|ngôi|thể|nhóm|lưu|tân|chủ|mệnh|câu|nếu|có|và|đều|là|ở|cả)\b/i.test(str || '');
+}
+
+function formatGrammarInlineNoteBody(inner) {
+    // Định dạng phần ghi chú trong ngoặc đơn: gạch bỏ các cụm "bỏ ます/い/な/だ/る", "đổi X → Y"
+    let out = '';
+    let i = 0;
+    const s = String(inner || '');
+    while (i < s.length) {
+        const rest = s.slice(i);
+        // "bỏ ます / い / な / だ / る"
+        const mDrop = rest.match(/^([Bb]ỏ\s+)(ます|い|な|だ|る)/);
+        if (mDrop) {
+            out += `${escapeGramHtml(mDrop[1])}${renderGfDrop(mDrop[2])}`;
+            i += mDrop[0].length;
+            continue;
+        }
+        // "đổi ます → ましょうか" / "Đổi だ → な"
+        const mShift = rest.match(/^([Đđ]ổi\s+)(ます|だ|い|な|が|を)(\s*→\s*)([^\s;,)]+)/);
+        if (mShift) {
+            out += `${escapeGramHtml(mShift[1])}${renderGfDrop(mShift[2])}<span class="gf-arrow">→</span>${renderGfCore(mShift[4], true)}`;
+            i += mShift[0].length;
+            continue;
+        }
+        // "→" mũi tên biến đổi
+        if (rest.startsWith('→')) {
+            out += `<span class="gf-arrow">→</span>`;
+            i += 1;
+            continue;
+        }
+        // Giữ nguyên ký tự khác
+        out += escapeGramHtml(s[i]);
+        i += 1;
+    }
+    return out;
+}
+
+function formatGrammarFormulaSegment(segment, opts = {}) {
+    const s = String(segment || '');
+    if (!s) return '';
+    const isProse = !!opts.isProse;
+    const dropAllInside = !!opts.dropAllInside;
+
+    let out = '';
+    let i = 0;
+
+    while (i < s.length) {
+        const rest = s.slice(i);
+
+        // 1. Khoảng trắng
+        const mWs = rest.match(/^\s+/);
+        if (mWs) {
+            out += mWs[0];
+            i += mWs[0].length;
+            continue;
+        }
+
+        // 2. Ngoặc vuông góc Nhật 【...】 (VD: 【普通形・だ→な】, 【Vます / Aい / Aな】そうだ, 【Aい・Aな・Vます】すぎる)
+        if (rest.startsWith('【')) {
+            const closeIdx = rest.indexOf('】');
+            if (closeIdx > 1) {
+                const inside = rest.slice(1, closeIdx);
+                const after = rest.slice(closeIdx + 1);
+                const dropsInside = /^\s*(?:\+\s*)?(?:すぎる|そう)/.test(after);
+                let innerHtml = '';
+
+                if (/^普通形・bỏ だ$/.test(inside)) {
+                    innerHtml = `${renderGfTok('gf-tok-n', '普通形')}<span class="gf-shift-note">・bỏ ${renderGfDrop('だ')}</span>`;
+                } else if (/^普通形・だ→な$/.test(inside)) {
+                    innerHtml = `${renderGfTok('gf-tok-n', '普通形')}<span class="gf-shift-note">・${renderGfDrop('だ')}<span class="gf-arrow">→</span>${renderGfCore('な', true)}</span>`;
+                } else if (/^普通形・hiện tại$/.test(inside)) {
+                    innerHtml = `${renderGfTok('gf-tok-n', '普通形')}<span class="gf-shift-note">・hiện tại</span>`;
+                } else if (inside === '普通形') {
+                    innerHtml = renderGfTok('gf-tok-n', '普通形');
+                } else if (inside === '条件形') {
+                    innerHtml = renderGfTok('gf-tok-v', '条件形');
+                } else if (/^(?:Khẳng định|Phủ định)$/.test(inside)) {
+                    innerHtml = renderGfTok('gf-tok-slot', escapeGramHtml(inside));
+                } else {
+                    innerHtml = `<span class="gf-bracket">【</span>${formatGrammarFormulaSegment(inside, { isProse: false, dropAllInside: dropsInside })}<span class="gf-bracket">】</span>`;
+                }
+                out += innerHtml;
+                i += closeIdx + 1;
+                continue;
+            }
+        }
+
+        // 3. Ngoặc vuông placeholder [NVT], [Địa điểm], [Số lượng]...
+        if (rest.startsWith('[')) {
+            const closeIdx = rest.indexOf(']');
+            if (closeIdx > 1) {
+                const inside = rest.slice(1, closeIdx);
+                out += renderGfTok('gf-tok-slot', escapeGramHtml(inside));
+                i += closeIdx + 1;
+                continue;
+            }
+        }
+
+        // 4. Ngoặc đơn (...) hoặc （...）
+        if (rest.startsWith('(') || rest.startsWith('（')) {
+            const openCh = rest[0];
+            const closeCh = openCh === '(' ? ')' : '）';
+            const closeIdx = rest.indexOf(closeCh);
+            if (closeIdx > 1) {
+                const inside = rest.slice(1, closeIdx);
+                // Kiểm tra ngoặc chứa công thức ngữ pháp biến thể (Vちゃう / Vじゃう, Vとく / Vどく, 【普通形】+ N, てしまったんです, 忘れる / 知る, だ / からだ, で, たぶん, とき, ば, は, か, です...)
+                const isDropNote = /^(?:bỏ\s+(?:ます|い|な|だ|る)|đổi\s+.+|Đổi\s+.+)$/i.test(inside.trim());
+                const isPureJpOpt = hasJapaneseCharsGram(inside) && !hasVietnameseWordsGram(inside) && !/^VD[:：]/i.test(inside.trim());
+                const isPureFormulaParen = /(?:^|[\s/・])(?:V[るてたなま可意自他ちじとど]|A[いな]|N\b|【普通形】)/.test(inside) && !hasVietnameseWordsGram(inside);
+
+                if (isDropNote) {
+                    out += `<span class="gf-meta">(${formatGrammarInlineNoteBody(inside)})</span>`;
+                } else if (inside.trim() === '普通形') {
+                    out += `<span class="gf-meta">(</span>${renderGfTok('gf-tok-n', '普通形')}<span class="gf-meta">)</span>`;
+                } else if (isPureFormulaParen) {
+                    out += `<span class="gf-opt-paren">${openCh}${formatGrammarFormulaSegment(inside, { isProse: false })}${closeCh}</span>`;
+                } else if (isPureJpOpt) {
+                    // Các dạng biến thể lịch sự / tùy chọn trong ngoặc như （です / ですよ）, （で）, （とき）, （たぶん）
+                    const isSmallOpt = /^(?:です|ですよ|ます|います|あります|ください|か|ば|は|で|な|とき|たぶん|あとで|はじめる|つづける|おわる|くる|こられる|こよう|てしまったんです|忘れる \/ 知る|だ \/ からだ)/.test(inside.trim());
+                    if (isSmallOpt || inside.length <= 24) {
+                        out += `<span class="gf-opt">${escapeGramHtml(openCh + inside + closeCh)}</span>`;
+                    } else {
+                        out += `<span class="gf-meta">${openCh}${formatGrammarInlineNoteBody(inside)}${closeCh}</span>`;
+                    }
+                } else {
+                    out += `<span class="gf-meta">${openCh}${formatGrammarInlineNoteBody(inside)}${closeCh}</span>`;
+                }
+                i += closeIdx + 1;
+                continue;
+            }
+        }
+
+        // 5. Cụm hướng dẫn "Bỏ い / Bỏ な / Bỏ る / Bỏ ます / Bỏ だ" đứng ngoài ngoặc
+        const mExplicitDrop = rest.match(/^([Bb]ỏ\s+)(ます|い|な|だ|る)/);
+        if (mExplicitDrop) {
+            out += `<span class="gf-drop-verb">${escapeGramHtml(mExplicitDrop[1])}${renderGfDrop(mExplicitDrop[2])}</span>`;
+            i += mExplicitDrop[0].length;
+            continue;
+        }
+
+        // 6. Cụm "Đổi X → Y" hoặc "Cột う → Cột え"
+        const mColShift = rest.match(/^([Cc]ột\s+)([うおえあい])(\s*→\s*)([Cc]ột\s+)?([うおえあい])/);
+        if (mColShift) {
+            out += `<span class="gf-meta">${escapeGramHtml(mColShift[1])}</span>${renderGfDrop(mColShift[2])}<span class="gf-arrow">→</span><span class="gf-meta">${escapeGramHtml(mColShift[4] || '')}</span>${renderGfCore(mColShift[5], true)}`;
+            i += mColShift[0].length;
+            continue;
+        }
+        const mParticleShift = rest.match(/^(を|が|だ)(\s*→\s*)(が|を|な)/);
+        if (mParticleShift) {
+            out += `${renderGfDrop(mParticleShift[1])}<span class="gf-arrow">→</span>${renderGfCore(mParticleShift[3], true)}`;
+            i += mParticleShift[0].length;
+            continue;
+        }
+
+        // 7. ĐỘNG TỪ (V...)
+        // 7a. V1ます / Vます (gạch bỏ ます trừ trường hợp "Vます → Vる")
+        const mVmasu = rest.match(/^(V[12]?)(ます)(?!ん)/);
+        if (mVmasu) {
+            const afterMasu = rest.slice(mVmasu[0].length);
+            const isPoliteConversion = /^\s*→/.test(afterMasu);
+            if (isPoliteConversion) {
+                out += renderGfTok('gf-tok-v', escapeGramHtml(mVmasu[0]));
+            } else {
+                out += renderGfTok('gf-tok-v', `${escapeGramHtml(mVmasu[1])}${renderGfDrop('ます')}`);
+            }
+            i += mVmasu[0].length;
+            continue;
+        }
+
+        // 7b. V可能ない / Vない kèm （bỏ い） -> gạch bỏ い ngay trên Vない
+        const mVnaiDrop = rest.match(/^(V(?:可能|1|2)?)(な)(い)(?=\s*（bỏ い）|\s*\(bỏ い\))/);
+        if (mVnaiDrop) {
+            out += renderGfTok('gf-tok-v', `${escapeGramHtml(mVnaiDrop[1] + mVnaiDrop[2])}${renderGfDrop('い')}`);
+            i += mVnaiDrop[0].length;
+            continue;
+        }
+
+        // 7c. V可能形 / V意向形 / V可能く / V可能ます / V可能ません / V可能ない
+        const mVspecial = rest.match(/^(V(?:可能形|意向形|可能ます|可能ません|可能ない|自て|他て|自|他))/);
+        if (mVspecial) {
+            out += renderGfTok('gf-tok-v', escapeGramHtml(mVspecial[1]));
+            i += mVspecial[0].length;
+            continue;
+        }
+        const mVkanouKu = rest.match(/^(V可能)(く)/);
+        if (mVkanouKu) {
+            out += `${renderGfTok('gf-tok-v', 'V可能')}${renderGfCore('く', true)}`;
+            i += mVkanouKu[0].length;
+            continue;
+        }
+
+        // 7d. V + đuôi ngữ pháp dính liền (Vたら, Vなかったら, Vば, Vなければ, Vないと, Vなくても, Vなくなる, Vなくて, Vましょうか, Vたがる, Vちゃう, Vじゃう, Vちゃった, Vじゃった, Vとく, Vどく, V1たり, V2たり, Vるのに, Vるほど, Vる気がない)
+        const mVattached = rest.match(/^(V[12]?)(なければ|なくても|なかったら|なくなる|なくて|ないと|ましょうか|たがっています|たがります|たがりません|たがる|ちゃった|じゃった|ちゃう|じゃう|といて|どいて|とく|どく|たら|たり|ば)(?=[\s\/・、。｜+）)\-]|$)/);
+        if (mVattached) {
+            out += `${renderGfTok('gf-tok-v', escapeGramHtml(mVattached[1]))}${renderGfCore(mVattached[2], true)}`;
+            i += mVattached[0].length;
+            continue;
+        }
+        const mVruAttached = rest.match(/^(V[12]?る)(のに|ほど|気がない)/);
+        if (mVruAttached) {
+            out += `${renderGfTok('gf-tok-v', escapeGramHtml(mVruAttached[1]))}${renderGfCore(mVruAttached[2], true)}`;
+            i += mVruAttached[0].length;
+            continue;
+        }
+        const mVteAttached = rest.match(/^(V[12]?て)(みてもいいですか|みてください|みましょう|みたい|みる|おいた|おきます|しまう|しまいました|しまったんです|しまったんだ|しまった|います|いません|いる|いない|ください|もいいです|もいい|はいけません|はいけない|あげる|もらう|くれる)/);
+        if (mVteAttached) {
+            out += `${renderGfTok('gf-tok-v', escapeGramHtml(mVteAttached[1]))}${renderGfCore(mVteAttached[2], true)}`;
+            i += mVteAttached[0].length;
+            continue;
+        }
+        const mVtaiAttached = rest.match(/^(V)(たいです|たい)/);
+        if (mVtaiAttached) {
+            out += `${renderGfTok('gf-tok-v', 'V')}${renderGfCore(mVtaiAttached[2], true)}`;
+            i += mVtaiAttached[0].length;
+            continue;
+        }
+
+        // 7e. Các thể chia động từ chuẩn: Vる, Vて, Vた, Vない, Vなかった, Vません, Vました, Vませんでした, Vふ, V1, V2, V
+        const mVbase = rest.match(/^(V[12]?(?:ませんでした|なかった|ません|ました|ない|る|て|た|ふ)?)(?![A-Za-z0-9])/);
+        if (mVbase && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
+            out += renderGfTok('gf-tok-v', escapeGramHtml(mVbase[1]));
+            i += mVbase[0].length;
+            continue;
+        }
+
+        // 8. TÍNH TỪ ĐUÔI い (Aい)
+        // 8a. Aい-đuôi (gạch bỏ い, làm nổi bật đuôi chia)
+        const mAiHyphen = rest.match(/^(A)(い)-([^\s\/・、。｜+）)\[]+)/);
+        if (mAiHyphen) {
+            out += `${renderGfTok('gf-tok-ai', `A${renderGfDrop('い')}`)}${renderGfCore(mAiHyphen[3], true)}`;
+            i += mAiHyphen[0].length;
+            continue;
+        }
+        // 8b. Aいければ (trong ばほど)
+        const mAiKereba = rest.match(/^(A)(い)(ければ)/);
+        if (mAiKereba) {
+            out += `${renderGfTok('gf-tok-ai', `A${renderGfDrop('い')}`)}${renderGfCore('ければ', true)}`;
+            i += mAiKereba[0].length;
+            continue;
+        }
+        // 8c. Aい kèm （bỏ い） hoặc đang nằm trong ngoặc 【...】/ chuỗi bỏ đuôi trước すぎる / そう
+        const mAi = rest.match(/^(A)(い)(?!\w)/);
+        if (mAi && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
+            const afterAi = rest.slice(2);
+            const dropsI = dropAllInside
+                || /^\s*(?:（bỏ い）|\(bỏ い\))/.test(afterAi)
+                || /^\s*(?:[\/・]\s*(?:V[12]?ます|Aい|Aな))*\s*(?:\+\s*)?(?:そうだ|そうです|そうに|そうにも|そうな|そうに|すぎる)/.test(afterAi);
+            out += renderGfTok('gf-tok-ai', dropsI ? `A${renderGfDrop('い')}` : 'Aい');
+            i += 2;
+            continue;
+        }
+        // 8d. Aくない / Aかった / Aくなかった (trong bảng Thể ngắn Bài 20)
+        const mAiShort = rest.match(/^(A)(くなかったです|くなかった|くないです|かったです|くない|かった)/);
+        if (mAiShort && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
+            out += `${renderGfTok('gf-tok-ai', 'A')}${renderGfCore(mAiShort[2], true)}`;
+            i += mAiShort[0].length;
+            continue;
+        }
+
+        // 9. TÍNH TỪ ĐUÔI な (Aな)
+        // 9a. Aな-đuôi (gạch bỏ な)
+        const mAnaHyphen = rest.match(/^(A)(な)-([^\s\/・、。｜+）)\[]+)/);
+        if (mAnaHyphen) {
+            out += `${renderGfTok('gf-tok-ana', `A${renderGfDrop('な')}`)}${renderGfCore(mAnaHyphen[3], true)}`;
+            i += mAnaHyphen[0].length;
+            continue;
+        }
+        // 9b. Aななら (trong ばほど)
+        const mAnaNara = rest.match(/^(A)(な)(なら)/);
+        if (mAnaNara) {
+            out += `${renderGfTok('gf-tok-ana', `A${renderGfDrop('な')}`)}${renderGfCore('なら', true)}`;
+            i += mAnaNara[0].length;
+            continue;
+        }
+        // 9c. Aな (kiểm tra có bị bỏ な hay giữ nguyên な)
+        const mAna = rest.match(/^(A)(な)(?!\w)/);
+        if (mAna && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
+            const afterAna = rest.slice(2);
+            const dropsNa = dropAllInside
+                || /^\s*(?:（bỏ (?:な|だ)）|\(bỏ (?:な|だ)\))/.test(afterAna)
+                || /^\s*(?:[\/・]\s*(?:V[12]?ます|Aい|Aな))*\s*(?:\+\s*)?(?:そうだ|そうです|そうに|そうにも|そうな|すぎる)/.test(afterAna)
+                || /^\s*(?:[・\/]\s*N(?:\s*（bỏ だ）|\s*\(bỏ だ\))?)?\s*(?:\+\s*)?(?:で|に|だ|なら|な(?:のは|\s*\+)|か、|でしょう|だろう)/.test(afterAna);
+            out += renderGfTok('gf-tok-ana', dropsNa ? `A${renderGfDrop('な')}` : 'Aな');
+            i += 2;
+            continue;
+        }
+
+        // 10. DANH TỪ (N, N1, N2) và đại từ/tính từ đơn (A, B) đứng độc lập trong công thức
+        const mNoun = rest.match(/^(N[12]?)(?![A-Za-z0-9])/);
+        if (mNoun && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
+            out += renderGfTok('gf-tok-n', escapeGramHtml(mNoun[1]));
+            i += mNoun[0].length;
+            continue;
+        }
+        // Standalone A / B trong công thức so sánh & cho nhận (Aは, Bに, Bを, + A)
+        const mAB = rest.match(/^([AB])(?=(?:は|が|に|を|（|[\s\/、。｜+]|$))/);
+        if (mAB && (i === 0 || !/[A-Za-z0-9À-ỹ]/.test(s[i - 1])) && !rest.startsWith('A:') && !rest.startsWith('B:')) {
+            out += renderGfTok('gf-tok-n', escapeGramHtml(mAB[1]));
+            i += 1;
+            continue;
+        }
+
+        // 11. Các dấu toán tử & phân cách
+        if (rest.startsWith('→')) {
+            out += `<span class="gf-arrow">→</span>`;
+            i += 1;
+            continue;
+        }
+        if (rest.startsWith('＋') || rest.startsWith('+')) {
+            out += `<span class="gf-op">+</span>`;
+            i += 1;
+            continue;
+        }
+        const mSep = rest.match(/^([\/／｜•・、。：:;—–＞]|～|~)/);
+        if (mSep) {
+            const ch = mSep[1];
+            const cls = (ch === '～' || ch === '~') ? 'gf-wave' : 'gf-sep';
+            out += `<span class="${cls}">${escapeGramHtml(ch)}</span>`;
+            i += 1;
+            continue;
+        }
+
+        // 12. Chuỗi tiếng Nhật (cấu trúc ngữ pháp / trợ từ cần chú ý — loại trừ dấu chấm giữa ・ \u30fb)
+        const mJp = rest.match(/^[\u3040-\u30fa\u30fc-\u30ff\u3400-\u9faf？?！!「」]+/);
+        if (mJp) {
+            const jpWord = mJp[0];
+            if (isProse) {
+                // Trong câu giải thích tiếng Việt: highlight gọn các trợ từ/đuôi ngắn
+                out += renderGfCore(jpWord, true);
+            } else {
+                out += renderGfCore(jpWord, false);
+            }
+            i += jpWord.length;
+            continue;
+        }
+
+        // 13. Chuỗi tiếng Việt / Latin thông thường (VD: "Thời lượng", "Thể ngắn", "Mệnh đề bổ ngữ", "Phủ định:")
+        const mText = rest.match(/^[^\[\]()（）【】\u3040-\u30ff\u3400-\u9faf\/／｜•・、。+＋→～~\s]+/);
+        if (mText) {
+            const w = mText[0];
+            if (!isProse && /^(?:Thời|lượng|Số)$/.test(w)) {
+                out += `<span class="gf-plain-slot">${escapeGramHtml(w)}</span>`;
+            } else {
+                out += `<span class="gf-plain">${escapeGramHtml(w)}</span>`;
+            }
+            i += w.length;
+            continue;
+        }
+
+        // Fallback 1 ký tự
+        out += escapeGramHtml(s[i]);
+        i += 1;
+    }
+
+    return out;
+}
+
+function formatGrammarFormulaHtml(rawText, opts = {}) {
+    const str = String(rawText || '').trim();
+    if (!str) return '';
+    const mode = opts.mode || 'pattern';
+    const compactCls = opts.compact ? ' is-compact' : '';
+
+    // Với rule có nhiều vế phân tách bởi "｜" hoặc " • ", xử lý từng vế để nhận diện chính xác câu giải thích vs công thức
+    if (mode === 'rule') {
+        const parts = str.split(/(\s*[｜•]\s*)/);
+        const rendered = parts.map(part => {
+            if (/^\s*[｜•]\s*$/.test(part)) {
+                return `<span class="gf-divider">${escapeGramHtml(part.trim())}</span>`;
+            }
+            // Kiểm tra xem vế này có phải dạng "Nhãn: công thức" (VD: "Phủ định: Vなかった + ら" hoặc "Chia như tính từ い: ...")
+            const colonIdx = part.indexOf(':');
+            if (colonIdx > 0 && colonIdx < 45 && !/^https?/.test(part)) {
+                const head = part.slice(0, colonIdx);
+                const tail = part.slice(colonIdx + 1);
+                if (hasVietnameseWordsGram(head) && !/[VNA【\[]/.test(head)) {
+                    const tailIsProse = hasVietnameseWordsGram(tail) && !/[+→]/.test(tail) && !/(?:V[るてたなま可意自他]|A[いな]|N\b|【普通形】)/.test(tail);
+                    return `<span class="gf-rule-prefix">${formatGrammarFormulaSegment(head, { isProse: true })}:</span>${formatGrammarFormulaSegment(tail, { isProse: tailIsProse })}`;
+                }
+            }
+            const looksLikeProse = hasVietnameseWordsGram(part)
+                && !/[+→]/.test(part)
+                && !/(?:^|\s)(?:V[るてたなま可意自他12]|A[いな]|N[12]?|【|\[|Bỏ\s+[いなだるま])/.test(part);
+            return formatGrammarFormulaSegment(part, { isProse: looksLikeProse });
+        }).join('');
+        return `<span class="gf-formula is-rule${compactCls}">${rendered}</span>`;
+    }
+
+    // Mode 'pattern' (tiêu đề JP, chip biến thể, so sánh)
+    return `<span class="gf-formula${compactCls}">${formatGrammarFormulaSegment(str, { isProse: false })}</span>`;
 }
 
 function getGrammarLessonLabels(entry) {
@@ -197,14 +617,14 @@ function buildGrammarDeepDetailHtml(entry, opts = {}) {
     // 2. Variants & Polite/Spoken chips
     const variantsHtml = (entry.variants && entry.variants.length > 0) ? `
         <div class="gh-chip-row">
-            ${entry.variants.map(v => `<span class="gh-variant-chip">${escapeGramHtml(v)}</span>`).join('')}
+            ${entry.variants.map(v => `<span class="gh-variant-chip">${formatGrammarFormulaHtml(v, { compact: true })}</span>`).join('')}
         </div>
     ` : '';
 
     const spokenHtml = (entry.politeOrSpoken && entry.politeOrSpoken.length > 0) ? `
         <div class="gh-spoken-row">
             <span class="gh-spoken-label">Biến thể / Văn nói:</span>
-            ${entry.politeOrSpoken.map(s => `<span class="gh-spoken-chip">${escapeGramHtml(s)}</span>`).join('')}
+            ${entry.politeOrSpoken.map(s => `<span class="gh-spoken-chip">${formatGrammarFormulaHtml(s, { compact: true })}</span>`).join('')}
         </div>
     ` : '';
 
@@ -216,8 +636,8 @@ function buildGrammarDeepDetailHtml(entry, opts = {}) {
                 ${composedEntries.map((ce, idx) => `
                     ${idx > 0 ? '<span class="gh-composed-plus">+</span>' : ''}
                     <button type="button" class="gh-jump-chip" onclick="${onSelectGrammarFn}('${escapeGramJsArg(ce.id)}')">
-                        <span class="gh-jc-jp">${escapeGramHtml(ce.pattern)}</span>
                         <span class="gh-jc-vn">${escapeGramHtml(ce.meaning)}</span>
+                        <span class="gh-jc-jp">${formatGrammarFormulaHtml(ce.pattern, { compact: true })}</span>
                     </button>
                 `).join('')}
             </div>
@@ -232,7 +652,7 @@ function buildGrammarDeepDetailHtml(entry, opts = {}) {
                 ${entry.formation.map(row => `
                     <div class="gh-form-row">
                         <div class="gh-form-label">${escapeGramHtml(row.label)}</div>
-                        <div class="gh-form-rule">${escapeGramHtml(row.rule)}</div>
+                        <div class="gh-form-rule">${formatGrammarFormulaHtml(row.rule, { mode: 'rule' })}</div>
                     </div>
                 `).join('')}
             </div>
@@ -319,7 +739,8 @@ function buildGrammarDeepDetailHtml(entry, opts = {}) {
                             return `
                                 <div class="gh-compare-row is-current">
                                     <div class="gh-cr-left">
-                                        <span class="gh-cr-pat">${escapeGramHtml(peer.pattern)}</span>
+                                        <span class="gh-cr-vn">${escapeGramHtml(peer.meaning)}</span>
+                                        <span class="gh-cr-pat">${formatGrammarFormulaHtml(peer.pattern, { compact: true })}</span>
                                         <span class="gh-cr-tag">Đang xem</span>
                                     </div>
                                     <div class="gh-cr-brief">${escapeGramHtml(peer.compareBrief || peer.quickNote)}</div>
@@ -329,7 +750,8 @@ function buildGrammarDeepDetailHtml(entry, opts = {}) {
                         return `
                             <button type="button" class="gh-compare-row is-peer" onclick="${onSelectGrammarFn}('${escapeGramJsArg(peer.id)}')">
                                 <div class="gh-cr-left">
-                                    <span class="gh-cr-pat">${escapeGramHtml(peer.pattern)}</span>
+                                    <span class="gh-cr-vn">${escapeGramHtml(peer.meaning)}</span>
+                                    <span class="gh-cr-pat">${formatGrammarFormulaHtml(peer.pattern, { compact: true })}</span>
                                     <span class="gh-cr-lesson">${escapeGramHtml(peerLessons)}</span>
                                 </div>
                                 <div class="gh-cr-brief">${escapeGramHtml(peer.compareBrief || peer.quickNote)}</div>
@@ -350,10 +772,10 @@ function buildGrammarDeepDetailHtml(entry, opts = {}) {
                 ${relatedCompounds.map(rc => `
                     <button type="button" class="gh-rc-card" onclick="${onSelectGrammarFn}('${escapeGramJsArg(rc.id)}')">
                         <div class="gh-rc-top">
-                            <span class="gh-rc-pat">${escapeGramHtml(rc.pattern)}</span>
+                            <span class="gh-rc-vn">${escapeGramHtml(rc.meaning)}</span>
                             <span class="gh-pill gh-pill-compound">Lồng ghép</span>
                         </div>
-                        <div class="gh-rc-vn">${escapeGramHtml(rc.meaning)}</div>
+                        <div class="gh-rc-pat">${formatGrammarFormulaHtml(rc.pattern, { compact: true })}</div>
                     </button>
                 `).join('')}
             </div>
@@ -370,8 +792,8 @@ function buildGrammarDeepDetailHtml(entry, opts = {}) {
                         <button type="button" class="gh-action-btn gh-action-flip" onclick="${onOpenQuickCardFn}('${escapeGramJsArg(entry.id)}')" title="Mở Flashcard xem nhanh">🃏 Thẻ nhanh</button>
                     </div>
                 </div>
-                <div class="gh-deep-pattern">${escapeGramHtml(entry.pattern)}</div>
                 <div class="gh-deep-meaning">${escapeGramHtml(entry.meaning)}</div>
+                <div class="gh-deep-pattern">${formatGrammarFormulaHtml(entry.pattern)}</div>
                 <div class="gh-deep-quicknote ${entry.compareGroup ? 'has-compare' : ''}">${escapeGramHtml(entry.quickNote)}</div>
                 ${variantsHtml}
                 ${spokenHtml}
@@ -579,10 +1001,10 @@ function renderGrammarQuickFlashcard() {
         if (grammarQuickCardState.history.length > 0) {
             const trail = grammarQuickCardState.history.map((hid, idx) => {
                 const hItem = getGrammarEntryById(hid);
-                const lbl = hItem ? hItem.pattern : hid;
+                const lbl = hItem ? hItem.meaning : hid;
                 return `<button type="button" class="gh-qc-bread-link" onclick="popGrammarQuickCardHistory(${idx})">↩ ${escapeGramHtml(lbl)}</button><span class="kdb-sep">➔</span>`;
             }).join('');
-            breadEl.innerHTML = `<div class="gh-qc-bread-trail">${trail}<span class="kdb-current">${escapeGramHtml(entry.pattern)}</span></div>`;
+            breadEl.innerHTML = `<div class="gh-qc-bread-trail">${trail}<span class="kdb-current">${escapeGramHtml(entry.meaning)}</span></div>`;
             breadEl.style.display = 'flex';
         } else {
             breadEl.style.display = 'none';
@@ -593,14 +1015,14 @@ function renderGrammarQuickFlashcard() {
     // Render ĐỒNG THỜI cả Mặt trước & Mặt sau bên trong khung 3D (.gh-qc-3d-card) để lật 3D mượt và mặt sau scroll độc lập
     const frontVariantsHtml = (entry.variants && entry.variants.length > 1) ? `
         <div class="gh-qf-variants">
-            ${entry.variants.slice(0, 4).map(v => `<span class="gh-qf-var-chip">${escapeGramHtml(v)}</span>`).join('')}
+            ${entry.variants.slice(0, 4).map(v => `<span class="gh-qf-var-chip">${formatGrammarFormulaHtml(v, { compact: true })}</span>`).join('')}
         </div>
     ` : '';
 
     const frontCompareHintHtml = otherPeers.length > 0 ? `
         <div class="gh-qf-compare-hint">
             <span class="gh-qf-ch-label">⇄ So sánh cùng nhóm:</span>
-            <span class="gh-qf-ch-items">${otherPeers.slice(0, 4).map(p => escapeGramHtml(p.pattern)).join(' • ')}${otherPeers.length > 4 ? ' …' : ''}</span>
+            <span class="gh-qf-ch-items">${otherPeers.slice(0, 4).map(p => formatGrammarFormulaHtml(p.pattern, { compact: true })).join(' <span class="gf-sep">•</span> ')}${otherPeers.length > 4 ? ' …' : ''}</span>
         </div>
     ` : '';
 
@@ -617,7 +1039,7 @@ function renderGrammarQuickFlashcard() {
                 ${entry.formation.map(f => `
                     <div class="gh-qb-form-row">
                         <span class="gh-qbf-k">${escapeGramHtml(f.label)}:</span>
-                        <span class="gh-qbf-v">${escapeGramHtml(f.rule)}</span>
+                        <span class="gh-qbf-v">${formatGrammarFormulaHtml(f.rule, { mode: 'rule', compact: true })}</span>
                     </div>
                 `).join('')}
             </div>
@@ -638,7 +1060,10 @@ function renderGrammarQuickFlashcard() {
             <span class="gh-composed-label">Lồng ghép từ:</span>
             ${composedEntries.map((ce, idx) => `
                 ${idx > 0 ? '<span class="gh-composed-plus">+</span>' : ''}
-                <button type="button" class="gh-jump-chip" onclick="jumpGrammarQuickCard('${escapeGramJsArg(ce.id)}')">${escapeGramHtml(ce.pattern)}</button>
+                <button type="button" class="gh-jump-chip" onclick="jumpGrammarQuickCard('${escapeGramJsArg(ce.id)}')">
+                    <span class="gh-jc-vn">${escapeGramHtml(ce.meaning)}</span>
+                    <span class="gh-jc-jp">${formatGrammarFormulaHtml(ce.pattern, { compact: true })}</span>
+                </button>
             `).join('')}
         </div>
     ` : '';
@@ -666,12 +1091,18 @@ function renderGrammarQuickFlashcard() {
             <div class="gh-qb-label">⇄ ${escapeGramHtml(compareGroupInfo.title)}</div>
             <div class="gh-qb-compare-list">
                 <div class="gh-qb-comp-row is-self">
-                    <span class="gh-qbc-pat">${escapeGramHtml(entry.pattern)}</span>
+                    <div class="gh-qbc-head">
+                        <span class="gh-qbc-vn">${escapeGramHtml(entry.meaning)}</span>
+                        <span class="gh-qbc-pat">${formatGrammarFormulaHtml(entry.pattern, { compact: true })}</span>
+                    </div>
                     <span class="gh-qbc-brief">${escapeGramHtml(entry.compareBrief || entry.quickNote)}</span>
                 </div>
                 ${otherPeers.map(peer => `
                     <button type="button" class="gh-qb-comp-row is-link" onclick="jumpGrammarQuickCard('${escapeGramJsArg(peer.id)}')">
-                        <span class="gh-qbc-pat">${escapeGramHtml(peer.pattern)}</span>
+                        <div class="gh-qbc-head">
+                            <span class="gh-qbc-vn">${escapeGramHtml(peer.meaning)}</span>
+                            <span class="gh-qbc-pat">${formatGrammarFormulaHtml(peer.pattern, { compact: true })}</span>
+                        </div>
                         <span class="gh-qbc-brief">${escapeGramHtml(peer.compareBrief || peer.quickNote)}</span>
                         <span class="gh-cr-arrow">➔</span>
                     </button>
@@ -686,8 +1117,8 @@ function renderGrammarQuickFlashcard() {
             <div class="gh-composed-chips">
                 ${relatedCompounds.map(rc => `
                     <button type="button" class="gh-jump-chip" onclick="jumpGrammarQuickCard('${escapeGramJsArg(rc.id)}')">
-                        <span class="gh-jc-jp">${escapeGramHtml(rc.pattern)}</span>
                         <span class="gh-jc-vn">${escapeGramHtml(rc.meaning)}</span>
+                        <span class="gh-jc-jp">${formatGrammarFormulaHtml(rc.pattern, { compact: true })}</span>
                     </button>
                 `).join('')}
             </div>
@@ -700,10 +1131,10 @@ function renderGrammarQuickFlashcard() {
                 <div class="gh-qc-face gh-qc-face-front gh-qf-card is-front" onclick="toggleGrammarQuickCardFlip()">
                     <div class="gh-qf-center">
                         <div class="gh-qf-pattern-box">
-                            <div class="gh-qf-pattern">${escapeGramHtml(entry.pattern)}</div>
+                            <div class="gh-qf-meaning">${escapeGramHtml(entry.meaning)}</div>
+                            <div class="gh-qf-pattern">${formatGrammarFormulaHtml(entry.pattern)}</div>
                             ${frontVariantsHtml}
                         </div>
-                        <div class="gh-qf-meaning">${escapeGramHtml(entry.meaning)}</div>
                         <div class="gh-qf-quicknote ${otherPeers.length > 0 ? 'has-compare' : ''}">
                             ${escapeGramHtml(entry.quickNote)}
                         </div>
@@ -713,8 +1144,8 @@ function renderGrammarQuickFlashcard() {
 
                 <div class="gh-qc-face gh-qc-face-back gh-qf-card is-back">
                     <div class="gh-qb-head">
-                        <div class="gh-qb-pattern">${escapeGramHtml(entry.pattern)}</div>
                         <div class="gh-qb-meaning">${escapeGramHtml(entry.meaning)}</div>
+                        <div class="gh-qb-pattern">${formatGrammarFormulaHtml(entry.pattern)}</div>
                     </div>
                     ${composedBackHtml}
                     ${contextsBackHtml}
@@ -789,14 +1220,14 @@ function renderGrammarPageHtml() {
                             <div class="sph-emblem sph-emblem-grammar">文</div>
                             <div>
                                 <h2 class="sph-title">Ngữ Pháp</h2>
-                                <span class="gh-head-meta">${total} mẫu • Bài 13–29 (N5 – N4)</span>
+                                <span class="gh-head-meta">${total} mẫu • Bài 13–32 (N5 – N4)</span>
                             </div>
                         </div>
                     </div>
 
                     <div class="gh-head-controls">
                         <div class="gh-segmented" role="group" aria-label="Cách phân nhóm">
-                            <button type="button" class="gh-seg-btn active" id="gh-group-lesson" onclick="setGrammarGroupBy('lesson')">📚 Bài 13–29</button>
+                            <button type="button" class="gh-seg-btn active" id="gh-group-lesson" onclick="setGrammarGroupBy('lesson')">📚 Bài 13–32</button>
                             <button type="button" class="gh-seg-btn" id="gh-group-topic" onclick="setGrammarGroupBy('topic')">🗂️ Chủ đề</button>
                         </div>
                     </div>
@@ -966,7 +1397,7 @@ function buildGrammarSidebarHtml() {
                 onclick="selectGrammarLessonFilter('all')"
                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectGrammarLessonFilter('all');}">
                 <span class="ws-nav-icon">📚</span>
-                <span class="ws-nav-label">Tất cả (Bài 13–29)</span>
+                <span class="ws-nav-label">Tất cả (Bài 13–32)</span>
                 <span class="ws-nav-count">${all.length}</span>
             </div>
             <div class="ws-tier-block tier-n5">
@@ -981,7 +1412,7 @@ function buildGrammarSidebarHtml() {
             <div class="ws-tier-block tier-n4">
                 <div class="ws-tier-head">
                     <span class="ws-tier-pill pill-n4">N4</span>
-                    <span class="ws-tier-range">Bài 25–29</span>
+                    <span class="ws-tier-range">Bài 25–32</span>
                 </div>
                 <div class="ws-nav-group">
                     ${n4Lessons.map(l => renderLessonBtn(l, true)).join('')}
@@ -993,12 +1424,12 @@ function buildGrammarSidebarHtml() {
 
 function getActiveGrammarStageHeading() {
     if (grammarPageState.groupBy === 'topic') {
-        if (grammarPageState.activeTopic === 'all') return { title: 'Tất cả mẫu ngữ pháp', sub: 'Bài 13–29 • Chuẩn hóa thể ngắn' };
+        if (grammarPageState.activeTopic === 'all') return { title: 'Tất cả mẫu ngữ pháp', sub: 'Bài 13–32 • Chuẩn hóa thể ngắn' };
         if (grammarPageState.activeTopic === 'compound') return { title: 'Cụm ngữ pháp lồng ghép', sub: 'Các mẫu kết hợp 2 cấu trúc thường gặp trong sách' };
         const t = getGrammarTopicConfig(grammarPageState.activeTopic);
         return { title: `${t.icon} ${t.label}`, sub: t.jpTag };
     }
-    if (grammarPageState.activeLesson === 'all') return { title: 'Tất cả Bài 13–29', sub: 'Trích xuất từ giáo trình Đông Du & ghi chép' };
+    if (grammarPageState.activeLesson === 'all') return { title: 'Tất cả Bài 13–32', sub: 'Trích xuất từ giáo trình Đông Du & ghi chép' };
     const l = getGrammarLessonConfig(grammarPageState.activeLesson);
     return l ? { title: `${l.label} (${l.level})`, sub: l.title } : { title: 'Ngữ pháp', sub: '' };
 }
@@ -1021,7 +1452,7 @@ function buildGrammarCardsGridHtml(entries) {
 
                 const variantsStrip = (entry.variants && entry.variants.length > 1) ? `
                     <div class="gh-card-variants">
-                        ${entry.variants.slice(0, 4).map(v => `<span class="gh-card-var-chip">${escapeGramHtml(v)}</span>`).join('')}
+                        ${entry.variants.slice(0, 4).map(v => `<span class="gh-card-var-chip">${formatGrammarFormulaHtml(v, { compact: true })}</span>`).join('')}
                     </div>
                 ` : '';
 
@@ -1043,8 +1474,8 @@ function buildGrammarCardsGridHtml(entries) {
                         </div>
 
                         <div class="gh-card-hero-row">
-                            <div class="gh-card-pattern">${escapeGramHtml(entry.pattern)}</div>
                             <div class="gh-card-meaning">${escapeGramHtml(entry.meaning)}</div>
+                            <div class="gh-card-pattern">${formatGrammarFormulaHtml(entry.pattern)}</div>
                             ${variantsStrip}
                         </div>
 
@@ -1068,10 +1499,10 @@ function buildGrammarDictListItemsHtml(entries) {
         return `
             <button type="button" class="gh-dict-item ${isAct ? 'active' : ''}" data-gid="${escapeGramHtml(entry.id)}" onclick="selectGrammarPageEntry('${safeId}')">
                 <div class="gh-di-top">
-                    <span class="gh-di-pat">${escapeGramHtml(entry.pattern)}</span>
+                    <span class="gh-di-vn">${escapeGramHtml(entry.meaning)}</span>
                     <span class="gh-di-lesson">${escapeGramHtml(lessonLbl)}</span>
                 </div>
-                <div class="gh-di-vn">${escapeGramHtml(entry.meaning)}</div>
+                <div class="gh-di-pat">${formatGrammarFormulaHtml(entry.pattern, { compact: true })}</div>
                 <div class="gh-di-meta">
                     ${entry.kind === 'compound' ? '<span class="gh-di-tag is-compound">Lồng ghép</span>' : ''}
                     ${entry.compareGroup ? '<span class="gh-di-tag is-compare">⇄ So sánh</span>' : ''}

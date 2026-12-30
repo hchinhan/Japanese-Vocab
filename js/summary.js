@@ -1016,7 +1016,7 @@ function buildUnifiedDictionaryIndex() {
         }
     });
 
-    // Nạp 87 mẫu Sổ tay Ngữ pháp (Bài 13–29) vào đầu danh sách Ngữ pháp để tìm kiếm toàn cục & Từ điển xem sâu
+    // Nạp 102 mẫu Sổ tay Ngữ pháp (Bài 13–32) vào đầu danh sách Ngữ pháp để tìm kiếm toàn cục & Từ điển xem sâu
     const handbookGrammarItems = [];
     if (typeof getGrammarHandbookData === 'function') {
         const handbookList = getGrammarHandbookData();
@@ -1540,7 +1540,7 @@ function buildChapterFilterOptionsHtml(category = 'all') {
             if (isKanjiOnly) return;
             const totalLessonWords = typeof KANJI_LESSONS_CONFIG !== 'undefined'
                 ? KANJI_LESSONS_CONFIG.reduce((acc, l) => acc + l.count, 0)
-                : 702;
+                : 774;
             const totalLessonCount = typeof KANJI_LESSONS_CONFIG !== 'undefined'
                 ? KANJI_LESSONS_CONFIG.length
                 : 18;
@@ -2824,9 +2824,11 @@ function renderVocabTable(list, append = false, extraNote = '') {
             </div>
         `;
 
-        // Cột Tiếng Nhật: hiện Kanji + Hiragana rõ ràng, không lặp chữ!
+        // Cột Tiếng Nhật: hiện Kanji + Hiragana rõ ràng, không lặp chữ! (Với Ngữ pháp: áp dụng hệ thống chia màu công thức đồng bộ)
         let jpCellHtml = '';
-        if (item.hasKanji) {
+        if (item.entryType === 'grammar' && typeof formatGrammarFormulaHtml === 'function') {
+            jpCellHtml = `<span class="td-jp-main td-jp-grammar">${formatGrammarFormulaHtml(item.jpSurface, { compact: true })}</span>`;
+        } else if (item.hasKanji) {
             jpCellHtml = `<span class="td-jp-main">${escapeHtml(item.jpSurface)}</span>${item.readingDisplay ? `<span class="td-jp-hira">${escapeHtml(item.readingDisplay)}</span>` : ''}`;
         } else {
             jpCellHtml = `<span class="td-jp-main">${escapeHtml(item.jpSurface)}</span>`;
@@ -2837,7 +2839,7 @@ function renderVocabTable(list, append = false, extraNote = '') {
         if (item.hanVietText) {
             vnCellHtml += `<span class="td-han-viet-tag">${escapeHtml(item.hanVietText)}</span>`;
         }
-        vnCellHtml += `<span class="td-meaning-text">${escapeHtml(item.meaningText)}</span>`;
+        vnCellHtml += `<span class="td-meaning-text${item.entryType === 'grammar' ? ' is-grammar-title' : ''}">${escapeHtml(item.meaningText)}</span>`;
         if (item.examples && item.examples.length > 0) {
             vnCellHtml += `<span class="td-ex-count-pill">${item.examples.length} ví dụ</span>`;
         }
@@ -3449,10 +3451,13 @@ function renderDictPageList(append = false) {
             orderBadgeHtml = `<span class="dp-item-alpha">${escapeHtml(item.jpGojuonCol)}</span>`;
         }
 
-        html += `
-            <div class="dp-item ${isAct ? 'active' : ''}" data-dp-idx="${i}" role="button" tabindex="0">
-                <span class="dp-item-num">${i + 1}</span>
-                ${orderBadgeHtml}
+        const isGramEntry = item.entryType === 'grammar';
+        const mainContentHtml = isGramEntry ? `
+                <div class="dp-item-main dp-item-grammar">
+                    <div class="dp-item-gram-vn">${escapeHtml(item.meaningText || subMeaning)}</div>
+                    <div class="dp-item-gram-jp">${typeof formatGrammarFormulaHtml === 'function' ? formatGrammarFormulaHtml(item.jpSurface, { compact: true }) : escapeHtml(item.jpSurface)}</div>
+                </div>
+        ` : `
                 <div class="dp-item-main">
                     <div class="dp-item-top">
                         <span class="dp-item-jp">${escapeHtml(item.jpSurface)}</span>
@@ -3460,6 +3465,13 @@ function renderDictPageList(append = false) {
                     </div>
                     <div class="dp-item-vn">${escapeHtml(subMeaning)}</div>
                 </div>
+        `;
+
+        html += `
+            <div class="dp-item ${isAct ? 'active' : ''}${isGramEntry ? ' is-grammar-item' : ''}" data-dp-idx="${i}" role="button" tabindex="0">
+                <span class="dp-item-num">${i + 1}</span>
+                ${orderBadgeHtml}
+                ${mainContentHtml}
                 <div class="dp-item-right">
                     ${srcTag ? `<span class="dp-item-src">${escapeHtml(srcTag)}</span>` : ''}
                     <button type="button" class="dp-item-speak" data-speak="${speakText}" aria-label="Nghe phát âm">🔊</button>

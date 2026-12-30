@@ -11183,24 +11183,29 @@ body.is-grammar-page .gh-stage {
 .gh-card-hero-row {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     padding: 4px 0 2px;
+}
+
+.gh-card-meaning {
+    font-size: clamp(1.22rem, 2.2vw, 1.48rem);
+    font-weight: 800;
+    color: #022c22;
+    line-height: 1.32;
+    letter-spacing: -0.01em;
 }
 
 .gh-card-pattern {
     font-family: var(--font-grammar-jp);
-    font-size: clamp(1.62rem, 2.8vw, 2.05rem);
-    font-weight: 800;
-    color: #022c22;
-    line-height: 1.3;
-    letter-spacing: 0.01em;
-}
-
-.gh-card-meaning {
-    font-size: 0.98rem;
+    font-size: clamp(1.04rem, 1.85vw, 1.24rem);
     font-weight: 700;
-    color: #059669;
-    line-height: 1.38;
+    color: #064e3b;
+    line-height: 1.65;
+    letter-spacing: 0.01em;
+    background: #f8fffb;
+    border: 1px solid #d1fae5;
+    border-radius: 12px;
+    padding: 7px 12px;
 }
 
 .gh-card-variants {
@@ -11508,11 +11513,19 @@ body.is-grammar-page .gh-stage {
     gap: 8px;
 }
 
-.gh-di-pat {
-    font-family: var(--font-japanese), var(--font-vietnamese);
-    font-size: 0.96rem;
-    font-weight: 700;
+.gh-di-vn {
+    font-size: 0.94rem;
+    font-weight: 800;
     color: #022c22;
+    line-height: 1.34;
+}
+
+.gh-di-pat {
+    font-family: var(--font-grammar-jp);
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #064e3b;
+    line-height: 1.55;
 }
 
 .gh-di-lesson {
@@ -11523,12 +11536,6 @@ body.is-grammar-page .gh-stage {
     background: #d1fae5;
     padding: 1px 7px;
     border-radius: 100px;
-}
-
-.gh-di-vn {
-    font-size: 0.84rem;
-    font-weight: 600;
-    color: #065f46;
 }
 
 .gh-di-meta {
@@ -11630,21 +11637,27 @@ body.is-grammar-page .gh-stage {
     color: #ffffff;
 }
 
-.gh-deep-pattern {
-    font-family: var(--font-grammar-jp);
-    font-size: clamp(1.6rem, 3vw, 2.15rem);
-    font-weight: 800;
+.gh-deep-meaning {
+    font-size: clamp(1.42rem, 2.7vw, 1.88rem);
+    font-weight: 900;
     color: #022c22;
-    line-height: 1.3;
-    letter-spacing: 0.01em;
-    margin-bottom: 4px;
+    line-height: 1.28;
+    letter-spacing: -0.015em;
+    margin-bottom: 10px;
 }
 
-.gh-deep-meaning {
-    font-size: 1rem;
-    font-weight: 700;
-    color: #059669;
-    margin-bottom: 10px;
+.gh-deep-pattern {
+    font-family: var(--font-grammar-jp);
+    font-size: clamp(1.16rem, 2.1vw, 1.48rem);
+    font-weight: 800;
+    color: #064e3b;
+    line-height: 1.65;
+    letter-spacing: 0.01em;
+    background: linear-gradient(180deg, #f8fffb 0%, #f0fdf4 100%);
+    border: 1.5px solid #a7f3d0;
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
 }
 
 .gh-deep-quicknote {
@@ -11738,33 +11751,36 @@ body.is-grammar-page .gh-stage {
 .gh-jump-chip {
     display: inline-flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 6px;
     border: 1px solid #a7f3d0;
-    background: #ecfdf5;
+    background: #ffffff;
     color: #022c22;
     font-family: inherit;
     font-size: 0.8rem;
     font-weight: 700;
-    padding: 4px 11px;
-    border-radius: 100px;
+    padding: 5px 12px;
+    border-radius: 12px;
     cursor: pointer;
     transition: all 0.16s ease;
+    text-align: left;
 }
 
 .gh-jump-chip:hover {
-    background: #059669;
+    background: #ecfdf5;
     border-color: #059669;
-    color: #ffffff;
-}
-
-.gh-jump-chip .gh-jc-jp {
-    font-family: var(--font-japanese), var(--font-vietnamese);
+    box-shadow: 0 3px 10px rgba(5, 150, 105, 0.14);
 }
 
 .gh-jump-chip .gh-jc-vn {
-    font-size: 0.74rem;
-    opacity: 0.82;
-    font-weight: 600;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #022c22;
+}
+
+.gh-jump-chip .gh-jc-jp {
+    font-family: var(--font-grammar-jp);
+    font-size: 0.78rem;
 }
 
 .gh-section {
@@ -11932,10 +11948,10 @@ body.is-grammar-page .gh-stage {
     width: 100%;
     text-align: left;
     display: grid;
-    grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(185px, 260px) minmax(0, 1fr) auto;
     align-items: center;
-    gap: 10px;
-    padding: 9px 12px;
+    gap: 12px;
+    padding: 10px 13px;
     border-radius: 12px;
     border: 1px solid #d1fae5;
     background: #ffffff;
@@ -11946,7 +11962,7 @@ body.is-grammar-page .gh-stage {
 .gh-compare-row.is-current {
     background: #ecfdf5;
     border-color: #059669;
-    grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+    grid-template-columns: minmax(185px, 260px) minmax(0, 1fr);
 }
 
 .gh-compare-row.is-peer {
@@ -11962,14 +11978,22 @@ body.is-grammar-page .gh-stage {
 .gh-cr-left {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
+}
+
+.gh-cr-vn {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #022c22;
+    line-height: 1.3;
 }
 
 .gh-cr-pat {
     font-family: var(--font-grammar-jp);
-    font-size: 0.92rem;
-    font-weight: 800;
-    color: #022c22;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #064e3b;
+    line-height: 1.55;
 }
 
 .gh-cr-tag {
@@ -12027,23 +12051,25 @@ body.is-grammar-page .gh-stage {
 
 .gh-rc-top {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 6px;
-    margin-bottom: 4px;
-}
-
-.gh-rc-pat {
-    font-family: var(--font-japanese), var(--font-vietnamese);
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: #022c22;
+    gap: 8px;
+    margin-bottom: 6px;
 }
 
 .gh-rc-vn {
-    font-size: 0.8rem;
-    color: #047857;
-    font-weight: 600;
+    font-size: 0.92rem;
+    color: #022c22;
+    font-weight: 800;
+    line-height: 1.32;
+}
+
+.gh-rc-pat {
+    font-family: var(--font-grammar-jp);
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #064e3b;
+    line-height: 1.55;
 }
 
 .gh-kanji-breakdown {
@@ -12253,13 +12279,26 @@ body.is-grammar-page .gh-stage {
     gap: 12px;
 }
 
-.gh-qf-pattern {
-    font-family: var(--font-grammar-jp);
-    font-size: clamp(2.15rem, 4.6vw, 3rem);
+.gh-qf-meaning {
+    font-size: clamp(1.5rem, 3.2vw, 2.08rem);
     font-weight: 900;
     color: #022c22;
-    line-height: 1.25;
+    line-height: 1.28;
+    letter-spacing: -0.015em;
+}
+
+.gh-qf-pattern {
+    font-family: var(--font-grammar-jp);
+    font-size: clamp(1.26rem, 2.5vw, 1.72rem);
+    font-weight: 800;
+    color: #064e3b;
+    line-height: 1.65;
     letter-spacing: 0.01em;
+    background: #f8fffb;
+    border: 1.5px solid #d1fae5;
+    border-radius: 14px;
+    padding: 10px 16px;
+    width: 100%;
 }
 
 .gh-qf-variants {
@@ -12271,20 +12310,14 @@ body.is-grammar-page .gh-stage {
 
 .gh-qf-var-chip {
     font-family: var(--font-grammar-jp);
-    font-size: 0.92rem;
+    font-size: 0.86rem;
     font-weight: 700;
     color: #064e3b;
-    background: #ecfdf5;
+    background: #ffffff;
     border: 1px solid #a7f3d0;
-    padding: 4px 13px;
-    border-radius: 100px;
-}
-
-.gh-qf-meaning {
-    font-size: clamp(1.16rem, 2.2vw, 1.38rem);
-    font-weight: 700;
-    color: #059669;
-    line-height: 1.38;
+    padding: 4px 12px;
+    border-radius: 10px;
+    line-height: 1.5;
 }
 
 .gh-qf-quicknote {
@@ -12346,20 +12379,22 @@ body.is-grammar-page .gh-stage {
     padding: 14px 18px;
 }
 
-.gh-qb-pattern {
-    font-family: var(--font-grammar-jp);
-    font-size: clamp(1.55rem, 3.2vw, 2.05rem);
-    font-weight: 800;
+.gh-qb-meaning {
+    font-size: clamp(1.22rem, 2.3vw, 1.54rem);
+    font-weight: 900;
     color: #022c22;
-    line-height: 1.28;
-    letter-spacing: 0.01em;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
 }
 
-.gh-qb-meaning {
-    font-size: 0.98rem;
-    font-weight: 700;
-    color: #059669;
-    margin-top: 4px;
+.gh-qb-pattern {
+    font-family: var(--font-grammar-jp);
+    font-size: clamp(1.04rem, 1.9vw, 1.3rem);
+    font-weight: 800;
+    color: #064e3b;
+    line-height: 1.62;
+    letter-spacing: 0.01em;
+    margin-top: 6px;
 }
 
 .gh-ex-mini-group {
@@ -12444,10 +12479,10 @@ body.is-grammar-page .gh-stage {
     width: 100%;
     text-align: left;
     display: grid;
-    grid-template-columns: minmax(115px, 165px) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(160px, 230px) minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
-    padding: 7px 10px;
+    gap: 10px;
+    padding: 8px 11px;
     border-radius: 10px;
     border: 1px solid #d1fae5;
     background: #ffffff;
@@ -12457,7 +12492,7 @@ body.is-grammar-page .gh-stage {
 .gh-qb-comp-row.is-self {
     background: #ecfdf5;
     border-color: #059669;
-    grid-template-columns: minmax(115px, 165px) minmax(0, 1fr);
+    grid-template-columns: minmax(160px, 230px) minmax(0, 1fr);
 }
 
 .gh-qb-comp-row.is-link {
@@ -12470,11 +12505,25 @@ body.is-grammar-page .gh-stage {
     background: #ecfdf5;
 }
 
-.gh-qbc-pat {
-    font-family: var(--font-grammar-jp);
-    font-size: 0.88rem;
+.gh-qbc-head {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.gh-qbc-vn {
+    font-size: 0.84rem;
     font-weight: 800;
     color: #022c22;
+    line-height: 1.3;
+}
+
+.gh-qbc-pat {
+    font-family: var(--font-grammar-jp);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #064e3b;
+    line-height: 1.5;
 }
 
 .gh-qbc-brief {
@@ -12585,4 +12634,235 @@ body.is-grammar-page .gh-stage {
     .gh-qf-card.is-back {
         padding: 16px;
     }
+}
+
+/* ==========================================================================
+ * HỆ THỐNG CHIA MÀU & GẠCH BỎ ĐỒNG BỘ CÔNG THỨC NGỮ PHÁP (.gf-*)
+ * ========================================================================== */
+
+.gf-formula {
+    font-family: var(--font-grammar-jp);
+    line-height: 1.65;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.gf-formula.is-rule {
+    line-height: 1.75;
+}
+
+/* Nhãn thành phần từ loại: Động từ / Tính từ い / Tính từ な / Danh từ & Mệnh đề */
+.gf-tok {
+    display: inline-flex;
+    align-items: baseline;
+    padding: 0.04em 0.38em;
+    border-radius: 7px;
+    font-weight: 800;
+    line-height: 1.32;
+    border: 1.5px solid transparent;
+    margin: 0 0.06em;
+    vertical-align: baseline;
+}
+
+/* Động từ (V) — Xanh dương hoàng gia */
+.gf-tok-v {
+    color: #1d4ed8;
+    background: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+/* Tính từ đuôi い (Aい) — Hổ phách ấm */
+.gf-tok-ai {
+    color: #b45309;
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+/* Tính từ đuôi な (Aな) — Tím nho */
+.gf-tok-ana {
+    color: #7e22ce;
+    background: #faf5ff;
+    border-color: #e9d5ff;
+}
+
+/* Danh từ / Mệnh đề (N, 普通形) — Xanh ngọc biển */
+.gf-tok-n {
+    color: #0f766e;
+    background: #f0fdfa;
+    border-color: #99f6e4;
+}
+
+/* Placeholder khung [NVT], [Địa điểm], [Mốc thời gian]... */
+.gf-tok-slot {
+    color: #0f766e;
+    background: #f8fafc;
+    border: 1.5px dashed #5eead4;
+    font-weight: 700;
+    font-size: 0.88em;
+}
+
+/* Phần bị BỎ (gạch ngang màu đỏ thẫm rõ nét để tránh nhầm lẫn khi chia thể) */
+.gf-drop {
+    display: inline-block;
+    color: #be123c;
+    background: rgba(254, 205, 211, 0.78);
+    border-radius: 4px;
+    padding: 0 0.16em;
+    margin-left: 0.08em;
+    text-decoration: line-through;
+    text-decoration-color: #e11d48;
+    text-decoration-thickness: 2.2px;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.gf-drop-verb {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.12em;
+    color: #9f1239;
+    font-weight: 800;
+}
+
+/* Cấu trúc ngữ pháp cốt lõi cần chú ý — Highlight xanh lá đồng bộ tone chủ đạo */
+.gf-core {
+    display: inline;
+    color: #064e3b;
+    background: #d1fae5;
+    border-bottom: 2px solid #10b981;
+    border-radius: 5px;
+    padding: 0.03em 0.3em;
+    font-weight: 800;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+
+.gf-core.is-tight {
+    padding: 0.01em 0.22em;
+}
+
+/* Mũi tên chuyển đổi, dấu cộng, dấu phân cách, ghi chú phụ */
+.gf-arrow {
+    color: #059669;
+    font-weight: 900;
+    margin: 0 0.22em;
+}
+
+.gf-op {
+    color: #64748b;
+    font-weight: 800;
+    margin: 0 0.18em;
+}
+
+.gf-sep {
+    color: #94a3b8;
+    font-weight: 700;
+    margin: 0 0.14em;
+}
+
+.gf-wave {
+    color: #64748b;
+    font-weight: 700;
+    margin: 0 0.05em;
+}
+
+.gf-bracket {
+    color: #64748b;
+    font-weight: 800;
+}
+
+.gf-divider {
+    display: inline-block;
+    color: #94a3b8;
+    font-weight: 700;
+    margin: 0 0.42em;
+}
+
+.gf-shift-note {
+    color: #475569;
+    font-weight: 700;
+    font-size: 0.88em;
+    margin-left: 0.06em;
+    margin-right: 0.24em;
+}
+
+.gf-meta {
+    color: #64748b;
+    font-weight: 600;
+    font-size: 0.84em;
+}
+
+.gf-opt,
+.gf-opt-paren {
+    color: #047857;
+    font-weight: 700;
+    font-size: 0.9em;
+}
+
+.gf-rule-prefix {
+    color: #065f46;
+    font-weight: 800;
+    margin-right: 0.26em;
+}
+
+.gf-plain {
+    color: #334155;
+    font-weight: 600;
+}
+
+.gf-plain-slot {
+    color: #0f766e;
+    font-weight: 700;
+}
+
+/* Chế độ gọn cho chip biến thể, dòng so sánh, danh sách từ điển & bảng tìm kiếm */
+.gf-formula.is-compact {
+    line-height: 1.55;
+}
+
+.gf-formula.is-compact .gf-tok {
+    padding: 0.01em 0.28em;
+    border-radius: 5px;
+    border-width: 1px;
+    margin: 0 0.04em;
+}
+
+.gf-formula.is-compact .gf-core {
+    padding: 0.01em 0.22em;
+    border-bottom-width: 1.5px;
+    border-radius: 4px;
+}
+
+.gf-formula.is-compact .gf-drop {
+    text-decoration-thickness: 1.8px;
+    padding: 0 0.12em;
+}
+
+/* Danh sách Từ điển & Bảng Tìm kiếm nhanh cho mục Ngữ pháp (Tiếng Việt nổi bật trên, công thức màu dưới) */
+.dp-item.is-grammar-item .dp-item-main.dp-item-grammar {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.dp-item-gram-vn {
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #022c22;
+    line-height: 1.32;
+}
+
+.dp-item-gram-jp {
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.td-meaning-text.is-grammar-title {
+    font-weight: 800;
+    color: #022c22;
+}
+
+.td-jp-main.td-jp-grammar {
+    font-size: 0.92rem;
+    line-height: 1.55;
 }

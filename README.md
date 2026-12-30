@@ -1,10 +1,10 @@
 # 🇯🇵 Japanese-Vocab | Ứng Dụng Khảo & Tra Cứu Từ Vựng Tiếng Nhật N5 & N4
 
 Ứng dụng web ôn tập từ vựng & Hán tự tiếng Nhật N5 • N4 dạng Flashcard tương tác, luyện nghe phát âm chuẩn và tra cứu/xuất dữ liệu Markdown. Giao diện được thiết kế tinh gọn theo **từng Session phân cấp (Accordion & Drill-down)**:
-- **📚 Session 1 — Từ Vựng Sơ Cấp N5 & N4:** Chia thành 3 chặng nhỏ (`Bài 01–12`, `Bài 13–24`, `Bài 25–29`).
+- **📚 Session 1 — Từ Vựng Sơ Cấp N5 & N4:** Chia thành 3 chặng nhỏ (`Bài 01–12`, `Bài 13–24`, `Bài 25–32`).
 - **🈁 Session 2 — Kanji 漢字 (N5 & N4 Đông Du):** Tách thành 3 thành phần con:
   1. **🧩 Theo Bộ Kanji:** Đầy đủ 214 Bộ thủ Khang Hi (+ biến thể Đông Du, 221 bộ) với tag Bộ chính & Bộ cấu thành.
-  2. **📗 Từ Vựng Kanji Theo Bài:** 21 Bài chuyên đề Đông Du (702 từ vựng Hán tự).
+  2. **📗 Từ Vựng Kanji Theo Bài:** 24 Bài chuyên đề Đông Du (774 từ vựng Hán tự).
   3. **📘 Kanji Theo Trang:** Part 1 • N5 HT400 (10 trang: Trang 0 ➔ 9) & Part 2 • N4 HT800 (9 trang: Trang 1 ➔ 9).
 - **🅰️ Session 3 — Katakana カタカナ:** Tách thành 7 chủ đề từ ngoại lai.
 - **🔄 Session 4 — Tha Động Từ 他動詞:** Tách thành 3 phần cụm tha động từ thông dụng.
@@ -32,7 +32,7 @@ Japanese-Vocab/
     ├── summary.js              # Quản lý tra cứu từ vựng, tìm kiếm & xuất Markdown (.md)
     └── data/
         ├── chapters.js         # Danh mục metadata cấu hình bài học (tự động đồng bộ UI)
-        ├── chuong1.js -> chuong29.js  # Dữ liệu từ vựng theo từng bài học
+        ├── chuong1.js -> chuong32.js  # Dữ liệu từ vựng theo từng bài học
         ├── dem.js              # Logic & dữ liệu đếm số tiếng Nhật
         ├── kanji0.js -> kanji9.js     # Kanji Part 1 N5 (Cơ bản & Đông Du HT400 - 541 mục)
         ├── kanji800_1.js -> kanji800_9.js   # Kanji Part 2 N4 (Đông Du HT800 - 408 mục mới chuẩn tài liệu)

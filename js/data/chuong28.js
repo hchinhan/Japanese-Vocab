@@ -56,7 +56,7 @@ const vocabChuong28 = {
     "Con trai mình": "息子 (むすこ)",
     "Con gái mình": "娘 (むすめ)",
     "Lúc đầu, ban đầu": "初め (はじめ)",
-    "Bóng bàn": "たっきゅう",
+    "Bóng bàn": "卓球 (たっきゅう)",
 
     // ==========================================
     // 4. TỪ NGOẠI LAI (KATAKANA) & PHÓ TỪ / MẪU TỪ
